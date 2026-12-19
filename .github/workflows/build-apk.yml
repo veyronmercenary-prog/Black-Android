@@ -82,6 +82,13 @@ jobs:
             echo "::error::Missing default.xbe source. Set one secret: XBE_KEY, XBE_URL, or XBE_BASE64."
             exit 1
           fi
+          size=$(stat -c %s assets/default.xbe)
+          magic=$(head -c 4 assets/default.xbe | tr -c '[:print:]' '.')
+          echo "default.xbe size: $size bytes, magic: $magic"
+          if [ "$magic" != "XBEH" ]; then
+            echo "::error::assets/default.xbe is not a valid XBE (expected header 'XBEH', got '$magic', size $size bytes). Make sure XBE_URL is a direct binary download link (not an HTML page or ZIP)."
+            exit 1
+          fi
           sha=$(sha1sum assets/default.xbe | cut -d' ' -f1)
           echo "sha1=$sha" >> "$GITHUB_OUTPUT"
           echo "default.xbe SHA-1: $sha"
