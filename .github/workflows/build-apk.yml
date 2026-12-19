@@ -1,0 +1,172 @@
+# Builds the Black for Android APK manually from any branch (Actions -> Build APK -> Run workflow).
+# Keeps the upstream tag-release workflow (.github/workflows/build.yml) untouched.
+#
+# Required: ONE of these secrets to supply default.xbe (USA release):
+#   - XBE_KEY     : passphrase to decrypt ci/default.xbe.enc
+#   - XBE_URL     : direct download URL to default.xbe
+#   - XBE_BASE64  : base64-encoded default.xbe
+#
+# Optional release signing secrets (otherwise the APK uses a debug signature):
+#   - KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version name for the APK (e.g. 1.8.2-mod)"
+        required: false
+        default: "1.8.2-mod"
+        type: string
+      create_release:
+        description: "Also publish as a GitHub Release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 300
+    env:
+      NDK_VERSION: 28.2.13676358
+      CMAKE_VERSION: 3.31.6
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Install Android SDK packages
+        shell: cmd
+        run: |
+          call "%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat" --install "platforms;android-34" "ndk;%NDK_VERSION%" "cmake;%CMAKE_VERSION%" >nul
+
+      - name: Obtain default.xbe
+        id: xbe
+        shell: bash
+        env:
+          XBE_KEY: ${{ secrets.XBE_KEY }}
+          XBE_URL: ${{ secrets.XBE_URL }}
+          XBE_BASE64: ${{ secrets.XBE_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p assets
+          if [ -n "$XBE_KEY" ]; then
+            echo "Decrypting ci/default.xbe.enc with XBE_KEY..."
+            key="$RUNNER_TEMP/xbe.key"
+            printf '%s' "$XBE_KEY" > "$key"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+              -in ci/default.xbe.enc -out assets/default.xbe -pass "file:$key"
+            rm -f "$key"
+          elif [ -n "$XBE_URL" ]; then
+            echo "Downloading default.xbe from XBE_URL..."
+            curl -fSL "$XBE_URL" -o assets/default.xbe
+          elif [ -n "$XBE_BASE64" ]; then
+            echo "Decoding default.xbe from XBE_BASE64..."
+            printf '%s' "$XBE_BASE64" | tr -d '\r\n' | base64 -d > assets/default.xbe
+          else
+            echo "::error::Missing default.xbe source. Set one secret: XBE_KEY, XBE_URL, or XBE_BASE64."
+            exit 1
+          fi
+          sha=$(sha1sum assets/default.xbe | cut -d' ' -f1)
+          echo "sha1=$sha" >> "$GITHUB_OUTPUT"
+          echo "default.xbe SHA-1: $sha"
+
+      - name: Configure release keystore
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No release keystore configured; APK will use a debug signature."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "BLACK_KEYSTORE=$RUNNER_TEMP/release.jks"
+            echo "BLACK_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "BLACK_KEY_ALIAS=$KEY_ALIAS"
+            echo "BLACK_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Set version info
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          name="${INPUT_VERSION#v}"
+          name=$(printf '%s' "$name" | tr -cd 'A-Za-z0-9._-')
+          if [ -z "$name" ]; then name="1.8.2-mod"; fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "GRADLE_ARGS=-PversionCode=${{ github.run_number }} -PversionName=$name" >> "$GITHUB_ENV"
+
+      - name: Cache SDL3 source
+        uses: actions/cache@v4
+        with:
+          path: third_party/SDL
+          key: sdl3-${{ hashFiles('app/build.gradle') }}
+
+      - name: Cache recompiled game sources
+        id: gen_cache
+        uses: actions/cache@v4
+        with:
+          path: generated/game
+          key: xbe-gen-${{ runner.os }}-${{ hashFiles('config/game.toml', 'tools/CMakeLists.txt') }}-${{ steps.xbe.outputs.sha1 }}
+
+      - name: Build APK (full build with recompiler)
+        if: steps.gen_cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: call build.bat
+
+      - name: Build APK (using cached generated/game)
+        if: steps.gen_cache.outputs.cache-hit == 'true'
+        shell: cmd
+        run: |
+          if not exist local.properties echo sdk.dir=%ANDROID_HOME:\=/%> local.properties
+          call gradlew.bat assembleRelease %GRADLE_ARGS%
+
+      - name: Rename APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="Black-${{ steps.version.outputs.name }}.apk"
+          mv app/build/outputs/apk/release/app-release.apk "$apk"
+          echo "Built: $apk"
+          sha256sum "$apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: Black-${{ steps.version.outputs.name }}
+          path: Black-${{ steps.version.outputs.name }}.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: inputs.create_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.name }}
+          name: Black for Android v${{ steps.version.outputs.name }}
+          files: Black-${{ steps.version.outputs.name }}.apk
+          generate_release_notes: true
