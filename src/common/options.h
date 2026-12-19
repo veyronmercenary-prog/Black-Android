@@ -52,6 +52,9 @@ struct Options {
     uint32_t explosive_rpm = 600;  // cheat: rounds per minute for explosive weapons (60 to 1800, 600 ~ Uzi)
     bool explosive_bullets = false;  // cheat: bullets deal blast splash damage around enemies hit
     uint32_t explosive_radius = 4;  // cheat: explosive bullet blast radius in metres (2 to 12)
+    uint32_t explosive_type = 0;  // cheat: splash preset (0 normal, 1 rpg, 2 fuel, 3 fuel tank, 4 truck, 5 oil barrel, 6 car)
+    bool airstrike = false;  // cheat: level 1 pistol (PST/PS5) triggers mixed-preset splash barrage on hit
+    uint32_t realistic_physics = 0;  // cheat: ragdoll & physics tuning (0 off, 1 realistic, 2 cinematic)
     bool no_recoil = false;  // cheat: the player's shots do not kick the view
     uint32_t game_speed = 100;  // cheat: percent of the game's speed, menus and films keep theirs
     uint32_t speed_boost = 100;  // cheat: percent of the player's horizontal move speed (100 to 400)

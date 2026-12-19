@@ -743,20 +743,43 @@ void SuppressorButton(bool down) {
 
 void SetAutoSuppressor(bool on) { g_auto_suppressor = on; }  // add its declaration to game/weapons.h
 
-bool IsExplosiveWeapon(uint32_t weapon, bool& is_m203) {
-    is_m203 = false;
-    if (!weapon) return false;
+namespace {
+std::string WeaponCode(uint32_t weapon) {
+    if (!weapon) return {};
     uint32_t manager = R32(kWeaponManager);
     uint32_t table = manager ? R32(manager) : 0;
-    if (!table) return false;
+    if (!table) return {};
     int count = G<uint8_t>(table + kTableCount);
     uint32_t entries = R32(table + kTableEntries);
     int type = G<uint8_t>(weapon + kWeaponType);
-    if (!entries || type < 0 || type >= count || count > 64) return false;
+    if (!entries || type < 0 || type >= count || count > 64) return {};
     uint32_t e = entries + uint32_t(type) * kEntrySize;
-    std::string code = CodeOf(Decode(R32(e) | uint64_t(R32(e + 4)) << 32));
+    return CodeOf(Decode(R32(e) | uint64_t(R32(e + 4)) << 32));
+}
+
+bool HasAltMagazine(uint32_t weapon) {
+    if (!weapon) return false;
+    uint32_t alt = R32(weapon + kWeaponMagazine + 4);
+    return alt >= 0x80000000u && alt < 0x84000000u && R32(alt + kMagazineData) != 0;
+}
+}  // namespace
+
+bool IsM203Weapon(uint32_t weapon) {
+    if (!weapon) return false;
+    return WeaponCode(weapon) == "BNS" || HasAltMagazine(weapon);
+}
+
+bool IsPistolWeapon(uint32_t weapon) {
+    std::string code = WeaponCode(weapon);
+    return code == "PST" || code == "PS5";
+}
+
+bool IsExplosiveWeapon(uint32_t weapon, bool& is_m203) {
+    is_m203 = false;
+    if (!weapon) return false;
+    std::string code = WeaponCode(weapon);
     if (code == "RPG" || code == "GRL") return true;
-    if (code == "BNS") {
+    if (code == "BNS" || HasAltMagazine(weapon)) {
         is_m203 = true;
         return true;
     }

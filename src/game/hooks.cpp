@@ -9,6 +9,7 @@
 #include "common/mouse_keyboard.h"
 #include "common/options.h"
 #include "core/input.h"
+#include "core/log.h"
 #include "game/effects.h"
 #include "game/layout.h"
 #include "game/weapons.h"
@@ -23,9 +24,15 @@ namespace d3d {
 void ViewScale(float xy);
 }
 
+namespace touch {
+bool Firing();  // native/touch.cpp: a fire button of the touch controls, or a controller's right trigger, is held
+}
+
 namespace game {
 void EspCamera();             // esp.cpp
 void EspTick(X86Context& ctx);  // esp.cpp: the enemy health bars, a frame
+bool GrenadeHeld();           // cheats.cpp: LT / throw grenade button is held
+bool AltFireRecent();         // defined below: M203 under-barrel fire was active recently
 }
 
 namespace {
@@ -379,6 +386,23 @@ static float WholeFrames(float wait, float rest) {
 
 static bool g_idle_early;
 
+// explosive weapon pacing and M203 conflict guard state
+using ExpClock = std::chrono::steady_clock;
+static ExpClock::time_point g_last_alt_fire{};
+static ExpClock::time_point g_exp_next_fire{};
+static ExpClock::time_point g_exp_last_log{};
+static uint32_t g_exp_weapon = 0;
+static uint32_t g_exp_last_state = 0;
+static bool IsSuppressorAnim(uint32_t state) { return state == 0x19 || state == 0x1A; }
+
+namespace game {
+bool AltFireRecent() {
+    auto last = g_last_alt_fire;
+    if (last.time_since_epoch().count() == 0) return false;
+    return ExpClock::now() - last < std::chrono::milliseconds(350);
+}
+}  // namespace game
+
 // weapon
 constexpr uint32_t kWeaponState = 0xD8;
 constexpr uint32_t kWeaponWait = 0xDC;
@@ -439,13 +463,25 @@ X86_FUNC(sub_001EEFD0) {
     uint32_t owner = R32(weapon + kWeaponOwner);
     bool is_player = owner == Player();
     bool is_m203 = false;
-    bool is_explosive = is_player && game::Opt().explosive_auto && weapons::IsExplosiveWeapon(weapon, is_m203);
+    bool is_exp_weapon = is_player && weapons::IsExplosiveWeapon(weapon, is_m203);
+    bool is_explosive = is_exp_weapon && game::Opt().explosive_auto;
     bool inf_ammo = game::Opt().infinite_ammo;
     bool keep_main = inf_ammo || (is_explosive && !is_m203);
     bool keep_alt = inf_ammo || (is_explosive && is_m203);
     KeptAmmo kept = KeepAmmo(weapon, keep_main, keep_alt);
-    // keep the explosive barrel chambered so single-shot launchers never trigger an empty reload
+    uint32_t state_before = is_player ? R32(weapon + kWeaponState) : 0;
+    auto now = ExpClock::now();
+    bool grenade_held = is_player && game::GrenadeHeld();
+    bool fire_held = is_player && (R32(owner + kPlayerFireRequest) != 0 || touch::Firing());
+    bool exp_trigger = is_m203 ? grenade_held : fire_held;
+    if (is_player && is_m203 && grenade_held) g_last_alt_fire = now;
+    // keep the explosive barrel chambered and clear animation/cooldown lock once host RPM timer expires
     if (is_explosive) {
+        if (weapon != g_exp_weapon) {
+            g_exp_weapon = weapon;
+            g_exp_next_fire = {};
+            g_exp_last_state = state_before;
+        }
         int slot = is_m203 ? 1 : 0;
         KeptSlot& s = kept.slots[slot];
         if (s.ammo) {
@@ -454,6 +490,13 @@ X86_FUNC(sub_001EEFD0) {
             if (R32(s.ammo + kAmmoTotal) < 2) W32(s.ammo + kAmmoTotal, 2);
             if (G<uint16_t>(s.ammo + kAmmoClip) < 1) G<uint16_t>(s.ammo + kAmmoClip) = 1;
         }
+        if (exp_trigger && now >= g_exp_next_fire) {
+            if (wait > 0.0f) wait = 0.0f;
+            if (state_before != 0 && !IsSuppressorAnim(state_before)) W32(weapon + kWeaponState, 0);
+            if (!is_m203 && touch::Firing() && R32(owner + kPlayerFireRequest) == 0)
+                W32(owner + kPlayerFireRequest, 1);
+            g_idle_early = false;
+        }
     }
     uint32_t main_rounds = RoundsAt(weapon, kWeaponAmmo);
     uint32_t alt_rounds = RoundsAt(weapon, kWeaponAltAmmo);
@@ -461,21 +504,50 @@ X86_FUNC(sub_001EEFD0) {
     bool main_shot = RoundsAt(weapon, kWeaponAmmo) < main_rounds;
     bool alt_shot = RoundsAt(weapon, kWeaponAltAmmo) < alt_rounds;
     bool shot = main_shot || alt_shot;
+    uint32_t state_after = is_player ? R32(weapon + kWeaponState) : 0;
+    if (is_player && is_m203 && (alt_shot || (grenade_held && state_after != 0 && !IsSuppressorAnim(state_after))))
+        g_last_alt_fire = now;
     RestoreAmmo(weapon, kept);
     uint32_t me = R32(weapon + kWeaponOwner);
     bool exp_fired = is_explosive && (is_m203 ? alt_shot : main_shot);
+    bool state_fired = is_explosive && exp_trigger && state_after != 0 && !IsSuppressorAnim(state_after) &&
+                       (g_exp_last_state == 0 || wait > rest);
     if (is_explosive && me == Player()) {
         float target_wait = 60.0f / float(std::clamp(game::Opt().explosive_rpm, 60u, 1800u));
-        if ((exp_fired || (!is_m203 && R32(me + kPlayerFireRequest))) && wait > target_wait) wait = target_wait;
+        auto period = std::chrono::duration_cast<ExpClock::duration>(std::chrono::duration<float>(target_wait));
+        if (exp_fired || state_fired) {
+            g_exp_next_fire = now + period;
+            if (wait > target_wait) wait = target_wait;
+        } else if (exp_trigger) {
+            if (now >= g_exp_next_fire) {
+                wait = 0.0f;
+                if (state_after != 0 && !IsSuppressorAnim(state_after)) W32(weapon + kWeaponState, 0);
+            } else {
+                float remain = std::max(0.0f, std::chrono::duration<float>(g_exp_next_fire - now).count());
+                if (wait > remain) wait = remain;
+            }
+        }
+        g_exp_last_state = R32(weapon + kWeaponState);
+        g_idle_early = false;
+        if ((exp_fired || state_fired || exp_trigger) && now - g_exp_last_log > std::chrono::seconds(1)) {
+            g_exp_last_log = now;
+            LOGI("explosive: m203=%d st=%u->%u wait=%.3f->%.3f main=%u alt=%u fired=%d/%d req=%u hold=%d rpm=%u",
+                 is_m203 ? 1 : 0, state_before, g_exp_last_state, rest, wait,
+                 RoundsAt(weapon, kWeaponAmmo), RoundsAt(weapon, kWeaponAltAmmo),
+                 exp_fired ? 1 : 0, state_fired ? 1 : 0, R32(me + kPlayerFireRequest),
+                 exp_trigger ? 1 : 0, game::Opt().explosive_rpm);
+        }
     }
     // the rapid fire cheat: a shot's wait, its fire mode's +0x20, is that many times shorter (up to 20x)
     uint32_t faster = std::clamp(game::Opt().rapid_fire, 1u, 20u);
-    if (!exp_fired && shot && me == Player() && wait > 0) wait /= float(faster);
-    if (me == Player()) {
+    if (!exp_fired && !(is_explosive && !is_m203) && shot && me == Player() && wait > 0) wait /= float(faster);
+    if (me == Player() && !(is_explosive && exp_trigger)) {
         if (R32(weapon + kWeaponState) != 1 || wait != rest) g_idle_early = false;
         else if (g_idle_early) W32(me + kPlayerFireRequest, 0);  // the fire request is spent, as on the console
     }
     if (wait == rest) return;
+    // do not snap a cleared explosive wait or high rapid-fire wait back up to a full 30 Hz step
+    if ((is_explosive && wait <= 0.0f) || (faster > 1 && shot && wait < dt)) return;
     wait = WholeFrames(wait, rest <= 0 && rest > -dt ? rest : -dt);
 }
 
@@ -511,7 +583,9 @@ X86_FUNC(sub_0017B130) {
     __imp__sub_0017B130(ctx, base);
     if (G<int16_t>(clip + kAnimClipFadeSlot) == slot || FrameShare() >= 1) return;
     uint32_t weapon = R32(R32(ac + kAnimOwner) + kPlayerWeapon);
-    if (weapon && R32(weapon + kWeaponState) == 1) {
+    bool dummy_m203 = false;
+    bool exp_auto = game::Opt().explosive_auto && weapon && weapons::IsExplosiveWeapon(weapon, dummy_m203);
+    if (!exp_auto && weapon && R32(weapon + kWeaponState) == 1) {
         if (!IsFireClip(ReadCString(ac + kAnimName, 13))) g_idle_early = true;
     }
     // from +0x10 3 and its hash: the looping fire clip
@@ -558,6 +632,13 @@ static void ScaleBodies(uint32_t world, float by) {
     }
 }
 
+// realistic ragdoll & physics preset (0 off, 1 realistic, 2 cinematic): scales only verified physics/ragdoll hooks
+static uint32_t PhysicsMode() { return std::min(game::Opt().realistic_physics, 2u); }
+static float Pick(float off, float realistic, float cinematic) {
+    uint32_t m = PhysicsMode();
+    return m == 1 ? realistic : m == 2 ? cinematic : off;
+}
+
 // The physics world steps once a frame by the frame time of the level's start and bodies hold their move a step:
 // both follow the real frame time, before the characters write theirs
 static bool g_rest_tick;
@@ -568,6 +649,28 @@ void PhysicsTime(X86Context&, uint8_t*) {
     float dt = FrameTime();
     float share = FrameShare();
     if (!world || !(dt > 0)) return;
+    // keep the level's original gravity vector so toggling realistic_physics restores it cleanly
+    static uint32_t g_grav_world = 0;
+    static float g_base_gravity[4] = {};
+    static float g_written_gravity[4] = {};
+    if (world != g_grav_world) {
+        g_grav_world = world;
+        for (int i = 0; i < 4; i++) {
+            float v = G<float>(world + kPhysicsGravity + i * 4);
+            g_base_gravity[i] = g_written_gravity[i] = std::isfinite(v) ? v : 0.0f;
+        }
+    } else {
+        for (int i = 0; i < 4; i++) {
+            float v = G<float>(world + kPhysicsGravity + i * 4);
+            if (std::isfinite(v) && v != g_written_gravity[i]) g_base_gravity[i] = v;
+        }
+    }
+    float gscale = Pick(1.0f, 1.18f, 0.78f);
+    for (int i = 0; i < 4; i++) {
+        float g = g_base_gravity[i] * gscale;
+        g_written_gravity[i] = g;
+        G<float>(world + kPhysicsGravity + i * 4) = g;
+    }
     float& step = G<float>(world + kPhysicsStep);
     if (step > 0 && step != dt) ScaleBodies(world, dt / step);
     step = dt;
@@ -582,8 +685,9 @@ void PhysicsTime(X86Context&, uint8_t*) {
     static float ticks;
     float& now = G<float>(world + kPhysicsRestLimit);
     if (now != written) limit = now;
-    // VISUAL EFFECTS' FULL PHYSICS off: a body slower than three times the limit rests, the solver idle sooner
-    float sleep = effects::Prune(effects::kFastPhysicsSleep) ? 3.0f : 1.0f;
+    // VISUAL EFFECTS' FULL PHYSICS off: a body slower than three times the limit rests, the solver idle sooner;
+    // realistic_physics lowers the rest threshold so bodies and debris settle naturally
+    float sleep = (effects::Prune(effects::kFastPhysicsSleep) ? 3.0f : 1.0f) * Pick(1.0f, 0.55f, 0.35f);
     now = written = limit * share * share * sleep;
     ticks += share;
     g_rest_tick = ticks >= 1;
@@ -593,28 +697,39 @@ bool BodyRestTick(X86Context&, uint8_t*) { return g_rest_tick; }
 
 // a body's damping is a factor a step, its top speed a move a step
 void BodyDamping(X86Context& ctx, uint8_t*) {
-    for (int i = 0; i < 2; i++)
-        if (float& keep = ctx.xmm[i].f[0]; keep > 0) keep = std::pow(keep, FrameShare());
+    float drag = Pick(1.0f, 0.72f, 0.45f);
+    for (int i = 0; i < 2; i++) {
+        if (float& keep = ctx.xmm[i].f[0]; keep > 0 && std::isfinite(keep))
+            keep = std::clamp(std::pow(keep, FrameShare() * drag), 0.0f, 0.999f);
+    }
 }
-void BodyTopSpeed(X86Context& ctx, uint8_t*) { ctx.xmm[1].f[0] *= FrameShare(); }
+void BodyTopSpeed(X86Context& ctx, uint8_t*) {
+    ctx.xmm[1].f[0] *= FrameShare() * Pick(1.0f, 1.45f, 2.35f);
+}
 
 // a joint lets its bodies turn apart by at most a set angle a step
-void JointTurnCap(X86Context& ctx, uint8_t*) { ctx.xmm[0].f[0] *= FrameShare(); }
-void JointTurnCapNext(X86Context& ctx, uint8_t*) { ctx.xmm[6].f[0] *= FrameShare(); }
+void JointTurnCap(X86Context& ctx, uint8_t*) {
+    ctx.xmm[0].f[0] *= FrameShare() * Pick(1.0f, 1.25f, 1.65f);
+}
+void JointTurnCapNext(X86Context& ctx, uint8_t*) {
+    ctx.xmm[6].f[0] *= FrameShare() * Pick(1.0f, 1.25f, 1.65f);
+}
 
 // contacts are searched this far ahead at least: twice the fall of a step at the game's frame rate
-void ContactReach(X86Context& ctx, uint8_t*) { ctx.xmm[1].f[0] = 1 / G<float>(kGameFrameTime); }
+void ContactReach(X86Context& ctx, uint8_t*) {
+    ctx.xmm[1].f[0] = (1 / G<float>(kGameFrameTime)) * Pick(1.0f, 1.25f, 1.60f);
+}
 
 // a ragdoll brakes for a wall within 8 frames of its speed: frames of the game's frame rate
 void RagdollLookAhead(X86Context& ctx, uint8_t*) {
-    if (float share = FrameShare(); share > 0) ctx.xmm[0].f[0] /= share;
+    if (float share = FrameShare(); share > 0) ctx.xmm[0].f[0] = (ctx.xmm[0].f[0] / share) * Pick(1.0f, 0.65f, 0.35f);
 }
 
 // A joint's error, its anchors apart or a turn past its limit or lock, is put right within one step and that push
 // stays on as speed: put right within a frame of the game's frame rate instead.
 // xmm1 the gap of the anchors after the step, xmm2 the part of it the bodies' own motion makes
 void JointAnchorGap(X86Context& ctx, uint8_t*) {
-    float share = FrameShare();
+    float share = std::min(FrameShare() * Pick(1.0f, 1.25f, 1.40f), 1.0f);
     for (int i = 0; i < 4; i++) {
         float motion = ctx.xmm[2].f[i];
         ctx.xmm[1].f[i] = motion + (ctx.xmm[1].f[i] - motion) * share;
@@ -626,7 +741,7 @@ void JointAnchorGap(X86Context& ctx, uint8_t*) {
 constexpr uint32_t kJointTurnLow = 0x60;
 constexpr uint32_t kJointTurnHigh = 0x80;
 void JointTurnBack(X86Context& ctx, uint8_t*) {
-    float share = FrameShare();
+    float share = std::min(FrameShare() * Pick(1.0f, 1.20f, 1.35f), 1.0f);
     for (uint32_t axis = 0; axis < 12; axis += 4) {
         float& low = G<float>(ctx.esp + kJointTurnLow + axis);
         float& high = G<float>(ctx.esp + kJointTurnHigh + axis);
@@ -661,16 +776,18 @@ bool SoundCountdownTick(X86Context&, uint8_t*) {
 }
 
 // xmm1 the gain of a shard's turn a frame
-void ShardSpinGain(X86Context& ctx, uint8_t*) { ctx.xmm[1].f[0] *= FrameShare(); }
+void ShardSpinGain(X86Context& ctx, uint8_t*) {
+    ctx.xmm[1].f[0] *= FrameShare() * Pick(1.0f, 1.35f, 2.0f);
+}
 
 // xmm1 the new turn a frame: the angle takes a share of it
 void ShardTurn(X86Context& ctx, uint8_t*) {
-    ctx.xmm[0].f[0] = G<float>(ctx.ebx + kShardAngle) + ctx.xmm[1].f[0] * FrameShare();
+    ctx.xmm[0].f[0] = G<float>(ctx.ebx + kShardAngle) + ctx.xmm[1].f[0] * FrameShare() * Pick(1.0f, 1.35f, 2.0f);
 }
 
 // xmm0 the gain of a shard's move a frame, then the new move
 void ShardStep(X86Context& ctx, uint8_t*) {
-    float share = FrameShare();
+    float share = FrameShare() * Pick(1.0f, 1.20f, 1.65f);
     for (int i = 0; i < 4; i++) ctx.xmm[0].f[i] *= share;
 }
 

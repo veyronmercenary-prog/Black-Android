@@ -148,7 +148,8 @@ enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsCounter, kAniso, kReloadBlu
              kFog, kAntiAliasing, kHdr, kEsp, kAimbot, kTouchStick, kDynamicRes, kDynamicTarget, kDynamicMin,
              kDynamicMax, kDynamicHold, kAutoUpdate, kEspBox, kEspSize, kEnemyBars, kAimAssist, kEffectsQuality,
              kInfiniteMedkits, kExplosiveAuto, kExplosiveRpm, kExplosiveBullets, kExplosiveRadius, kSpeedBoost,
-             kAimbotHeadshot, kGrenadeNoCooldown, kGrenadeCount, kEffectRow = 1000 };  // + effects::Effect: an effect's row
+             kAimbotHeadshot, kGrenadeNoCooldown, kGrenadeCount, kExplosiveType, kAirstrike, kRealisticPhysics,
+             kEffectRow = 1000 };  // + effects::Effect: an effect's row
 
 bool IsEffectRow(int id) { return id >= kEffectRow && id < kEffectRow + int(effects::kEffects); }
 
@@ -225,7 +226,9 @@ constexpr Row kCheatRows[] = {
     {Kind::Value, kExplosiveAuto, "EXPLOSIVE AUTO FIRE"},
     {Kind::Value, kExplosiveRpm, "EXPLOSIVE FIRE RATE"},
     {Kind::Value, kExplosiveBullets, "EXPLOSIVE BULLETS"},
+    {Kind::Value, kExplosiveType, "EXPLOSION TYPE"},
     {Kind::Value, kExplosiveRadius, "BLAST RADIUS"},
+    {Kind::Value, kAirstrike, "AIR STRIKE (PISTOL)"},
     {Kind::Value, kNoRecoil, "NO RECOIL"},
     {Kind::Heading, -1, "GRENADES"},
     {Kind::Value, kInfiniteGrenades, "INFINITE GRENADES"},
@@ -246,6 +249,7 @@ constexpr Row kCheatRows[] = {
     {Kind::Value, kEspSize, "ESP LINE SIZE"},
     {Kind::Value, kEnemyBars, "ENEMY HEALTH BAR"},
     {Kind::Heading, -1, "GAME"},
+    {Kind::Value, kRealisticPhysics, "REALISTIC RAGDOLL & PHYSICS"},
     {Kind::Value, kGameSpeed, "GAME SPEED"},
     {Kind::Value, kUnlockLevels, "UNLOCK ALL MISSIONS"},
     {Kind::Value, kUnlockBlackOps, "UNLOCK BLACK OPS"},
@@ -335,6 +339,7 @@ bool* ToggleFlag(Settings& s, int id) {
         case kInfiniteAmmo: return &o.infinite_ammo;
         case kExplosiveAuto: return &o.explosive_auto;
         case kExplosiveBullets: return &o.explosive_bullets;
+        case kAirstrike: return &o.airstrike;
         case kNoRecoil: return &o.no_recoil;
         case kGodMode: return &o.god_mode;
         case kInfiniteMedkits: return &o.infinite_medkits;
@@ -458,11 +463,24 @@ bool StepCheatRow(int id, int step, char (&text)[64]) {
             if (step) o.explosive_rpm = uint32_t(StepRange(int(o.explosive_rpm), 60, 1800, 60, step));
             std::snprintf(text, sizeof(text), o.explosive_rpm == 600 ? "%u RPM (DEFAULT)" : "%u RPM", o.explosive_rpm);
             return true;
+        case kExplosiveType: {
+            static const char* const kTypes[] = {"NORMAL", "RPG", "FUEL", "FUEL TANK", "TRUCK (TIVLIZ)",
+                                                 "OIL BARREL", "CAR"};
+            if (step) o.explosive_type = uint32_t(StepRange(int(o.explosive_type), 0, 6, 1, step));
+            std::snprintf(text, sizeof(text), "%s", kTypes[std::min(o.explosive_type, 6u)]);
+            return true;
+        }
         case kExplosiveRadius:
             // 2 to 12 metres in steps of 1
             if (step) o.explosive_radius = uint32_t(StepRange(int(o.explosive_radius), 2, 12, 1, step));
             std::snprintf(text, sizeof(text), "%u M", o.explosive_radius);
             return true;
+        case kRealisticPhysics: {
+            static const char* const kModes[] = {"OFF", "REALISTIC", "CINEMATIC"};
+            if (step) o.realistic_physics = uint32_t(StepRange(int(o.realistic_physics), 0, 2, 1, step));
+            std::snprintf(text, sizeof(text), "%s", kModes[std::min(o.realistic_physics, 2u)]);
+            return true;
+        }
         case kSpeedBoost:
             // 100% to 400% in steps of 25
             if (step) o.speed_boost = uint32_t(StepRange(int(o.speed_boost), 100, 400, 25, step));
@@ -684,7 +702,10 @@ void RestoreDefaults(int page) {
         o.explosive_auto = none.explosive_auto;
         o.explosive_rpm = none.explosive_rpm;
         o.explosive_bullets = none.explosive_bullets;
+        o.explosive_type = none.explosive_type;
         o.explosive_radius = none.explosive_radius;
+        o.airstrike = none.airstrike;
+        o.realistic_physics = none.realistic_physics;
         o.no_recoil = none.no_recoil;
         o.game_speed = none.game_speed;
         o.speed_boost = none.speed_boost;
@@ -728,7 +749,10 @@ void RestoreDefaults(int page) {
     o.explosive_auto = keep.explosive_auto;
     o.explosive_rpm = keep.explosive_rpm;
     o.explosive_bullets = keep.explosive_bullets;
+    o.explosive_type = keep.explosive_type;
     o.explosive_radius = keep.explosive_radius;
+    o.airstrike = keep.airstrike;
+    o.realistic_physics = keep.realistic_physics;
     o.no_recoil = keep.no_recoil;
     o.game_speed = keep.game_speed;
     o.speed_boost = keep.speed_boost;
@@ -855,7 +879,8 @@ bool rows::Enabled(const Row& row) {
         case kDynamicHold: return dynamic;
         case kEspSize: return game::Opt().esp || game::Opt().esp_box;
         case kExplosiveRpm: return game::Opt().explosive_auto;
-        case kExplosiveRadius: return game::Opt().explosive_bullets;
+        case kExplosiveType: return game::Opt().explosive_bullets;
+        case kExplosiveRadius: return game::Opt().explosive_bullets || game::Opt().airstrike;
         default: return true;
     }
 }

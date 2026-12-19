@@ -56,11 +56,21 @@ export function serializeBlackToml(o: GameOptions): string {
     `audio_output = ${o.audio_output}`,
     `infinite_ammo = ${tomlBool(o.infinite_ammo)}`,
     `rapid_fire = ${o.rapid_fire}`,
+    `explosive_auto = ${tomlBool(o.explosive_auto)}`,
+    `explosive_rpm = ${o.explosive_rpm}`,
+    `explosive_bullets = ${tomlBool(o.explosive_bullets)}`,
+    `explosive_type = ${o.explosive_type}`,
+    `explosive_radius = ${o.explosive_radius}`,
+    `airstrike = ${tomlBool(o.airstrike)}`,
+    `realistic_physics = ${o.realistic_physics}`,
     `no_recoil = ${tomlBool(o.no_recoil)}`,
     `game_speed = ${o.game_speed}`,
+    `speed_boost = ${o.speed_boost}`,
     `god_mode = ${tomlBool(o.god_mode)}`,
     `one_hit_kill = ${tomlBool(o.one_hit_kill)}`,
     `infinite_grenades = ${tomlBool(o.infinite_grenades)}`,
+    `grenade_no_cooldown = ${tomlBool(o.grenade_no_cooldown)}`,
+    `grenade_count = ${o.grenade_count}`,
     `infinite_medkits = ${tomlBool(o.infinite_medkits)}`,
     `unlock_levels = ${tomlBool(o.unlock_levels)}`,
     `unlock_black_ops = ${tomlBool(o.unlock_black_ops)}`,
@@ -69,6 +79,7 @@ export function serializeBlackToml(o: GameOptions): string {
     `esp_size = ${o.esp_size}`,
     `enemy_bars = ${o.enemy_bars}`,
     `aimbot = ${tomlBool(o.aimbot)}`,
+    `aimbot_headshot = ${tomlBool(o.aimbot_headshot)}`,
     `aim_assist = ${o.aim_assist}`,
     `effects_off = ${o.effects_off}`,
     `mouse_sensitivity = ${o.mouse_sensitivity.toFixed(1)}`,
@@ -240,10 +251,20 @@ export async function readSettingsBackupZip(file: File): Promise<{
       if (typeof parsed.audio_output === 'number') p.audio_output = parsed.audio_output;
       if (typeof parsed.infinite_ammo === 'boolean') p.infinite_ammo = parsed.infinite_ammo;
       if (typeof parsed.infinite_grenades === 'boolean') p.infinite_grenades = parsed.infinite_grenades;
+      if (typeof parsed.grenade_no_cooldown === 'boolean') p.grenade_no_cooldown = parsed.grenade_no_cooldown;
+      if (typeof parsed.grenade_count === 'number') p.grenade_count = Math.min(10, Math.max(1, parsed.grenade_count));
       if (typeof parsed.infinite_medkits === 'boolean') p.infinite_medkits = parsed.infinite_medkits;
-      if (typeof parsed.rapid_fire === 'number') p.rapid_fire = parsed.rapid_fire;
+      if (typeof parsed.rapid_fire === 'number') p.rapid_fire = Math.min(20, Math.max(1, parsed.rapid_fire));
+      if (typeof parsed.explosive_auto === 'boolean') p.explosive_auto = parsed.explosive_auto;
+      if (typeof parsed.explosive_rpm === 'number') p.explosive_rpm = Math.min(1800, Math.max(60, parsed.explosive_rpm));
+      if (typeof parsed.explosive_bullets === 'boolean') p.explosive_bullets = parsed.explosive_bullets;
+      if (typeof parsed.explosive_type === 'number') p.explosive_type = Math.min(6, Math.max(0, parsed.explosive_type));
+      if (typeof parsed.explosive_radius === 'number') p.explosive_radius = Math.min(12, Math.max(2, parsed.explosive_radius));
+      if (typeof parsed.airstrike === 'boolean') p.airstrike = parsed.airstrike;
+      if (typeof parsed.realistic_physics === 'number') p.realistic_physics = Math.min(2, Math.max(0, parsed.realistic_physics));
       if (typeof parsed.no_recoil === 'boolean') p.no_recoil = parsed.no_recoil;
       if (typeof parsed.game_speed === 'number') p.game_speed = parsed.game_speed;
+      if (typeof parsed.speed_boost === 'number') p.speed_boost = Math.min(400, Math.max(100, parsed.speed_boost));
       if (typeof parsed.god_mode === 'boolean') p.god_mode = parsed.god_mode;
       if (typeof parsed.one_hit_kill === 'boolean') p.one_hit_kill = parsed.one_hit_kill;
       if (typeof parsed.unlock_levels === 'boolean') p.unlock_levels = parsed.unlock_levels;
@@ -253,6 +274,7 @@ export async function readSettingsBackupZip(file: File): Promise<{
       if (typeof parsed.esp_size === 'number') p.esp_size = parsed.esp_size;
       if (typeof parsed.enemy_bars === 'number') p.enemy_bars = parsed.enemy_bars;
       if (typeof parsed.aimbot === 'boolean') p.aimbot = parsed.aimbot;
+      if (typeof parsed.aimbot_headshot === 'boolean') p.aimbot_headshot = parsed.aimbot_headshot;
       if (typeof parsed.aim_assist === 'number') p.aim_assist = parsed.aim_assist;
       if (typeof parsed.effects_off === 'number') p.effects_off = parsed.effects_off;
       if (typeof parsed.mouse_sensitivity === 'number') p.mouse_sensitivity = parsed.mouse_sensitivity;

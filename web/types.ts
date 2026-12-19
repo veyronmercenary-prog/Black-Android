@@ -59,13 +59,24 @@ export interface GameOptions {
   // Cheats
   infinite_ammo: boolean;
   infinite_grenades: boolean;
-  rapid_fire: number; // 1 (off), 2, 3, 4
+  grenade_no_cooldown: boolean;
+  grenade_count: number; // 1..10
+  rapid_fire: number; // 1 (off)..20
+  explosive_auto: boolean;
+  explosive_rpm: number; // 60..1800 step 60 (default 600 ~ Uzi)
+  explosive_bullets: boolean;
+  explosive_type: number; // 0..6
+  explosive_radius: number; // 2..12 m
+  airstrike: boolean;
+  realistic_physics: number; // 0 off, 1 realistic, 2 cinematic
   no_recoil: boolean;
   god_mode: boolean;
   infinite_medkits: boolean;
   one_hit_kill: boolean;
+  speed_boost: number; // 100..400 step 25
   aim_assist: number; // 0 off, 1 low, 2 medium, 3 high
   aimbot: boolean;
+  aimbot_headshot: boolean;
   esp: boolean;
   esp_box: boolean;
   esp_size: number; // 0 small, 1 medium, 2 big
@@ -179,6 +190,16 @@ export const DYNAMIC_TARGETS = [30, 45, 60, 90, 120] as const;
 export const ESP_SIZES = ['SMALL', 'MEDIUM', 'BIG'] as const;
 export const ENEMY_BAR_MODES = ['OFF', 'ON HIT', 'ALWAYS'] as const;
 export const AIM_ASSIST_LEVELS = ['OFF', 'LOW', 'MEDIUM', 'HIGH'] as const;
+export const EXPLOSIVE_TYPES = [
+  'NORMAL',
+  'RPG',
+  'FUEL',
+  'FUEL TANK',
+  'TRUCK (TIVLIZ)',
+  'OIL BARREL',
+  'CAR',
+] as const;
+export const PHYSICS_MODES = ['OFF', 'REALISTIC', 'CINEMATIC'] as const;
 export const GYRO_MODES = ['OFF', 'ALWAYS', 'WHILE FIRING'] as const;
 
 // 20 Visual effects from src/game/effects.h
@@ -491,13 +512,24 @@ export function defaultGameOptions(): GameOptions {
     keys: {},
     infinite_ammo: false,
     infinite_grenades: false,
+    grenade_no_cooldown: false,
+    grenade_count: 1,
     rapid_fire: 1,
+    explosive_auto: false,
+    explosive_rpm: 600,
+    explosive_bullets: false,
+    explosive_type: 0,
+    explosive_radius: 4,
+    airstrike: false,
+    realistic_physics: 0,
     no_recoil: false,
     god_mode: false,
     infinite_medkits: false,
     one_hit_kill: false,
+    speed_boost: 100,
     aim_assist: 0,
     aimbot: false,
+    aimbot_headshot: false,
     esp: false,
     esp_box: false,
     esp_size: 1,

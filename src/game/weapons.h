@@ -25,5 +25,7 @@ void FillMedkits();    // any thread: the medkits to the game's maximum
 void AddSuppressor();  // any thread: the weapon in hand's suppressor on or off with the game's animation
 void SuppressorButton(bool down);  // input thread: the game's suppressor button (the pad's Y) as the game reads it
 bool IsExplosiveWeapon(uint32_t weapon, bool& is_m203);  // game thread: RPG, grenade launcher, or M203 (alt barrel)
+bool IsM203Weapon(uint32_t weapon);       // game thread: M16A2 + M203 or any weapon with an under-barrel alt magazine
+bool IsPistolWeapon(uint32_t weapon);     // game thread: level 1 pistol (PST / PS5)
 
 }  // namespace weapons

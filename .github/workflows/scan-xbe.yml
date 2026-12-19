@@ -1,0 +1,106 @@
+# Scans default.xbe (from XBE_KEY / XBE_URL / XBE_BASE64) for explosion, weapon,
+# prop-spawner, and destruction strings/xrefs plus key hook disassemblies.
+# Run manually from GitHub -> Actions -> Scan XBE -> Run workflow.
+name: Scan XBE
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install capstone disassembler
+        run: pip install --quiet capstone
+
+      - name: Obtain default.xbe
+        shell: bash
+        env:
+          XBE_KEY: ${{ secrets.XBE_KEY }}
+          XBE_URL: ${{ secrets.XBE_URL }}
+          XBE_BASE64: ${{ secrets.XBE_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p assets
+          if [ -n "$XBE_KEY" ]; then
+            key="$RUNNER_TEMP/xbe.key"
+            printf '%s' "$XBE_KEY" > "$key"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+              -in ci/default.xbe.enc -out assets/default.xbe -pass "file:$key"
+            rm -f "$key"
+          elif [ -n "$XBE_URL" ]; then
+            ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            cookies="$RUNNER_TEMP/xbe.cookies"
+            page="$RUNNER_TEMP/xbe.html"
+            url="$XBE_URL"
+            case "$url" in
+              https://tmpfiles.org/dl/*|http://tmpfiles.org/dl/*) ;;
+              https://tmpfiles.org/*) url="https://tmpfiles.org/dl/${url#https://tmpfiles.org/}" ;;
+              http://tmpfiles.org/*) url="https://tmpfiles.org/dl/${url#http://tmpfiles.org/}" ;;
+            esac
+            curl -sSL -A "$ua" -c "$cookies" -b "$cookies" "$url" -o assets/default.xbe || true
+            magic=$(head -c 4 assets/default.xbe 2>/dev/null | tr -c '[:print:]' '.' || true)
+            if [ "$magic" != "XBEH" ] && { [ ! -s assets/default.xbe ] || printf '%s' "$magic" | grep -q '^<'; }; then
+              curl -sSL -A "$ua" -c "$cookies" -b "$cookies" "$XBE_URL" -o "$page" || true
+              dl_link=$(grep -oE 'https?://tmpfiles\.org/dl/[^"'\'' <>]+' "$page" | head -n 1 || true)
+              if [ -z "$dl_link" ]; then
+                rel_link=$(grep -oE 'href="(/dl/[^"]+)"' "$page" | head -n 1 | sed -E 's/^href="([^"]+)"$/\1/' || true)
+                if [ -n "$rel_link" ]; then
+                  origin=$(printf '%s' "$XBE_URL" | sed -E 's|^(https?://[^/]+).*|\1|')
+                  dl_link="${origin}${rel_link}"
+                fi
+              fi
+              if [ -n "$dl_link" ]; then
+                curl -sSL -A "$ua" -e "$XBE_URL" -c "$cookies" -b "$cookies" "$dl_link" -o assets/default.xbe || true
+              fi
+            fi
+            if [ "$(head -c 2 assets/default.xbe 2>/dev/null || true)" = "PK" ]; then
+              mv assets/default.xbe "$RUNNER_TEMP/xbe.zip"
+              python3 -c '
+          import os, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for name in z.namelist():
+                  if os.path.basename(name).lower() == "default.xbe":
+                      with z.open(name) as src, open("assets/default.xbe", "wb") as dst:
+                          dst.write(src.read())
+                      sys.exit(0)
+          sys.exit(1)
+          ' "$RUNNER_TEMP/xbe.zip" || true
+              rm -f "$RUNNER_TEMP/xbe.zip"
+            fi
+            rm -f "$cookies" "$page"
+          elif [ -n "$XBE_BASE64" ]; then
+            printf '%s' "$XBE_BASE64" | tr -d '\r\n' | base64 -d > assets/default.xbe
+          else
+            echo "::error::Missing default.xbe source. Set one secret: XBE_KEY, XBE_URL, or XBE_BASE64."
+            exit 1
+          fi
+          magic=$(head -c 4 assets/default.xbe 2>/dev/null | tr -c '[:print:]' '.' || true)
+          if [ "$magic" != "XBEH" ]; then
+            echo "::error::assets/default.xbe is not a valid XBE (got '$magic')."
+            exit 1
+          fi
+
+      - name: Scan default.xbe
+        run: python3 .github/scripts/scan_xbe.py assets/default.xbe xbe-report.txt
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: xbe-report
+          path: xbe-report.txt
+          if-no-files-found: error
+          retention-days: 7
