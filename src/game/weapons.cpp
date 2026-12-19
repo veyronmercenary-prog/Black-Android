@@ -743,6 +743,26 @@ void SuppressorButton(bool down) {
 
 void SetAutoSuppressor(bool on) { g_auto_suppressor = on; }  // add its declaration to game/weapons.h
 
+bool IsExplosiveWeapon(uint32_t weapon, bool& is_m203) {
+    is_m203 = false;
+    if (!weapon) return false;
+    uint32_t manager = R32(kWeaponManager);
+    uint32_t table = manager ? R32(manager) : 0;
+    if (!table) return false;
+    int count = G<uint8_t>(table + kTableCount);
+    uint32_t entries = R32(table + kTableEntries);
+    int type = G<uint8_t>(weapon + kWeaponType);
+    if (!entries || type < 0 || type >= count || count > 64) return false;
+    uint32_t e = entries + uint32_t(type) * kEntrySize;
+    std::string code = CodeOf(Decode(R32(e) | uint64_t(R32(e + 4)) << 32));
+    if (code == "RPG" || code == "GRL") return true;
+    if (code == "BNS") {
+        is_m203 = true;
+        return true;
+    }
+    return false;
+}
+
 }  // namespace weapons
 
 // game thread, each menu and HUD tick (hooks.cpp MenuTick)

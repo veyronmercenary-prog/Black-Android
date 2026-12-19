@@ -147,7 +147,8 @@ enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsCounter, kAniso, kReloadBlu
              kScreenFilter, kGyroInvertX, kGyroInvertY, kUnlockLevels, kUnlockBlackOps, kTouchSkin, kCredit, kBloom,
              kFog, kAntiAliasing, kHdr, kEsp, kAimbot, kTouchStick, kDynamicRes, kDynamicTarget, kDynamicMin,
              kDynamicMax, kDynamicHold, kAutoUpdate, kEspBox, kEspSize, kEnemyBars, kAimAssist, kEffectsQuality,
-             kInfiniteMedkits, kEffectRow = 1000 };  // + effects::Effect: an effect's row
+             kInfiniteMedkits, kExplosiveAuto, kExplosiveRpm, kExplosiveBullets, kExplosiveRadius, kSpeedBoost,
+             kAimbotHeadshot, kGrenadeNoCooldown, kGrenadeCount, kEffectRow = 1000 };  // + effects::Effect: an effect's row
 
 bool IsEffectRow(int id) { return id >= kEffectRow && id < kEffectRow + int(effects::kEffects); }
 
@@ -220,16 +221,25 @@ constexpr Row kGeneralRows[] = {
 constexpr Row kCheatRows[] = {
     {Kind::Heading, -1, "WEAPONS"},
     {Kind::Value, kInfiniteAmmo, "INFINITE AMMO"},
-    {Kind::Value, kInfiniteGrenades, "INFINITE GRENADES"},
     {Kind::Value, kRapidFire, "RAPID FIRE"},
+    {Kind::Value, kExplosiveAuto, "EXPLOSIVE AUTO FIRE"},
+    {Kind::Value, kExplosiveRpm, "EXPLOSIVE FIRE RATE"},
+    {Kind::Value, kExplosiveBullets, "EXPLOSIVE BULLETS"},
+    {Kind::Value, kExplosiveRadius, "BLAST RADIUS"},
     {Kind::Value, kNoRecoil, "NO RECOIL"},
+    {Kind::Heading, -1, "GRENADES"},
+    {Kind::Value, kInfiniteGrenades, "INFINITE GRENADES"},
+    {Kind::Value, kGrenadeNoCooldown, "NO GRENADE COOLDOWN"},
+    {Kind::Value, kGrenadeCount, "GRENADE COUNT"},
     {Kind::Heading, -1, "PLAYER"},
     {Kind::Value, kGodMode, "GOD MODE"},
     {Kind::Value, kInfiniteMedkits, "INFINITE MEDKITS"},
     {Kind::Value, kOneHitKill, "ONE-HIT KILL"},
+    {Kind::Value, kSpeedBoost, "SPEED BOOST"},
     {Kind::Heading, -1, "AIM"},
     {Kind::Value, kAimAssist, "AIM ASSIST"},
     {Kind::Value, kAimbot, "AIMBOT (WHILE AIMING IN)"},  // esp.cpp turns the view only at a zoom above 1
+    {Kind::Value, kAimbotHeadshot, "AIMBOT (HEADSHOT)"},
     {Kind::Heading, -1, "ESP"},
     {Kind::Value, kEsp, "ESP LINES"},
     {Kind::Value, kEspBox, "ESP BOX"},
@@ -323,16 +333,20 @@ bool* ToggleFlag(Settings& s, int id) {
         case kInvertMouse: return &o.invert_mouse;
         case kHoldAim: return &o.hold_aim;
         case kInfiniteAmmo: return &o.infinite_ammo;
+        case kExplosiveAuto: return &o.explosive_auto;
+        case kExplosiveBullets: return &o.explosive_bullets;
         case kNoRecoil: return &o.no_recoil;
         case kGodMode: return &o.god_mode;
         case kInfiniteMedkits: return &o.infinite_medkits;
         case kOneHitKill: return &o.one_hit_kill;
         case kInfiniteGrenades: return &o.infinite_grenades;
+        case kGrenadeNoCooldown: return &o.grenade_no_cooldown;
         case kUnlockLevels: return &o.unlock_levels;
         case kUnlockBlackOps: return &o.unlock_black_ops;
         case kEsp: return &o.esp;
         case kEspBox: return &o.esp_box;
         case kAimbot: return &o.aimbot;
+        case kAimbotHeadshot: return &o.aimbot_headshot;
         case kDynamicRes: return &o.dynamic_resolution;
         default: return nullptr;
     }
@@ -434,10 +448,30 @@ bool StepCheatRow(int id, int step, char (&text)[64]) {
     game::Options& o = game::Opt();
     switch (id) {
         case kRapidFire:
-            // off, then 2 to 4 times the rate
-            if (step) o.rapid_fire = uint32_t(StepRange(int(o.rapid_fire), 1, 4, 1, step));
+            // off, then 2 to 20 times the rate
+            if (step) o.rapid_fire = uint32_t(StepRange(int(o.rapid_fire), 1, 20, 1, step));
             if (o.rapid_fire <= 1) std::snprintf(text, sizeof(text), "OFF");
             else std::snprintf(text, sizeof(text), "%uX", o.rapid_fire);
+            return true;
+        case kExplosiveRpm:
+            // 60 to 1800 RPM in steps of 60 (600 RPM ~ Uzi)
+            if (step) o.explosive_rpm = uint32_t(StepRange(int(o.explosive_rpm), 60, 1800, 60, step));
+            std::snprintf(text, sizeof(text), o.explosive_rpm == 600 ? "%u RPM (DEFAULT)" : "%u RPM", o.explosive_rpm);
+            return true;
+        case kExplosiveRadius:
+            // 2 to 12 metres in steps of 1
+            if (step) o.explosive_radius = uint32_t(StepRange(int(o.explosive_radius), 2, 12, 1, step));
+            std::snprintf(text, sizeof(text), "%u M", o.explosive_radius);
+            return true;
+        case kSpeedBoost:
+            // 100% to 400% in steps of 25
+            if (step) o.speed_boost = uint32_t(StepRange(int(o.speed_boost), 100, 400, 25, step));
+            std::snprintf(text, sizeof(text), o.speed_boost == 100 ? "%u%% (DEFAULT)" : "%u%%", o.speed_boost);
+            return true;
+        case kGrenadeCount:
+            // 1 to 10 grenades per throw
+            if (step) o.grenade_count = uint32_t(StepRange(int(o.grenade_count), 1, 10, 1, step));
+            std::snprintf(text, sizeof(text), "%u", o.grenade_count);
             return true;
         case kGameSpeed:
             // 25% to 200% in steps of 25
@@ -647,12 +681,19 @@ void RestoreDefaults(int page) {
         game::Options none;
         o.infinite_ammo = none.infinite_ammo;
         o.rapid_fire = none.rapid_fire;
+        o.explosive_auto = none.explosive_auto;
+        o.explosive_rpm = none.explosive_rpm;
+        o.explosive_bullets = none.explosive_bullets;
+        o.explosive_radius = none.explosive_radius;
         o.no_recoil = none.no_recoil;
         o.game_speed = none.game_speed;
+        o.speed_boost = none.speed_boost;
         o.god_mode = none.god_mode;
         o.infinite_medkits = none.infinite_medkits;
         o.one_hit_kill = none.one_hit_kill;
         o.infinite_grenades = none.infinite_grenades;
+        o.grenade_no_cooldown = none.grenade_no_cooldown;
+        o.grenade_count = none.grenade_count;
         o.unlock_levels = none.unlock_levels;
         o.unlock_black_ops = none.unlock_black_ops;
         o.esp = none.esp;
@@ -660,6 +701,7 @@ void RestoreDefaults(int page) {
         o.esp_size = none.esp_size;
         o.enemy_bars = none.enemy_bars;
         o.aimbot = none.aimbot;
+        o.aimbot_headshot = none.aimbot_headshot;
         o.aim_assist = none.aim_assist;
         Changed();
         return;
@@ -683,12 +725,19 @@ void RestoreDefaults(int page) {
     // the cheats page has its own defaults
     o.infinite_ammo = keep.infinite_ammo;
     o.rapid_fire = keep.rapid_fire;
+    o.explosive_auto = keep.explosive_auto;
+    o.explosive_rpm = keep.explosive_rpm;
+    o.explosive_bullets = keep.explosive_bullets;
+    o.explosive_radius = keep.explosive_radius;
     o.no_recoil = keep.no_recoil;
     o.game_speed = keep.game_speed;
+    o.speed_boost = keep.speed_boost;
     o.god_mode = keep.god_mode;
     o.infinite_medkits = keep.infinite_medkits;
     o.one_hit_kill = keep.one_hit_kill;
     o.infinite_grenades = keep.infinite_grenades;
+    o.grenade_no_cooldown = keep.grenade_no_cooldown;
+    o.grenade_count = keep.grenade_count;
     o.unlock_levels = keep.unlock_levels;
     o.unlock_black_ops = keep.unlock_black_ops;
     o.esp = keep.esp;
@@ -696,6 +745,7 @@ void RestoreDefaults(int page) {
     o.esp_size = keep.esp_size;
     o.enemy_bars = keep.enemy_bars;
     o.aimbot = keep.aimbot;
+    o.aimbot_headshot = keep.aimbot_headshot;
     o.aim_assist = keep.aim_assist;
     // the effects tab has its own defaults too
     o.effects_off = keep.effects_off;
@@ -804,6 +854,8 @@ bool rows::Enabled(const Row& row) {
         case kDynamicMax:
         case kDynamicHold: return dynamic;
         case kEspSize: return game::Opt().esp || game::Opt().esp_box;
+        case kExplosiveRpm: return game::Opt().explosive_auto;
+        case kExplosiveRadius: return game::Opt().explosive_bullets;
         default: return true;
     }
 }

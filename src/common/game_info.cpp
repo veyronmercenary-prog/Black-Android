@@ -12,6 +12,8 @@
 
 namespace game {
 
+void SetGrenadeHeld(bool down);  // cheats.cpp: LT / throw grenade held state
+
 namespace {
 
 // port 0 has the touch controls, the keyboard and mouse; the game sees no input while the panel is open
@@ -20,7 +22,10 @@ void Pad(int port, input::Pad& pad) {
     if (port == 0) pad.connected = true;
     if (app::MenuOpen()) pad = input::Pad{.connected = pad.connected};
     else if (port == 0) input::Keyboard(pad);
-    if (port == 0) weapons::SuppressorButton(pad.analog[3] > 0x20);
+    if (port == 0) {
+        weapons::SuppressorButton(pad.analog[3] > 0x20);
+        SetGrenadeHeld(!app::MenuOpen() && pad.analog[6] > 0x20);
+    }
 }
 
 // no vibration while the keyboard and mouse are in use
@@ -116,11 +121,18 @@ const app::GameInfo app::kGame = {
                 {"audio_output", nullptr, &game::Opt().audio_output},
                 {"infinite_ammo", &game::Opt().infinite_ammo, nullptr},
                 {"rapid_fire", nullptr, &game::Opt().rapid_fire},
+                {"explosive_auto", &game::Opt().explosive_auto, nullptr},
+                {"explosive_rpm", nullptr, &game::Opt().explosive_rpm},
+                {"explosive_bullets", &game::Opt().explosive_bullets, nullptr},
+                {"explosive_radius", nullptr, &game::Opt().explosive_radius},
                 {"no_recoil", &game::Opt().no_recoil, nullptr},
                 {"game_speed", nullptr, &game::Opt().game_speed},
+                {"speed_boost", nullptr, &game::Opt().speed_boost},
                 {"god_mode", &game::Opt().god_mode, nullptr},
                 {"one_hit_kill", &game::Opt().one_hit_kill, nullptr},
                 {"infinite_grenades", &game::Opt().infinite_grenades, nullptr},
+                {"grenade_no_cooldown", &game::Opt().grenade_no_cooldown, nullptr},
+                {"grenade_count", nullptr, &game::Opt().grenade_count},
                 {"infinite_medkits", &game::Opt().infinite_medkits, nullptr},
                 {"unlock_levels", &game::Opt().unlock_levels, nullptr},
                 {"unlock_black_ops", &game::Opt().unlock_black_ops, nullptr},
@@ -129,6 +141,7 @@ const app::GameInfo app::kGame = {
                 {"esp_size", nullptr, &game::Opt().esp_size},
                 {"enemy_bars", nullptr, &game::Opt().enemy_bars},
                 {"aimbot", &game::Opt().aimbot, nullptr},
+                {"aimbot_headshot", &game::Opt().aimbot_headshot, nullptr},
                 {"aim_assist", nullptr, &game::Opt().aim_assist},
                 {"effects_off", nullptr, &game::Opt().effects_off}},
     .load = game::Load,

@@ -47,12 +47,19 @@ struct Options {
     uint32_t audio_output = 0;  // audio::kOutputAuto, kOutputStereo, kOutputSurround or kOutputMono
     std::string language = "int";  // one of kLanguages
     bool infinite_ammo = false;  // cheat: the player's magazine and reserve never go down
-    uint32_t rapid_fire = 1;  // cheat: times the player's rate of fire, 1 the game's
+    uint32_t rapid_fire = 1;  // cheat: times the player's rate of fire, 1 the game's (up to 20)
+    bool explosive_auto = false;  // cheat: RPG, grenade launcher and M203 fire continuously without reloading
+    uint32_t explosive_rpm = 600;  // cheat: rounds per minute for explosive weapons (60 to 1800, 600 ~ Uzi)
+    bool explosive_bullets = false;  // cheat: bullets deal blast splash damage around enemies hit
+    uint32_t explosive_radius = 4;  // cheat: explosive bullet blast radius in metres (2 to 12)
     bool no_recoil = false;  // cheat: the player's shots do not kick the view
     uint32_t game_speed = 100;  // cheat: percent of the game's speed, menus and films keep theirs
+    uint32_t speed_boost = 100;  // cheat: percent of the player's horizontal move speed (100 to 400)
     bool god_mode = false;  // cheat: no hit takes the player's health
     bool one_hit_kill = false;  // cheat: any hit of the player's bullets kills
     bool infinite_grenades = false;  // cheat: throwing a grenade keeps the count
+    bool grenade_no_cooldown = false;  // cheat: holding throw repeats grenades without waiting for the animation
+    uint32_t grenade_count = 1;  // cheat: grenades thrown per throw (1 to 10)
     bool infinite_medkits = false;  // cheat: using a medkit keeps the count (src/game/weapons.cpp)
     bool unlock_levels = false;  // cheat: every mission open on every difficulty, the save is left as it is
     bool unlock_black_ops = false;  // cheat: Black Ops open on the missions open on another difficulty, the same
@@ -63,6 +70,7 @@ struct Options {
     // player can see
     uint32_t enemy_bars = 0;
     bool aimbot = false;  // cheat: aiming in turns the view to the body of the enemy nearest the crosshair
+    bool aimbot_headshot = false;  // cheat: aiming in turns the view to the head of the enemy nearest the crosshair
     // cheat: AIM ASSIST (esp.cpp): 0 off, 1 low, 2 medium, 3 high; the view pulled to and slowed over an enemy
     // while the player turns or fires
     uint32_t aim_assist = 0;

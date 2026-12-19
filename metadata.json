@@ -1,0 +1,5 @@
+{
+  "name": "Black Android",
+  "description": "Web port of Black for Android's Mod Menu, Touch Controls Layout Editor, Weapon Manager, ISO Validator, Settings Backup, and Update Checker.",
+  "requestFramePermissions": []
+}

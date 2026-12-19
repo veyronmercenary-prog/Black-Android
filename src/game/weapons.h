@@ -1,5 +1,6 @@
 #pragma once
 // The weapons page of the F10 panel: any of the game's player weapons in any level (weapons.cpp)
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -23,5 +24,6 @@ void FillAmmo();      // any thread: both slots' ammunition to full
 void FillMedkits();    // any thread: the medkits to the game's maximum
 void AddSuppressor();  // any thread: the weapon in hand's suppressor on or off with the game's animation
 void SuppressorButton(bool down);  // input thread: the game's suppressor button (the pad's Y) as the game reads it
+bool IsExplosiveWeapon(uint32_t weapon, bool& is_m203);  // game thread: RPG, grenade launcher, or M203 (alt barrel)
 
 }  // namespace weapons

@@ -11,6 +11,7 @@
 #include "core/input.h"
 #include "game/effects.h"
 #include "game/layout.h"
+#include "game/weapons.h"
 #include "xdk/d3d8.h"
 #include "xdk/hle.h"
 #include "xdk/layout.h"
@@ -388,31 +389,43 @@ constexpr uint32_t kAmmoTotal = 0x14;
 constexpr uint32_t kAmmoClip = 0x18;
 
 // the cheat: what the player's weapon had before its update, put back where it went down. A reload moves rounds
-// from the reserve to the magazine, the reserve is put back too
-struct KeptAmmo {
+// from the reserve to the magazine, the reserve is put back too (both barrels: main and under-barrel M203)
+struct KeptSlot {
     uint32_t ammo = 0;
     uint32_t total = 0;
     uint16_t clip = 0;
 };
+struct KeptAmmo {
+    KeptSlot slots[2];
+};
 
-static KeptAmmo KeepAmmo(uint32_t weapon) {
-    uint32_t ammo = R32(weapon + kWeaponAmmo);
-    if (!game::Opt().infinite_ammo || !ammo || R32(weapon + kWeaponOwner) != Player()) return {};
-    return {ammo, R32(ammo + kAmmoTotal), G<uint16_t>(ammo + kAmmoClip)};
+static uint32_t RoundsAt(uint32_t weapon, uint32_t offset) {
+    uint32_t ammo = R32(weapon + offset);
+    return ammo ? R32(ammo + kAmmoTotal) : 0;
 }
 
-// the rounds a weapon has left in all: a shot of either barrel takes one (0x1EFBC5, 0x1EFEED)
-static uint32_t Rounds(uint32_t weapon) {
-    uint32_t rounds = 0;
-    for (uint32_t at : {kWeaponAmmo, kWeaponAltAmmo})
-        if (uint32_t ammo = R32(weapon + at)) rounds += R32(ammo + kAmmoTotal);
-    return rounds;
+static KeptAmmo KeepAmmo(uint32_t weapon, bool keep_main, bool keep_alt) {
+    KeptAmmo kept{};
+    if (R32(weapon + kWeaponOwner) != Player()) return kept;
+    const uint32_t offsets[2] = {kWeaponAmmo, kWeaponAltAmmo};
+    const bool keep[2] = {keep_main, keep_alt};
+    for (int i = 0; i < 2; i++) {
+        if (!keep[i]) continue;
+        uint32_t ammo = R32(weapon + offsets[i]);
+        if (!ammo) continue;
+        kept.slots[i] = {ammo, R32(ammo + kAmmoTotal), G<uint16_t>(ammo + kAmmoClip)};
+    }
+    return kept;
 }
 
 static void RestoreAmmo(uint32_t weapon, const KeptAmmo& kept) {
-    if (!kept.ammo || R32(weapon + kWeaponAmmo) != kept.ammo) return;
-    if (R32(kept.ammo + kAmmoTotal) < kept.total) W32(kept.ammo + kAmmoTotal, kept.total);
-    if (G<uint16_t>(kept.ammo + kAmmoClip) < kept.clip) G<uint16_t>(kept.ammo + kAmmoClip) = kept.clip;
+    const uint32_t offsets[2] = {kWeaponAmmo, kWeaponAltAmmo};
+    for (int i = 0; i < 2; i++) {
+        const KeptSlot& s = kept.slots[i];
+        if (!s.ammo || R32(weapon + offsets[i]) != s.ammo) continue;
+        if (R32(s.ammo + kAmmoTotal) < s.total) W32(s.ammo + kAmmoTotal, s.total);
+        if (G<uint16_t>(s.ammo + kAmmoClip) < s.clip) G<uint16_t>(s.ammo + kAmmoClip) = s.clip;
+    }
 }
 
 // the wait between a weapon's shots. The frame of a first shot is part of it: the fire clip runs that frame too
@@ -423,15 +436,41 @@ X86_FUNC(sub_001EEFD0) {
     float& wait = G<float>(weapon + kWeaponWait);
     float rest = wait;
     float dt = Dt();
-    KeptAmmo kept = KeepAmmo(weapon);
-    uint32_t rounds = Rounds(weapon);
+    uint32_t owner = R32(weapon + kWeaponOwner);
+    bool is_player = owner == Player();
+    bool is_m203 = false;
+    bool is_explosive = is_player && game::Opt().explosive_auto && weapons::IsExplosiveWeapon(weapon, is_m203);
+    bool inf_ammo = game::Opt().infinite_ammo;
+    bool keep_main = inf_ammo || (is_explosive && !is_m203);
+    bool keep_alt = inf_ammo || (is_explosive && is_m203);
+    KeptAmmo kept = KeepAmmo(weapon, keep_main, keep_alt);
+    // keep the explosive barrel chambered so single-shot launchers never trigger an empty reload
+    if (is_explosive) {
+        int slot = is_m203 ? 1 : 0;
+        KeptSlot& s = kept.slots[slot];
+        if (s.ammo) {
+            if (s.total < 2) s.total = 2;
+            if (s.clip < 1) s.clip = 1;
+            if (R32(s.ammo + kAmmoTotal) < 2) W32(s.ammo + kAmmoTotal, 2);
+            if (G<uint16_t>(s.ammo + kAmmoClip) < 1) G<uint16_t>(s.ammo + kAmmoClip) = 1;
+        }
+    }
+    uint32_t main_rounds = RoundsAt(weapon, kWeaponAmmo);
+    uint32_t alt_rounds = RoundsAt(weapon, kWeaponAltAmmo);
     __imp__sub_001EEFD0(ctx, base);
-    bool shot = Rounds(weapon) < rounds;
+    bool main_shot = RoundsAt(weapon, kWeaponAmmo) < main_rounds;
+    bool alt_shot = RoundsAt(weapon, kWeaponAltAmmo) < alt_rounds;
+    bool shot = main_shot || alt_shot;
     RestoreAmmo(weapon, kept);
     uint32_t me = R32(weapon + kWeaponOwner);
-    // the rapid fire cheat: a shot's wait, its fire mode's +0x20, is that many times shorter
-    uint32_t faster = std::clamp(game::Opt().rapid_fire, 1u, 4u);
-    if (shot && me == Player() && wait > 0) wait /= float(faster);
+    bool exp_fired = is_explosive && (is_m203 ? alt_shot : main_shot);
+    if (is_explosive && me == Player()) {
+        float target_wait = 60.0f / float(std::clamp(game::Opt().explosive_rpm, 60u, 1800u));
+        if ((exp_fired || (!is_m203 && R32(me + kPlayerFireRequest))) && wait > target_wait) wait = target_wait;
+    }
+    // the rapid fire cheat: a shot's wait, its fire mode's +0x20, is that many times shorter (up to 20x)
+    uint32_t faster = std::clamp(game::Opt().rapid_fire, 1u, 20u);
+    if (!exp_fired && shot && me == Player() && wait > 0) wait /= float(faster);
     if (me == Player()) {
         if (R32(weapon + kWeaponState) != 1 || wait != rest) g_idle_early = false;
         else if (g_idle_early) W32(me + kPlayerFireRequest, 0);  // the fire request is spent, as on the console

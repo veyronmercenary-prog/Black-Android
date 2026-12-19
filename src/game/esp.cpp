@@ -45,9 +45,10 @@ constexpr uint32_t kPlayerEye = 0x100;
 constexpr uint32_t kPlayerZoom = 0x2A4;
 
 constexpr float kHeight = 1.8f;    // world units are metres: the near plane is 0.08
-constexpr float kHead = 1.7f;      // over the feet, the top of a standing soldier
-constexpr float kOverHead = 2.0f;  // a health bar's place
-constexpr float kChest = 1.2f;     // where the aimbot and the aim assist aim: the body, a bigger hit than the head
+constexpr float kHead = 1.7f;        // over the feet, the top of a standing soldier
+constexpr float kHeadTarget = 1.55f; // centre of a standing soldier's head for headshot aimbot
+constexpr float kOverHead = 2.0f;    // a health bar's place
+constexpr float kChest = 1.2f;       // where the body aimbot and the aim assist aim
 constexpr float kNear = 0.08f;     // clip w nearer than this is behind the camera
 constexpr float kCone = 30.0f;     // degrees from the crosshair the aimbot takes an enemy in
 constexpr float kPull = 1.0f;      // of the aimbot's turn to the target, a frame
@@ -131,14 +132,14 @@ bool Angles(const float p[3], float& yaw, float& pitch) {
     return std::isfinite(yaw) && std::isfinite(pitch);
 }
 
-// the living enemy whose chest is nearest the crosshair within the cone
-bool Nearest(float cone, float& yaw, float& pitch, uint32_t* found_who = nullptr) {
+// the living enemy whose chosen height above feet is nearest the crosshair within the cone
+bool Nearest(float cone, float& yaw, float& pitch, float target_y = kChest, uint32_t* found_who = nullptr) {
     float best = cone;
     bool found = false;
     EachEnemy([&](uint32_t who) {
         const float* at = &G<float>(who + kCharPosition);
-        float chest[3] = {at[0], at[1] + kChest, at[2]}, y, p;
-        if (!Angles(chest, y, p)) return;
+        float target[3] = {at[0], at[1] + target_y, at[2]}, y, p;
+        if (!Angles(target, y, p)) return;
         float off = std::sqrt(y * y + p * p);
         if (off >= best) return;
         best = off, yaw = y, pitch = p, found = true;
@@ -159,8 +160,8 @@ constexpr uint32_t kBarsAlways = 2;
 constexpr uint32_t kRayTest = 0x1DAFF0, kLevelMask = 3, kHitAlong = 0x20, kHitSize = 0x90;
 constexpr float kClear = 0.97f;  // a hit this far along is the enemy's own wall behind it, not one between
 
-// whether the level stands between the eye and a point, on a stack of the caller's own below its context's
-bool Clear(X86Context& ctx, uint32_t world, const float* eye, const float* to) {
+// fraction [0, 1] along eye -> to before the level blocks it; 1 when clear
+float RayAlong(X86Context& ctx, uint32_t world, const float* eye, const float* to) {
     uint32_t sp = (ctx.esp & ~0xFu) - 0x1800;
     uint32_t from = sp + 0x10, end = sp + 0x20, hit = sp + 0x40;
     float a[4] = {eye[0], eye[1], eye[2], 1}, b[4] = {to[0], to[1], to[2], 1};
@@ -173,7 +174,13 @@ bool Clear(X86Context& ctx, uint32_t world, const float* eye, const float* to) {
     call.ecx = end;
     bool blocked = (CallGuest(call, kRayTest, {world, kLevelMask, 0, 1, hit}) & 0xFF) != 0;
     float along = G<float>(hit + kHitAlong);
-    return !blocked || !std::isfinite(along) || along >= kClear;
+    if (!blocked || !std::isfinite(along)) return 1.0f;
+    return std::clamp(along, 0.0f, 1.0f);
+}
+
+// whether the level stands between the eye and a point, on a stack of the caller's own below its context's
+bool Clear(X86Context& ctx, uint32_t world, const float* eye, const float* to) {
+    return RayAlong(ctx, world, eye, to) >= kClear;
 }
 
 struct Fought {
@@ -279,10 +286,13 @@ void EspCamera() {
 void Aimbot(X86Context& ctx) {
     static uint32_t turned;
     uint32_t me = Me();
-    if (!Opt().aimbot || !g_camera || !me || turned == g_camera_frame || !(G<float>(me + kPlayerZoom) > 1.01f)) return;
+    bool headshot = Opt().aimbot_headshot;
+    if ((!Opt().aimbot && !headshot) || !g_camera || !me || turned == g_camera_frame ||
+        !(G<float>(me + kPlayerZoom) > 1.01f))
+        return;
     turned = g_camera_frame;
     float yaw = 0, pitch = 0;
-    if (!Nearest(kCone, yaw, pitch)) return;
+    if (!Nearest(kCone, yaw, pitch, headshot ? kHeadTarget : kChest)) return;
     G<float>(ctx.esi + kControllerYaw) += yaw * kPull;
     G<float>(ctx.esi + kControllerPitch) += pitch * kPull;
 }
@@ -312,7 +322,7 @@ float AssistAim(X86Context& ctx, bool turning) {
     float& view_pitch = G<float>(ctx.esi + kControllerPitch);
     float yaw = 0, pitch = 0;
     uint32_t who = 0;
-    bool found = Nearest(a.cone, yaw, pitch, &who);
+    bool found = Nearest(a.cone, yaw, pitch, kChest, &who);
     // the target's own move since the last view, less the player's turn: followed in part
     float slide_yaw = 0, slide_pitch = 0;
     if (found && who == last_who && last_frame + 1 == g_camera_frame) {
@@ -341,6 +351,27 @@ float AssistAim(X86Context& ctx, bool turning) {
 
 // game thread: another side than the player's (cheats.cpp, before a bullet: a kill may hand its side back)
 bool IsEnemy(uint32_t who) { return Enemy(who); }
+
+// game thread: fraction [0, 1] along eye -> to before the level blocks it (cheats.cpp speed boost wall clamp)
+float RayHitAlong(X86Context& ctx, uint32_t world, const float* eye, const float* to) {
+    return RayAlong(ctx, world, eye, to);
+}
+
+// game thread: living hostile enemies within radius of center, excluding one character (cheats.cpp explosive bullets)
+std::vector<uint32_t> EnemiesNear(const float center[3], float radius, uint32_t exclude) {
+    std::vector<uint32_t> out;
+    if (!center || !(radius > 0)) return out;
+    float r2 = radius * radius;
+    EachEnemy([&](uint32_t who) {
+        if (who == exclude || !Alive(who)) return;
+        const float* at = &G<float>(who + kCharPosition);
+        float dx = at[0] - center[0];
+        float dy = at[1] - center[1];
+        float dz = at[2] - center[2];
+        if (dx * dx + dy * dy + dz * dz <= r2) out.push_back(who);
+    });
+    return out;
+}
 
 // game thread, after a soldier's bullet handler (cheats.cpp): its victim, attacker, health and side before the bullet
 void EnemyHit(uint32_t victim, uint32_t attacker, float health_before, bool enemy) {
