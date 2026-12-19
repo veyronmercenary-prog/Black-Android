@@ -74,7 +74,58 @@ jobs:
             rm -f "$key"
           elif [ -n "$XBE_URL" ]; then
             echo "Downloading default.xbe from XBE_URL..."
-            curl -fSL "$XBE_URL" -o assets/default.xbe
+            ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            cookies="$RUNNER_TEMP/xbe.cookies"
+            page="$RUNNER_TEMP/xbe.html"
+            url="$XBE_URL"
+            # Normalize tmpfiles.org share links to direct /dl/ endpoint automatically
+            case "$url" in
+              https://tmpfiles.org/dl/*|http://tmpfiles.org/dl/*) ;;
+              https://tmpfiles.org/*) url="https://tmpfiles.org/dl/${url#https://tmpfiles.org/}" ;;
+              http://tmpfiles.org/*) url="https://tmpfiles.org/dl/${url#http://tmpfiles.org/}" ;;
+            esac
+            http_info=$(curl -sSL -A "$ua" -c "$cookies" -b "$cookies" \
+              -w "%{http_code}|%{content_type}" "$url" -o assets/default.xbe || echo "curl_err|")
+            echo "Download response: $http_info"
+            magic=$(head -c 4 assets/default.xbe 2>/dev/null | tr -c '[:print:]' '.' || true)
+            # If the server sent an HTML page (or rejected direct /dl/), fetch the original page with cookies and follow its /dl/ link
+            if [ "$magic" != "XBEH" ] && { [ ! -s assets/default.xbe ] || printf '%s' "$magic" | grep -q '^<'; }; then
+              echo "Response is not raw XBE; checking HTML page with session cookies..."
+              curl -sSL -A "$ua" -c "$cookies" -b "$cookies" "$XBE_URL" -o "$page" || true
+              dl_link=$(grep -oE 'https?://tmpfiles\.org/dl/[^"'\'' <>]+' "$page" | head -n 1 || true)
+              if [ -z "$dl_link" ]; then
+                rel_link=$(grep -oE 'href="(/dl/[^"]+)"' "$page" | head -n 1 | sed -E 's/^href="([^"]+)"$/\1/' || true)
+                if [ -n "$rel_link" ]; then
+                  origin=$(printf '%s' "$XBE_URL" | sed -E 's|^(https?://[^/]+).*|\1|')
+                  dl_link="${origin}${rel_link}"
+                fi
+              fi
+              if [ -n "$dl_link" ]; then
+                echo "Found direct link in HTML page; retrying with Referer and cookies..."
+                http_info=$(curl -sSL -A "$ua" -e "$XBE_URL" -c "$cookies" -b "$cookies" \
+                  -w "%{http_code}|%{content_type}" "$dl_link" -o assets/default.xbe || echo "curl_err|")
+                echo "Retry response: $http_info"
+              else
+                cp "$page" assets/default.xbe 2>/dev/null || true
+              fi
+            fi
+            # If a ZIP archive was downloaded, extract default.xbe from it
+            if [ "$(head -c 2 assets/default.xbe 2>/dev/null || true)" = "PK" ]; then
+              echo "Detected ZIP archive; extracting default.xbe..."
+              mv assets/default.xbe "$RUNNER_TEMP/xbe.zip"
+              python -c '
+          import os, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for name in z.namelist():
+                  if os.path.basename(name).lower() == "default.xbe":
+                      with z.open(name) as src, open("assets/default.xbe", "wb") as dst:
+                          dst.write(src.read())
+                      sys.exit(0)
+          sys.exit(1)
+          ' "$RUNNER_TEMP/xbe.zip" || true
+              rm -f "$RUNNER_TEMP/xbe.zip"
+            fi
+            rm -f "$cookies" "$page"
           elif [ -n "$XBE_BASE64" ]; then
             echo "Decoding default.xbe from XBE_BASE64..."
             printf '%s' "$XBE_BASE64" | tr -d '\r\n' | base64 -d > assets/default.xbe
@@ -82,11 +133,15 @@ jobs:
             echo "::error::Missing default.xbe source. Set one secret: XBE_KEY, XBE_URL, or XBE_BASE64."
             exit 1
           fi
-          size=$(stat -c %s assets/default.xbe)
-          magic=$(head -c 4 assets/default.xbe | tr -c '[:print:]' '.')
+          size=$(stat -c %s assets/default.xbe 2>/dev/null || echo 0)
+          magic=$(head -c 4 assets/default.xbe 2>/dev/null | tr -c '[:print:]' '.' || true)
           echo "default.xbe size: $size bytes, magic: $magic"
           if [ "$magic" != "XBEH" ]; then
-            echo "::error::assets/default.xbe is not a valid XBE (expected header 'XBEH', got '$magic', size $size bytes). Make sure XBE_URL is a direct binary download link (not an HTML page or ZIP)."
+            if printf '%s' "$magic" | grep -q '^<'; then
+              title=$(tr '\r\n' ' ' < assets/default.xbe | grep -oiE '<title>[^<]*</title>' | head -n 1 || true)
+              echo "HTML title: ${title:-<none>}"
+            fi
+            echo "::error::assets/default.xbe is not a valid XBE (expected header 'XBEH', got '$magic', size $size bytes)."
             exit 1
           fi
           sha=$(sha1sum assets/default.xbe | cut -d' ' -f1)
