@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "common/options.h"
+#include "core/log.h"
 #include "game/layout.h"
 #include "game/weapons.h"
 #include "kernel/memory.h"
@@ -24,6 +25,7 @@ float RayHitAlong(X86Context& ctx, uint32_t world, const float* eye, const float
 std::vector<uint32_t> EnemiesNear(const float center[3], float radius, uint32_t exclude);  // esp.cpp
 bool AltFireRecent();  // hooks.cpp: M203 under-barrel fire was active recently
 void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me);  // called from hooks.cpp on bullet fire
+void RequestSpawn();  // menu.cpp: queues one spawn in front of the player
 }  // namespace game
 
 X86_EXTERN_FUNC(__imp__sub_001E8830);
@@ -246,6 +248,144 @@ void TickAirstrike(X86Context& ctx, uint32_t world, uint32_t me) {
     }
 }
 
+// Verified Round 5 prop list / vtable constants from default.xbe:
+//   world + 0x5CB4: singly-linked dynamic/prop object list head (inserted via sub_001CE1F0)
+//   obj + 0xB0: next pointer in list
+//   obj + 0xA0: world position float[3] (inside 4x4 matrix at obj + 0x70..0xAF)
+//   obj + 0x180: backup matrix position float[3] (inside copy at obj + 0x150..0x18F)
+//   obj + 0x194 / 0x195: state bytes cleared on reset (sub_001C97B0)
+//   vtables created in 0x001D84C0..0x001D8586 (all size 0x1A0, base sub_001C8450):
+constexpr uint32_t kWorldPropList = 0x5CB4;
+constexpr uint32_t kObjNext = 0xB0;
+constexpr uint32_t kObjPos = 0xA0;
+constexpr uint32_t kObjBackupPos = 0x180;
+constexpr uint32_t kObjStateA = 0x194;
+constexpr uint32_t kObjStateB = 0x195;
+constexpr uint32_t kVtableExpProp = 0x0028EE28;  // explosive prop (slot 112 -> sub_001E1790)
+constexpr uint32_t kVtablePropB = 0x0028ED40;    // sibling destructible prop
+constexpr uint32_t kVtablePropC = 0x0028EC50;    // sibling destructible prop
+
+std::atomic<uint32_t> g_spawn_requests{0};
+
+bool IsSafeGuestPtr(uint32_t va) {
+    return va >= 0x00010000u && va < 0x20000000u && (va & 3u) == 0;
+}
+
+uint32_t SpawnerItemToPreset(uint32_t item) {
+    // menu order: 0 Oil Barrel, 1 Fuel Tank, 2 Car, 3 Truck (Tivliz), 4 Fuel, 5 RPG, 6 Normal
+    static const uint32_t kMap[7] = {5, 3, 6, 4, 2, 1, 0};
+    return kMap[std::min(item, 6u)];
+}
+
+bool TryRelocateLevelProp(uint32_t world, const float target[3], const float player_pos[3]) {
+    if (!IsSafeGuestPtr(world)) return false;
+    uint32_t node = R32(world + kWorldPropList);
+    uint32_t best = 0;
+    int best_rank = -1;
+    float best_dist_sq = -1.0f;
+    uint32_t seen_count = 0, exp_count = 0, sib_count = 0;
+    uint32_t visited[64];
+    size_t visited_n = 0;
+    for (int i = 0; i < 512 && IsSafeGuestPtr(node); i++) {
+        bool dup = false;
+        for (size_t j = 0; j < visited_n; j++) {
+            if (visited[j] == node) {
+                dup = true;
+                break;
+            }
+        }
+        if (dup) break;
+        if (visited_n < 64) visited[visited_n++] = node;
+        uint32_t vt = R32(node);
+        seen_count++;
+        int rank = -1;
+        if (vt == kVtableExpProp) {
+            rank = 2;
+            exp_count++;
+        } else if (vt == kVtablePropB || vt == kVtablePropC) {
+            rank = 1;
+            sib_count++;
+        }
+        if (rank > 0) {
+            const float* p = &G<float>(node + kObjPos);
+            if (std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2])) {
+                float dx = p[0] - player_pos[0];
+                float dy = p[1] - player_pos[1];
+                float dz = p[2] - player_pos[2];
+                float d2 = dx * dx + dy * dy + dz * dz;
+                if (rank > best_rank || (rank == best_rank && d2 > best_dist_sq)) {
+                    best = node;
+                    best_rank = rank;
+                    best_dist_sq = d2;
+                }
+            }
+        }
+        node = R32(node + kObjNext);
+    }
+    if (!best) {
+        LOGI("spawner: scanned %u objs in world+0x%X (exp=%u sib=%u), none matched prop vtables",
+             seen_count, kWorldPropList, exp_count, sib_count);
+        return false;
+    }
+    float* pos = &G<float>(best + kObjPos);
+    pos[0] = target[0];
+    pos[1] = target[1];
+    pos[2] = target[2];
+    float* bpos = &G<float>(best + kObjBackupPos);
+    if (std::isfinite(bpos[0]) && std::isfinite(bpos[1]) && std::isfinite(bpos[2])) {
+        bpos[0] = target[0];
+        bpos[1] = target[1];
+        bpos[2] = target[2];
+    }
+    G<uint8_t>(best + kObjStateA) = 0;
+    G<uint8_t>(best + kObjStateB) = 0;
+    LOGI("spawner: moved prop 0x%X (vt=0x%X rank=%d) -> (%.2f, %.2f, %.2f)",
+         best, R32(best), best_rank, target[0], target[1], target[2]);
+    return true;
+}
+
+void ProcessSpawnQueue(X86Context& ctx, uint32_t world, uint32_t me) {
+    uint32_t n = g_spawn_requests.exchange(0, std::memory_order_relaxed);
+    if (!n || !world || !me || R32(me + kCharDying)) return;
+    if (n > 5) n = 5;
+    const float* eye = &G<float>(me + kPlayerEye);
+    const float* fwd = &G<float>(me + kPlayerForward);
+    const float* feet = &G<float>(me + kCharPosition);
+    if (!std::isfinite(eye[0]) || !std::isfinite(fwd[0])) return;
+    float hx = fwd[0], hz = fwd[2];
+    float hlen = std::sqrt(hx * hx + hz * hz);
+    if (!(hlen > 0.001f)) {
+        hx = 0.0f;
+        hz = 1.0f;
+        hlen = 1.0f;
+    }
+    hx /= hlen;
+    hz /= hlen;
+    constexpr float kAhead = 5.5f;
+    float wall_end[3] = {eye[0] + hx * kAhead, eye[1], eye[2] + hz * kAhead};
+    float along = game::RayHitAlong(ctx, world, eye, wall_end);
+    float dist = std::clamp(along * kAhead - 0.9f, 1.8f, kAhead);
+    float spot[3] = {eye[0] + hx * dist, eye[1], eye[2] + hz * dist};
+    // drop onto floor directly underneath the spawn point
+    float drop_from[3] = {spot[0], spot[1] + 1.5f, spot[2]};
+    float drop_to[3] = {spot[0], spot[1] - 8.0f, spot[2]};
+    float g_along = game::RayHitAlong(ctx, world, drop_from, drop_to);
+    spot[1] = (g_along < 0.999f) ? (drop_from[1] + (drop_to[1] - drop_from[1]) * g_along + 0.1f) : feet[1];
+
+    uint32_t item = std::min(game::Opt().spawner_item, 6u);
+    uint32_t mode = std::min(game::Opt().spawner_mode, 2u);
+    uint32_t preset = SpawnerItemToPreset(item);
+    for (uint32_t i = 0; i < n; i++) {
+        float at[3] = {spot[0] + float(i) * 1.1f * hz, spot[1], spot[2] - float(i) * 1.1f * hx};
+        bool moved = false;
+        if (mode != 2) moved = TryRelocateLevelProp(world, at, feet);
+        if (mode == 2 || (mode == 0 && !moved)) {
+            SpawnPresetExplosion(ctx, world, me, at, preset);
+            LOGI("spawner: blast item=%u preset=%u at (%.2f, %.2f, %.2f)", item, preset, at[0], at[1], at[2]);
+        }
+    }
+}
+
 // Grenade throw replay & spam state: learned on the first real throw in each level (no hardcoded event hash)
 std::atomic<bool> g_grenade_held{false};
 bool g_grenade_ready = false;
@@ -346,6 +486,7 @@ void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me) {
     if (do_airstrike) QueueAirstrike(ctx, world, me, hit);
     else SpawnPresetExplosion(ctx, world, me, hit, game::Opt().explosive_type);
 }
+void RequestSpawn() { g_spawn_requests.fetch_add(1, std::memory_order_relaxed); }
 }  // namespace game
 
 // The player's update, a frame (ecx the player, its class's own): god mode fills the health and holds the flag
@@ -376,6 +517,7 @@ X86_FUNC(sub_001E5FA0) {
     if (!is_player) return;
     BoostSpeed(ctx, world, me);
     TickAirstrike(ctx, world, me);
+    ProcessSpawnQueue(ctx, world, me);
     // do not spam hand grenades while M16A2+M203 uses LT for under-barrel launcher fire
     if (game::Opt().grenade_no_cooldown && g_grenade_held.load(std::memory_order_relaxed) && g_grenade_ready &&
         world == g_grenade_world && !R32(me + kCharDying) && !g_replaying_grenade &&

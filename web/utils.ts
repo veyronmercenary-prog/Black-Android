@@ -64,6 +64,8 @@ export function serializeBlackToml(o: GameOptions): string {
     `airstrike = ${tomlBool(o.airstrike)}`,
     `realistic_physics = ${o.realistic_physics}`,
     `realistic_destruction = ${tomlBool(o.realistic_destruction)}`,
+    `spawner_item = ${o.spawner_item}`,
+    `spawner_mode = ${o.spawner_mode}`,
     `no_recoil = ${tomlBool(o.no_recoil)}`,
     `game_speed = ${o.game_speed}`,
     `speed_boost = ${o.speed_boost}`,
@@ -264,6 +266,8 @@ export async function readSettingsBackupZip(file: File): Promise<{
       if (typeof parsed.airstrike === 'boolean') p.airstrike = parsed.airstrike;
       if (typeof parsed.realistic_physics === 'number') p.realistic_physics = Math.min(2, Math.max(0, parsed.realistic_physics));
       if (typeof parsed.realistic_destruction === 'boolean') p.realistic_destruction = parsed.realistic_destruction;
+      if (typeof parsed.spawner_item === 'number') p.spawner_item = Math.min(6, Math.max(0, parsed.spawner_item));
+      if (typeof parsed.spawner_mode === 'number') p.spawner_mode = Math.min(2, Math.max(0, parsed.spawner_mode));
       if (typeof parsed.no_recoil === 'boolean') p.no_recoil = parsed.no_recoil;
       if (typeof parsed.game_speed === 'number') p.game_speed = parsed.game_speed;
       if (typeof parsed.speed_boost === 'number') p.speed_boost = Math.min(400, Math.max(100, parsed.speed_boost));

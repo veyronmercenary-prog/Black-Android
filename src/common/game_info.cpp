@@ -129,6 +129,8 @@ const app::GameInfo app::kGame = {
                 {"airstrike", &game::Opt().airstrike, nullptr},
                 {"realistic_physics", nullptr, &game::Opt().realistic_physics},
                 {"realistic_destruction", &game::Opt().realistic_destruction, nullptr},
+                {"spawner_item", nullptr, &game::Opt().spawner_item},
+                {"spawner_mode", nullptr, &game::Opt().spawner_mode},
                 {"no_recoil", &game::Opt().no_recoil, nullptr},
                 {"game_speed", nullptr, &game::Opt().game_speed},
                 {"speed_boost", nullptr, &game::Opt().speed_boost},

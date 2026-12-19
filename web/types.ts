@@ -70,6 +70,8 @@ export interface GameOptions {
   airstrike: boolean;
   realistic_physics: number; // 0 off, 1 realistic, 2 cinematic
   realistic_destruction: boolean;
+  spawner_item: number; // 0..6
+  spawner_mode: number; // 0 auto, 1 prop only, 2 blast only
   no_recoil: boolean;
   god_mode: boolean;
   infinite_medkits: boolean;
@@ -524,6 +526,8 @@ export function defaultGameOptions(): GameOptions {
     airstrike: false,
     realistic_physics: 0,
     realistic_destruction: false,
+    spawner_item: 0,
+    spawner_mode: 0,
     no_recoil: false,
     god_mode: false,
     infinite_medkits: false,

@@ -261,6 +261,8 @@ export default function App() {
       airstrike: def.airstrike,
       realistic_physics: def.realistic_physics,
       realistic_destruction: def.realistic_destruction,
+      spawner_item: def.spawner_item,
+      spawner_mode: def.spawner_mode,
       no_recoil: def.no_recoil,
       god_mode: def.god_mode,
       infinite_medkits: def.infinite_medkits,
@@ -697,6 +699,24 @@ export default function App() {
               onPrev={() => setOpt('unlock_black_ops', !options.unlock_black_ops)}
               onNext={() => setOpt('unlock_black_ops', !options.unlock_black_ops)}
               lang={lang}
+            />
+
+            <Heading label="SPAWNER" lang={lang} />
+            <Row
+              label="SPAWN ITEM"
+              value={(['OIL BARREL', 'FUEL TANK', 'CAR', 'TRUCK (TIVLIZ)', 'FUEL', 'RPG', 'NORMAL'] as const)[options.spawner_item] ?? 'OIL BARREL'}
+              onPrev={() => setOpt('spawner_item', stepRange(options.spawner_item, 0, 6, 1, -1))}
+              onNext={() => setOpt('spawner_item', stepRange(options.spawner_item, 0, 6, 1, 1))}
+              lang={lang}
+              badge="NEW"
+            />
+            <Row
+              label="SPAWN MODE"
+              value={(['AUTO', 'PROP ONLY', 'BLAST ONLY'] as const)[options.spawner_mode] ?? 'AUTO'}
+              onPrev={() => setOpt('spawner_mode', stepRange(options.spawner_mode, 0, 2, 1, -1))}
+              onNext={() => setOpt('spawner_mode', stepRange(options.spawner_mode, 0, 2, 1, 1))}
+              lang={lang}
+              badge="NEW"
             />
           </div>
         )}

@@ -65,6 +65,10 @@ void SetStartupCheck(bool on);
 void ShowMenu(bool show);  // native/menu_bridge.cpp: the mod menu over the game, or away
 }  // namespace host
 
+namespace game {
+void RequestSpawn();  // src/game/cheats.cpp: queue a spawn in front of the player
+}  // namespace game
+
 namespace app {
 
 Settings DefaultSettings();  // native/main.cpp: a phone's first run, unlimited frame rate and vsync off
@@ -149,7 +153,7 @@ enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsCounter, kAniso, kReloadBlu
              kDynamicMax, kDynamicHold, kAutoUpdate, kEspBox, kEspSize, kEnemyBars, kAimAssist, kEffectsQuality,
              kInfiniteMedkits, kExplosiveAuto, kExplosiveRpm, kExplosiveBullets, kExplosiveRadius, kSpeedBoost,
              kAimbotHeadshot, kGrenadeNoCooldown, kGrenadeCount, kExplosiveType, kAirstrike, kRealisticPhysics,
-             kRealisticDestruction,
+             kRealisticDestruction, kSpawnerItem, kSpawnerMode, kSpawnNow,
              kEffectRow = 1000 };  // + effects::Effect: an effect's row
 
 bool IsEffectRow(int id) { return id >= kEffectRow && id < kEffectRow + int(effects::kEffects); }
@@ -255,6 +259,10 @@ constexpr Row kCheatRows[] = {
     {Kind::Value, kGameSpeed, "GAME SPEED"},
     {Kind::Value, kUnlockLevels, "UNLOCK ALL MISSIONS"},
     {Kind::Value, kUnlockBlackOps, "UNLOCK BLACK OPS"},
+    {Kind::Heading, -1, "SPAWNER"},
+    {Kind::Value, kSpawnerItem, "SPAWN ITEM"},
+    {Kind::Value, kSpawnerMode, "SPAWN MODE"},
+    {Kind::Value, kSpawnNow, "SPAWN IN FRONT"},
 };
 
 // the mod menu's EFFECTS tab: the quality, then each effect shown or left out (effects.h)
@@ -484,6 +492,23 @@ bool StepCheatRow(int id, int step, char (&text)[64]) {
             std::snprintf(text, sizeof(text), "%s", kModes[std::min(o.realistic_physics, 2u)]);
             return true;
         }
+        case kSpawnerItem: {
+            static const char* const kItems[] = {"OIL BARREL", "FUEL TANK", "CAR", "TRUCK (TIVLIZ)",
+                                                 "FUEL", "RPG", "NORMAL"};
+            if (step) o.spawner_item = uint32_t(StepRange(int(o.spawner_item), 0, 6, 1, step));
+            std::snprintf(text, sizeof(text), "%s", kItems[std::min(o.spawner_item, 6u)]);
+            return true;
+        }
+        case kSpawnerMode: {
+            static const char* const kSpawnModes[] = {"AUTO", "PROP ONLY", "BLAST ONLY"};
+            if (step) o.spawner_mode = uint32_t(StepRange(int(o.spawner_mode), 0, 2, 1, step));
+            std::snprintf(text, sizeof(text), "%s", kSpawnModes[std::min(o.spawner_mode, 2u)]);
+            return true;
+        }
+        case kSpawnNow:
+            if (step) game::RequestSpawn();
+            std::snprintf(text, sizeof(text), "SPAWN");
+            return true;
         case kSpeedBoost:
             // 100% to 400% in steps of 25
             if (step) o.speed_boost = uint32_t(StepRange(int(o.speed_boost), 100, 400, 25, step));
@@ -710,6 +735,8 @@ void RestoreDefaults(int page) {
         o.airstrike = none.airstrike;
         o.realistic_physics = none.realistic_physics;
         o.realistic_destruction = none.realistic_destruction;
+        o.spawner_item = none.spawner_item;
+        o.spawner_mode = none.spawner_mode;
         o.no_recoil = none.no_recoil;
         o.game_speed = none.game_speed;
         o.speed_boost = none.speed_boost;
@@ -758,6 +785,8 @@ void RestoreDefaults(int page) {
     o.airstrike = keep.airstrike;
     o.realistic_physics = keep.realistic_physics;
     o.realistic_destruction = keep.realistic_destruction;
+    o.spawner_item = keep.spawner_item;
+    o.spawner_mode = keep.spawner_mode;
     o.no_recoil = keep.no_recoil;
     o.game_speed = keep.game_speed;
     o.speed_boost = keep.speed_boost;
@@ -897,7 +926,8 @@ bool rows::Plain(const Row& row) {
 
 bool rows::Opens(const Row& row) {
     // the credits' rows have no arrows: the links open, the rest do nothing
-    return row.kind == Kind::Value && (row.id == kTouchEdit || row.id == kCheckUpdates || row.id == kCredit);
+    return row.kind == Kind::Value &&
+           (row.id == kTouchEdit || row.id == kCheckUpdates || row.id == kCredit || row.id == kSpawnNow);
 }
 
 bool MenuOpen() { return g_open.load(std::memory_order_relaxed); }
