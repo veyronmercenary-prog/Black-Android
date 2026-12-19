@@ -96,6 +96,7 @@ const ENTRIES: Array<[string, [string, string, string, string, string]]> = [
   ['BLAST RADIUS', ["Rayon d'explosion", 'Explosionsradius', 'Raggio esplosione', 'Radio de explosión', 'Radius ledakan']],
   ['AIR STRIKE (PISTOL)', ['Frappe aérienne (pistolet)', 'Luftschlag (Pistole)', 'Attacco aereo (pistola)', 'Ataque aéreo (pistola)', 'Serangan udara (pistol)']],
   ['REALISTIC RAGDOLL & PHYSICS', ['Ragdoll et physique réalistes', 'Realistische Ragdoll & Physik', 'Ragdoll e fisica realistiche', 'Ragdoll y física realistas', 'Ragdoll & fisika realistis']],
+  ['REALISTIC DESTRUCTION', ['Destruction réaliste', 'Realistische Zerstörung', 'Distruzione realistica', 'Destrucción realista', 'Kehancuran realistis']],
   ['REALISTIC', ['Réaliste', 'Realistisch', 'Realistico', 'Realista', 'Realistis']],
   ['CINEMATIC', ['Cinématique', 'Filmisch', 'Cinematografico', 'Cinematográfico', 'Sinematik']],
   ['GRENADES', ['Grenades', 'Granaten', 'Granate', 'Granadas', 'Granat']],

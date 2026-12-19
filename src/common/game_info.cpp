@@ -128,6 +128,7 @@ const app::GameInfo app::kGame = {
                 {"explosive_type", nullptr, &game::Opt().explosive_type},
                 {"airstrike", &game::Opt().airstrike, nullptr},
                 {"realistic_physics", nullptr, &game::Opt().realistic_physics},
+                {"realistic_destruction", &game::Opt().realistic_destruction, nullptr},
                 {"no_recoil", &game::Opt().no_recoil, nullptr},
                 {"game_speed", nullptr, &game::Opt().game_speed},
                 {"speed_boost", nullptr, &game::Opt().speed_boost},

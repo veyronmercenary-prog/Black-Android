@@ -126,6 +126,7 @@ constexpr Entry kEntries[] = {
     {"BLAST RADIUS", {u"Rayon d'explosion", u"Explosionsradius", u"Raggio esplosione", u"Radio de explosión", u"Radius ledakan"}},
     {"AIR STRIKE (PISTOL)", {u"Frappe aérienne (pistolet)", u"Luftschlag (Pistole)", u"Attacco aereo (pistola)", u"Ataque aéreo (pistola)", u"Serangan udara (pistol)"}},
     {"REALISTIC RAGDOLL & PHYSICS", {u"Ragdoll et physique réalistes", u"Realistische Ragdoll & Physik", u"Ragdoll e fisica realistiche", u"Ragdoll y física realistas", u"Ragdoll & fisika realistis"}},
+    {"REALISTIC DESTRUCTION", {u"Destruction réaliste", u"Realistische Zerstörung", u"Distruzione realistica", u"Destrucción realista", u"Kehancuran realistis"}},
     {"REALISTIC", {u"Réaliste", u"Realistisch", u"Realistico", u"Realista", u"Realistis"}},
     {"CINEMATIC", {u"Cinématique", u"Filmisch", u"Cinematografico", u"Cinematográfico", u"Sinematik"}},
     {"GRENADES", {u"Grenades", u"Granaten", u"Granate", u"Granadas", u"Granat"}},

@@ -149,6 +149,7 @@ enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsCounter, kAniso, kReloadBlu
              kDynamicMax, kDynamicHold, kAutoUpdate, kEspBox, kEspSize, kEnemyBars, kAimAssist, kEffectsQuality,
              kInfiniteMedkits, kExplosiveAuto, kExplosiveRpm, kExplosiveBullets, kExplosiveRadius, kSpeedBoost,
              kAimbotHeadshot, kGrenadeNoCooldown, kGrenadeCount, kExplosiveType, kAirstrike, kRealisticPhysics,
+             kRealisticDestruction,
              kEffectRow = 1000 };  // + effects::Effect: an effect's row
 
 bool IsEffectRow(int id) { return id >= kEffectRow && id < kEffectRow + int(effects::kEffects); }
@@ -250,6 +251,7 @@ constexpr Row kCheatRows[] = {
     {Kind::Value, kEnemyBars, "ENEMY HEALTH BAR"},
     {Kind::Heading, -1, "GAME"},
     {Kind::Value, kRealisticPhysics, "REALISTIC RAGDOLL & PHYSICS"},
+    {Kind::Value, kRealisticDestruction, "REALISTIC DESTRUCTION"},
     {Kind::Value, kGameSpeed, "GAME SPEED"},
     {Kind::Value, kUnlockLevels, "UNLOCK ALL MISSIONS"},
     {Kind::Value, kUnlockBlackOps, "UNLOCK BLACK OPS"},
@@ -340,6 +342,7 @@ bool* ToggleFlag(Settings& s, int id) {
         case kExplosiveAuto: return &o.explosive_auto;
         case kExplosiveBullets: return &o.explosive_bullets;
         case kAirstrike: return &o.airstrike;
+        case kRealisticDestruction: return &o.realistic_destruction;
         case kNoRecoil: return &o.no_recoil;
         case kGodMode: return &o.god_mode;
         case kInfiniteMedkits: return &o.infinite_medkits;
@@ -706,6 +709,7 @@ void RestoreDefaults(int page) {
         o.explosive_radius = none.explosive_radius;
         o.airstrike = none.airstrike;
         o.realistic_physics = none.realistic_physics;
+        o.realistic_destruction = none.realistic_destruction;
         o.no_recoil = none.no_recoil;
         o.game_speed = none.game_speed;
         o.speed_boost = none.speed_boost;
@@ -753,6 +757,7 @@ void RestoreDefaults(int page) {
     o.explosive_radius = keep.explosive_radius;
     o.airstrike = keep.airstrike;
     o.realistic_physics = keep.realistic_physics;
+    o.realistic_destruction = keep.realistic_destruction;
     o.no_recoil = keep.no_recoil;
     o.game_speed = keep.game_speed;
     o.speed_boost = keep.speed_boost;

@@ -260,6 +260,7 @@ export default function App() {
       explosive_radius: def.explosive_radius,
       airstrike: def.airstrike,
       realistic_physics: def.realistic_physics,
+      realistic_destruction: def.realistic_destruction,
       no_recoil: def.no_recoil,
       god_mode: def.god_mode,
       infinite_medkits: def.infinite_medkits,
@@ -665,6 +666,14 @@ export default function App() {
               value={PHYSICS_MODES[options.realistic_physics] ?? 'OFF'}
               onPrev={() => setOpt('realistic_physics', stepRange(options.realistic_physics, 0, 2, 1, -1))}
               onNext={() => setOpt('realistic_physics', stepRange(options.realistic_physics, 0, 2, 1, 1))}
+              lang={lang}
+              badge="NEW"
+            />
+            <Row
+              label="REALISTIC DESTRUCTION"
+              value={options.realistic_destruction ? 'ON' : 'OFF'}
+              onPrev={() => setOpt('realistic_destruction', !options.realistic_destruction)}
+              onNext={() => setOpt('realistic_destruction', !options.realistic_destruction)}
               lang={lang}
               badge="NEW"
             />

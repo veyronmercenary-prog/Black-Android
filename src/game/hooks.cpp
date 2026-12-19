@@ -33,6 +33,7 @@ void EspCamera();             // esp.cpp
 void EspTick(X86Context& ctx);  // esp.cpp: the enemy health bars, a frame
 bool GrenadeHeld();           // cheats.cpp: LT / throw grenade button is held
 bool AltFireRecent();         // defined below: M203 under-barrel fire was active recently
+void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me);  // cheats.cpp: real explosion on bullet ray
 }
 
 namespace {
@@ -408,6 +409,11 @@ constexpr uint32_t kWeaponState = 0xD8;
 constexpr uint32_t kWeaponWait = 0xDC;
 constexpr uint32_t kWeaponAmmo = 0xF4;
 constexpr uint32_t kWeaponAltAmmo = 0xF8;  // the grenades under the barrel
+constexpr uint32_t kWeaponBusy = 0x105;    // cleared by sub_001EEF50 once animation completes
+constexpr uint32_t kWeaponEmptyA = 0x106;  // empty/fire-lock byte
+constexpr uint32_t kWeaponEmptyB = 0x107;  // chamber/reload-lock byte
+constexpr uint32_t kWeaponSemiLock = 0x109;  // forces trigger=0 at 0x1EF02D for clip==1 (RPG) or semi-auto (GRL)
+constexpr uint32_t kWeaponReloadFlag = 0x10B;
 // ammo: a shot takes one from each (0x1EFBBB)
 constexpr uint32_t kAmmoTotal = 0x14;
 constexpr uint32_t kAmmoClip = 0x18;
@@ -471,11 +477,19 @@ X86_FUNC(sub_001EEFD0) {
     KeptAmmo kept = KeepAmmo(weapon, keep_main, keep_alt);
     uint32_t state_before = is_player ? R32(weapon + kWeaponState) : 0;
     auto now = ExpClock::now();
-    bool grenade_held = is_player && game::GrenadeHeld();
-    bool fire_held = is_player && (R32(owner + kPlayerFireRequest) != 0 || touch::Firing());
+    // Verified stack args of sub_001EEFD0 (ret 0x20):
+    //   +0x04 weapon, +0x08 main_trigger (RT), +0x0C alt_trigger (LT / M203), +0x10 grenade throw
+    bool arg_main = is_player && G<uint8_t>(ctx.esp + 0x08) != 0;
+    bool arg_alt = is_player && G<uint8_t>(ctx.esp + 0x0C) != 0;
+    bool grenade_held = is_player && (game::GrenadeHeld() || arg_alt);
+    bool fire_held = is_player && (arg_main || R32(owner + kPlayerFireRequest) != 0 || touch::Firing());
     bool exp_trigger = is_m203 ? grenade_held : fire_held;
-    if (is_player && is_m203 && grenade_held) g_last_alt_fire = now;
-    // keep the explosive barrel chambered and clear animation/cooldown lock once host RPM timer expires
+    if (is_player && is_m203 && grenade_held) {
+        g_last_alt_fire = now;
+        // prevent M16A2+M203 LT from also throwing a hand grenade (0x1EF452 reads [esp+0x10])
+        G<uint8_t>(ctx.esp + 0x10) = 0;
+    }
+    // keep explosive barrel chambered and clear verified semi-auto/busy locks once host RPM timer expires
     if (is_explosive) {
         if (weapon != g_exp_weapon) {
             g_exp_weapon = weapon;
@@ -493,8 +507,18 @@ X86_FUNC(sub_001EEFD0) {
         if (exp_trigger && now >= g_exp_next_fire) {
             if (wait > 0.0f) wait = 0.0f;
             if (state_before != 0 && !IsSuppressorAnim(state_before)) W32(weapon + kWeaponState, 0);
-            if (!is_m203 && touch::Firing() && R32(owner + kPlayerFireRequest) == 0)
-                W32(owner + kPlayerFireRequest, 1);
+            // 0x1EF004..0x1EF02D zeroes trigger while semi-auto lock byte 0x109 is set for RPG/GRL
+            G<uint8_t>(weapon + kWeaponBusy) = 0;
+            G<uint8_t>(weapon + kWeaponEmptyA) = 0;
+            G<uint8_t>(weapon + kWeaponEmptyB) = 0;
+            G<uint8_t>(weapon + kWeaponSemiLock) = 0;
+            G<uint8_t>(weapon + kWeaponReloadFlag) = 0;
+            if (is_m203) {
+                G<uint8_t>(ctx.esp + 0x0C) = 1;
+            } else {
+                G<uint8_t>(ctx.esp + 0x08) = 1;
+                if (R32(owner + kPlayerFireRequest) == 0) W32(owner + kPlayerFireRequest, 1);
+            }
             g_idle_early = false;
         }
     }
@@ -509,6 +533,10 @@ X86_FUNC(sub_001EEFD0) {
         g_last_alt_fire = now;
     RestoreAmmo(weapon, kept);
     uint32_t me = R32(weapon + kWeaponOwner);
+    // real explosions on wall, ground, building, prop, and enemy hits for normal bullet weapons
+    if (me == Player() && main_shot && !is_exp_weapon && !is_m203) {
+        game::OnPlayerBulletShot(ctx, R32(kWorld), me);
+    }
     bool exp_fired = is_explosive && (is_m203 ? alt_shot : main_shot);
     bool state_fired = is_explosive && exp_trigger && state_after != 0 && !IsSuppressorAnim(state_after) &&
                        (g_exp_last_state == 0 || wait > rest);
@@ -518,10 +546,16 @@ X86_FUNC(sub_001EEFD0) {
         if (exp_fired || state_fired) {
             g_exp_next_fire = now + period;
             if (wait > target_wait) wait = target_wait;
+            G<uint8_t>(weapon + kWeaponSemiLock) = 0;
         } else if (exp_trigger) {
             if (now >= g_exp_next_fire) {
                 wait = 0.0f;
                 if (state_after != 0 && !IsSuppressorAnim(state_after)) W32(weapon + kWeaponState, 0);
+                G<uint8_t>(weapon + kWeaponBusy) = 0;
+                G<uint8_t>(weapon + kWeaponEmptyA) = 0;
+                G<uint8_t>(weapon + kWeaponEmptyB) = 0;
+                G<uint8_t>(weapon + kWeaponSemiLock) = 0;
+                G<uint8_t>(weapon + kWeaponReloadFlag) = 0;
             } else {
                 float remain = std::max(0.0f, std::chrono::duration<float>(g_exp_next_fire - now).count());
                 if (wait > remain) wait = remain;
@@ -531,10 +565,11 @@ X86_FUNC(sub_001EEFD0) {
         g_idle_early = false;
         if ((exp_fired || state_fired || exp_trigger) && now - g_exp_last_log > std::chrono::seconds(1)) {
             g_exp_last_log = now;
-            LOGI("explosive: m203=%d st=%u->%u wait=%.3f->%.3f main=%u alt=%u fired=%d/%d req=%u hold=%d rpm=%u",
+            LOGI("explosive: m203=%d st=%u->%u wait=%.3f->%.3f main=%u alt=%u fired=%d/%d arg=%d/%d hold=%d rpm=%u",
                  is_m203 ? 1 : 0, state_before, g_exp_last_state, rest, wait,
                  RoundsAt(weapon, kWeaponAmmo), RoundsAt(weapon, kWeaponAltAmmo),
-                 exp_fired ? 1 : 0, state_fired ? 1 : 0, R32(me + kPlayerFireRequest),
+                 exp_fired ? 1 : 0, state_fired ? 1 : 0,
+                 arg_main ? 1 : 0, arg_alt ? 1 : 0,
                  exp_trigger ? 1 : 0, game::Opt().explosive_rpm);
         }
     }

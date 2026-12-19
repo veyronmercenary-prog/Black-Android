@@ -69,6 +69,7 @@ export interface GameOptions {
   explosive_radius: number; // 2..12 m
   airstrike: boolean;
   realistic_physics: number; // 0 off, 1 realistic, 2 cinematic
+  realistic_destruction: boolean;
   no_recoil: boolean;
   god_mode: boolean;
   infinite_medkits: boolean;
@@ -522,6 +523,7 @@ export function defaultGameOptions(): GameOptions {
     explosive_radius: 4,
     airstrike: false,
     realistic_physics: 0,
+    realistic_destruction: false,
     no_recoil: false,
     god_mode: false,
     infinite_medkits: false,
