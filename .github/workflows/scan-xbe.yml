@@ -5,6 +5,11 @@ name: Scan XBE
 
 on:
   workflow_dispatch:
+    inputs:
+      xbe_url:
+        description: "Optional fresh default.xbe download URL (overrides XBE_URL secret)"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -29,13 +34,17 @@ jobs:
       - name: Obtain default.xbe
         shell: bash
         env:
+          INPUT_XBE_URL: ${{ inputs.xbe_url }}
           XBE_KEY: ${{ secrets.XBE_KEY }}
           XBE_URL: ${{ secrets.XBE_URL }}
           XBE_BASE64: ${{ secrets.XBE_BASE64 }}
         run: |
           set -euo pipefail
           mkdir -p assets
-          if [ -n "$XBE_KEY" ]; then
+          if [ -n "${INPUT_XBE_URL:-}" ]; then
+            XBE_URL="$INPUT_XBE_URL"
+          fi
+          if [ -n "$XBE_KEY" ] && [ -z "${INPUT_XBE_URL:-}" ]; then
             key="$RUNNER_TEMP/xbe.key"
             printf '%s' "$XBE_KEY" > "$key"
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
