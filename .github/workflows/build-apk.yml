@@ -23,6 +23,10 @@ on:
         required: false
         default: false
         type: boolean
+      xbe_url:
+        description: "Optional fresh default.xbe URL (overrides XBE_URL secret)"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -59,13 +63,17 @@ jobs:
         id: xbe
         shell: bash
         env:
+          INPUT_XBE_URL: ${{ inputs.xbe_url }}
           XBE_KEY: ${{ secrets.XBE_KEY }}
           XBE_URL: ${{ secrets.XBE_URL }}
           XBE_BASE64: ${{ secrets.XBE_BASE64 }}
         run: |
           set -euo pipefail
           mkdir -p assets
-          if [ -n "$XBE_KEY" ]; then
+          if [ -n "${INPUT_XBE_URL:-}" ]; then
+            XBE_URL="$INPUT_XBE_URL"
+          fi
+          if [ -n "$XBE_KEY" ] && [ -z "${INPUT_XBE_URL:-}" ]; then
             echo "Decrypting ci/default.xbe.enc with XBE_KEY..."
             key="$RUNNER_TEMP/xbe.key"
             printf '%s' "$XBE_KEY" > "$key"
@@ -140,6 +148,7 @@ jobs:
             if printf '%s' "$magic" | grep -q '^<'; then
               title=$(tr '\r\n' ' ' < assets/default.xbe | grep -oiE '<title>[^<]*</title>' | head -n 1 || true)
               echo "HTML title: ${title:-<none>}"
+              echo "Hint: XBE_URL likely expired or returned a webpage instead of the file. Update secret XBE_URL, pass a fresh xbe_url input, or set secret XBE_KEY (ci/default.xbe.enc is already in the repo)."
             fi
             echo "::error::assets/default.xbe is not a valid XBE (expected header 'XBEH', got '$magic', size $size bytes)."
             exit 1
