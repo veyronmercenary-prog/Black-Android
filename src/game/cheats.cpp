@@ -74,10 +74,9 @@ constexpr uint32_t kSpawnExplosion = 0x001E0970;
 constexpr uint32_t kDefaultBlastDir = 0x002AF550;  // game's constant up/identity vector ptr (0x2066C0)
 
 // Verified base-40 explosion VFX hashes from default.xbe callers
+// NOTE: 0x6856391B39AD6000 is EX_WAT_GRD (water splash) - DO NOT use it for fire explosions!
 constexpr uint32_t kFxGrdLo = 0x5E980000u, kFxGrdHi = 0x6855DD90u;  // EX_G_GRD (0x1E15E3, 0x1E3724)
 constexpr uint32_t kFxRpgLo = 0xD0643000u, kFxRpgHi = 0x6855DD9Au;  // EX_G_RPG (0x1E3575, 0x2066B1)
-constexpr uint32_t kFxAltLo = 0x39AD6000u, kFxAltHi = 0x6856391Bu;  // alternate heavy RPG/GRL (0x1E3569, 0x1E3718)
-constexpr uint32_t kFxWinLo = 0x6B702000u, kFxWinHi = 0x6855DD9Fu;  // EX_G_WIN glass shatter blast (0x169520)
 
 struct BlastSub {
     uint32_t type;
@@ -99,24 +98,24 @@ constexpr BlastPreset kBlastPresets[] = {
     {1, {{3, 1.00f, 180.0f, kFxGrdLo, kFxGrdHi, 0.0f, 0.0f, 0.0f}}},
     // 1: RPG (authentic RPG rocket blast)
     {1, {{2, 1.35f, 442.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.0f, 0.0f}}},
-    // 2: FUEL (heavy fiery blast + secondary flare)
-    {2, {{1, 1.50f, 320.0f, kFxAltLo, kFxAltHi, 0.0f, 0.0f, 0.0f},
-         {3, 1.05f, 160.0f, kFxGrdLo, kFxGrdHi, 0.0f, 0.9f, 0.0f}}},
+    // 2: FUEL (fiery layered blast)
+    {2, {{1, 1.50f, 340.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.0f, 0.0f},
+         {3, 1.15f, 200.0f, kFxGrdLo, kFxGrdHi, 0.0f, 0.9f, 0.0f}}},
     // 3: FUEL TANK (massive tank eruption + flanking RPG blasts)
-    {3, {{0xD, 1.80f, 520.0f, kFxAltLo, kFxAltHi, 0.0f, 0.2f, 0.0f},
-         {2, 1.25f, 260.0f, kFxRpgLo, kFxRpgHi, 1.6f, 0.4f, 0.9f},
-         {2, 1.25f, 260.0f, kFxRpgLo, kFxRpgHi, -1.5f, 0.4f, -1.0f}}},
+    {3, {{2, 1.85f, 520.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.2f, 0.0f},
+         {2, 1.35f, 280.0f, kFxRpgLo, kFxRpgHi, 1.8f, 0.4f, 1.0f},
+         {3, 1.30f, 260.0f, kFxGrdLo, kFxGrdHi, -1.6f, 0.4f, -1.1f}}},
     // 4: TRUCK (TIVLIZ) (chain detonation modeled on Tivliz Asylum truck blast)
-    {4, {{0xD, 2.10f, 650.0f, kFxAltLo, kFxAltHi, 0.0f, 0.3f, 0.0f},
-         {2, 1.45f, 360.0f, kFxRpgLo, kFxRpgHi, 2.2f, 0.5f, 0.6f},
-         {2, 1.45f, 360.0f, kFxRpgLo, kFxRpgHi, -2.0f, 0.5f, -0.8f},
-         {3, 1.20f, 220.0f, kFxGrdLo, kFxGrdHi, 0.0f, 1.8f, 0.0f}}},
+    {4, {{2, 2.15f, 650.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.3f, 0.0f},
+         {2, 1.50f, 360.0f, kFxRpgLo, kFxRpgHi, 2.3f, 0.5f, 0.7f},
+         {2, 1.50f, 360.0f, kFxRpgLo, kFxRpgHi, -2.1f, 0.5f, -0.9f},
+         {3, 1.35f, 240.0f, kFxGrdLo, kFxGrdHi, 0.0f, 1.9f, 0.0f}}},
     // 5: OIL BARREL (punchy barrel explosion)
-    {2, {{1, 1.40f, 300.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.2f, 0.0f},
-         {3, 1.10f, 180.0f, kFxGrdLo, kFxGrdHi, 0.4f, 0.7f, -0.4f}}},
-    // 6: CAR (car blast + shattering window shockwave)
-    {2, {{0xD, 1.65f, 420.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.2f, 0.0f},
-         {1, 1.20f, 150.0f, kFxWinLo, kFxWinHi, 0.0f, 1.0f, 0.0f}}},
+    {2, {{1, 1.40f, 320.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.2f, 0.0f},
+         {3, 1.15f, 190.0f, kFxGrdLo, kFxGrdHi, 0.5f, 0.7f, -0.5f}}},
+    // 6: CAR (vehicle blast)
+    {2, {{2, 1.70f, 440.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.2f, 0.0f},
+         {3, 1.30f, 240.0f, kFxGrdLo, kFxGrdHi, 0.0f, 1.1f, 0.0f}}},
 };
 constexpr uint32_t kBlastPresetCount = uint32_t(sizeof(kBlastPresets) / sizeof(kBlastPresets[0]));
 
@@ -169,6 +168,7 @@ void SpawnRealExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const f
     static const uint32_t exp_buf = mem::AllocSystem(0x4000, 16);
     if (!exp_buf) return;
     uint32_t pos_va = exp_buf + 0x10;  // 16-byte aligned for movaps xmm1, [esi]
+    std::memset(HostPtr(exp_buf + 0x3C00), 0, 0x300);  // clear stack frame so exp_info padding is zero
     float aligned[4] = {pos[0], pos[1], pos[2], 1.0f};
     std::memcpy(HostPtr(pos_va), aligned, 16);
     uint32_t dmg_bits = 0;
@@ -184,6 +184,28 @@ void SpawnRealExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const f
     g_spawning_explosion = false;
 }
 
+void ApplyDirectBlastDamage(uint32_t owner, const float center[3], float radius, float max_damage) {
+    if (!(radius > 0.1f) || !(max_damage > 0.0f)) return;
+    auto near = game::EnemiesNear(center, radius, owner);
+    bool instakill = game::Opt().one_hit_kill;
+    for (uint32_t enemy : near) {
+        if (!enemy || enemy == owner || R32(enemy + kCharDying)) continue;
+        const float* at = &G<float>(enemy + kCharPosition);
+        float dx = at[0] - center[0];
+        float dy = (at[1] + 1.0f) - center[1];
+        float dz = at[2] - center[2];
+        float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+        float falloff = std::clamp(1.0f - (dist / (radius * 1.15f)), 0.35f, 1.0f);
+        float& hp = G<float>(enemy + kCharHealth);
+        float before = hp;
+        hp = instakill ? 0.0f : std::max(0.0f, hp - max_damage * falloff);
+        game::EnemyHit(enemy, owner, before, game::IsEnemy(enemy));
+    }
+    if (!near.empty()) {
+        LOGI("blast: damaged %zu enemies within %.1fm (max=%.0f)", near.size(), radius, max_damage);
+    }
+}
+
 void SpawnPresetExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const float center[3],
                           uint32_t preset_idx) {
     if (!world || g_spawning_explosion) return;
@@ -192,17 +214,25 @@ void SpawnPresetExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const
     float dmg_scale = destruct ? 2.0f : 1.0f;
     uint32_t flag_b = destruct ? 1u : 0u;
     const BlastPreset& p = kBlastPresets[std::min(preset_idx, kBlastPresetCount - 1)];
+    float max_r = base_radius;
+    float max_d = 0.0f;
     for (uint32_t i = 0; i < p.count; i++) {
         const BlastSub& s = p.subs[i];
         float at[3] = {center[0] + s.ox, center[1] + s.oy, center[2] + s.oz};
-        SpawnRealExplosion(ctx, world, owner, at, s.type, base_radius * s.radius_scale,
-                           s.damage * dmg_scale, s.fx_lo, s.fx_hi, flag_b);
+        float r = base_radius * s.radius_scale;
+        float d = s.damage * dmg_scale;
+        max_r = std::max(max_r, r);
+        max_d = std::max(max_d, d);
+        SpawnRealExplosion(ctx, world, owner, at, s.type, r, d, s.fx_lo, s.fx_hi, flag_b);
     }
     if (destruct) {
-        // extra glass/structural shockwave so nearby destructible walls & windows shatter realistically
+        // secondary heavy RPG shockwave (no glass/water FX)
         float up[3] = {center[0], center[1] + 1.3f, center[2]};
-        SpawnRealExplosion(ctx, world, owner, up, 1, base_radius * 1.6f, 240.0f, kFxWinLo, kFxWinHi, 1);
+        SpawnRealExplosion(ctx, world, owner, up, 2, base_radius * 1.6f, 360.0f, kFxRpgLo, kFxRpgHi, 1);
+        max_r = std::max(max_r, base_radius * 1.6f);
     }
+    // ensure real enemy blast damage even when SpawnExplosion's callback skips custom owners
+    ApplyDirectBlastDamage(owner, center, max_r, max_d);
 }
 
 void QueueAirstrike(X86Context& ctx, uint32_t world, uint32_t owner, const float center[3]) {

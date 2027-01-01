@@ -1,38 +1,56 @@
 #!/usr/bin/env python3
-"""Targeted Xbox XBE analyzer for Black (USA) round 5: EXACT Prop/Vehicle Spawner ABI.
+"""Targeted Xbox XBE analyzer for Black (USA) round 6.
 
-Dumps exact disassembly of:
-  1. World object/prop spawner loop around 0x001D84C0 (0x001D8300..0x001D88E0) + its
-     function start & callers.
-  2. Prop init functions 0x001C9790 (explosive prop) and 0x001C8450 (sibling prop).
-  3. Allocator 0x001F3FC0 (exact ABI) & prop explosion helper 0x001B7720 / 0x001BF670.
-  4. Vehicle / Building / Tank / Drum string block (0x00290360..0x00290500) and
-     handler at 0x00143050..0x001431B0.
-  5. Every .text reference to slot 112 (0x1C0) & prop array struct offsets.
+Solves all three remaining mysteries in one pass:
+  1. Explosion DAMAGE callback (0x001CDA10) + spatial query (0x000CC1F0)
+     so SpawnExplosion deals real engine damage, ragdoll, and destruction.
+  2. Explosion VFX dictionary lookup (0x00017FC0), FX spawner (0x0015F180),
+     and every EX_*/EXP*/FX_* hash across ALL sections (not just .text pushes).
+  3. Static prop array owner (the `ebp` struct holding [ebp+0x30] explosive
+     props, count [ebp+0x6C]) + prop explosion handler (0x001E1790),
+     prop hit handler (0x001E1520), dynamic creator (0x001DDEF0),
+     and transform updater (0x00012450).
 """
 
 from __future__ import annotations
 
 import os
-import re
 import struct
 import sys
 
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 
+ALPHABET = " -/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+
 RANGES = [
-    ("Prop/obj loader 0x001D8400..0x001D88E0", 0x001D8400, 0x001D88E0, 320),
-    ("Prop init 0x001C9790 (vtable 0x28EE28)", 0x001C9790, 0x001C9980, 140),
-    ("Prop init 0x001C8450 (vtable 0x28ED40)", 0x001C8450, 0x001C8620, 120),
-    ("Allocator 0x001F3FC0", 0x001F3FC0, 0x001F4080, 60),
-    ("Vehicle/Building/Destruction 0x00143040", 0x00143040, 0x001431C0, 100),
-    ("Prop vtable slot 1 (0x001BF670)", 0x001BF670, 0x001BF760, 70),
-    ("Prop copy/reset near 0x001C9500..0x001C9790", 0x001C9550, 0x001C9790, 130),
-    ("Prop clone/reset near 0x001C9980..0x001C9B20", 0x001C9980, 0x001C9B20, 90),
-    ("World prop init caller check 0x001D8200..0x001D8400", 0x001D8200, 0x001D8400, 140),
-    ("Vehicle/heavy spawn neighbor 0x001CE1F0", 0x001CE1F0, 0x001CE2E0, 65),
-    ("World object creator 0x001DDEF0 (used at 0x1E14B2)", 0x001DDEF0, 0x001DDFF0, 65),
+    ("Explosion damage callback (0x001CDA10)", 0x001CDA10, 0x001CDC40, 140),
+    ("Spatial query (0x000CC1F0)", 0x000CC1F0, 0x000CC340, 90),
+    ("FX hash lookup (0x00017FC0)", 0x00017FC0, 0x00018090, 65),
+    ("FX spawner (0x0015F180)", 0x0015F180, 0x0015F2D0, 90),
+    ("Prop explode slot 112 (0x001E1790)", 0x001E1790, 0x001E1880, 70),
+    ("Prop hit/explode (0x001E1520)", 0x001E1520, 0x001E1670, 90),
+    ("Prop creator neighbor (0x001E1440)", 0x001E1440, 0x001E1520, 70),
+    ("Dynamic creator sub_001DDEF0", 0x001DDEF0, 0x001DE040, 95),
+    ("Transform/bounds updater sub_00012450", 0x00012450, 0x000124F0, 50),
+    ("sub_001D84C0 loader head scan (0x001D7E00)", 0x001D7E00, 0x001D7F20, 80),
 ]
+
+
+def decode_b40(key: int) -> str | None:
+    if key == 0 or key >= 40 ** 12:
+        return None
+    chars = []
+    v = key
+    for _ in range(12):
+        chars.append(ALPHABET[v % 40])
+        v //= 40
+    return "".join(reversed(chars)).rstrip(" ")
+
+
+def is_clean_b40(s: str | None) -> bool:
+    if not s or len(s) < 3:
+        return False
+    return all(c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_ -" for c in s) and s[0].isalpha()
 
 
 class Xbe:
@@ -65,20 +83,6 @@ class Xbe:
             if name.lower() == name_match.lower():
                 return vaddr, self.data[raddr : raddr + rsize]
         return None
-
-    def find_func_start(self, va: int, max_back: int = 0x1000) -> int:
-        sec = self.section_bytes(".text")
-        if not sec:
-            return va
-        tv, raw = sec
-        cur = va - tv
-        lo = max(1, cur - max_back)
-        for i in range(cur, lo - 1, -1):
-            if raw[i - 1] in (0xCC, 0x90) and raw[i] not in (0xCC, 0x90):
-                # ensure at least 2 pad bytes or valid prologue
-                if (i >= 2 and raw[i - 2] in (0xCC, 0x90)) or raw[i] in (0x55, 0x53, 0x56, 0x57, 0x81, 0x83, 0x8B):
-                    return tv + i
-        return va
 
     def find_callers(self, target_va: int) -> list[int]:
         sec = self.section_bytes(".text")
@@ -113,6 +117,53 @@ class Xbe:
             idx += 1
         return hits
 
+    def find_real_func_start(self, va: int, max_back: int = 0x2500) -> int:
+        sec = self.section_bytes(".text")
+        if not sec:
+            return va
+        tv, raw = sec
+        cur = va - tv
+        lo = max(2, cur - max_back)
+        for i in range(cur, lo, -1):
+            # True MSVC function boundary: >= 4 bytes of CC/90 or ret + CC/90 followed by prologue
+            if raw[i - 1] in (0xCC, 0x90) and raw[i] not in (0xCC, 0x90):
+                pad = 0
+                j = i - 1
+                while j >= 0 and raw[j] in (0xCC, 0x90):
+                    pad += 1
+                    j -= 1
+                if pad >= 4 and raw[i] in (0x55, 0x83, 0x81, 0x53, 0x56, 0x57, 0x8B):
+                    return tv + i
+        return va
+
+    def scan_all_ex_b40(self) -> list[tuple[str, int, int, str]]:
+        seen = set()
+        hits = []
+        for name, _, vaddr, _, raddr, rsize in self.sections:
+            raw = self.data[raddr : raddr + rsize]
+            # 1) 8-byte aligned qwords in ALL sections
+            for off in range(0, len(raw) - 8, 4):
+                val = struct.unpack_from("<Q", raw, off)[0]
+                if 0x5E00000000000000 <= val <= 0xB800000000000000:
+                    s = decode_b40(val)
+                    if is_clean_b40(s) and s.startswith(("EX_", "EXP", "FX_", "CRAN", "TNK", "FUEL", "OIL", "BARR", "TRUK", "VEH")):
+                        if (s, val) not in seen:
+                            seen.add((s, val))
+                            hits.append((name, vaddr + off, val, s))
+            # 2) mov reg, lo; mov reg2, hi (or push hi; push lo) in .text
+            if name.lower() == ".text":
+                for i in range(len(raw) - 10):
+                    if raw[i] == 0x68 and raw[i + 5] == 0x68:
+                        hi = struct.unpack_from("<I", raw, i + 1)[0]
+                        lo = struct.unpack_from("<I", raw, i + 6)[0]
+                        val = lo | (hi << 32)
+                        s = decode_b40(val)
+                        if is_clean_b40(s) and s.startswith(("EX_", "EXP", "FX_")):
+                            if (s, val) not in seen:
+                                seen.add((s, val))
+                                hits.append((name + ":push", vaddr + i, val, s))
+        return hits
+
 
 def disasm(md, xbe: Xbe, s_va: int, e_va: int, limit: int = 120) -> list[str]:
     code = xbe.read_va(s_va, e_va - s_va)
@@ -135,79 +186,58 @@ def main() -> int:
     md = Cs(CS_ARCH_X86, CS_MODE_32)
     out: list[str] = []
 
-    out.append("=== ROUND 5: EXACT PROP / VEHICLE SPAWNER ABI ===")
+    out.append("=== ROUND 6: EXPLOSION DAMAGE, ALL EX_* FX HASHES, & PROP ARRAY OWNER ===")
 
-    # 1. Exact start & callers of the loader containing 0x001D84C0
-    loader_start = xbe.find_func_start(0x001D84C0, 0x1500)
+    # 1. True start of the level prop loader containing 0x001D84C0
+    loader_start = xbe.find_real_func_start(0x001D84C0, 0x2500)
     loader_callers = xbe.find_callers(loader_start)
-    out.append(f"Loader fn containing 0x001D84C0: start=0x{loader_start:08X}, callers({len(loader_callers)}): "
+    out.append(f"True loader start for 0x001D84C0: 0x{loader_start:08X}, callers({len(loader_callers)}): "
                + ", ".join(f"0x{c:08X}" for c in loader_callers))
-    out.append(f"\n--- Loader prologue (0x{loader_start:08X}..0x{loader_start+0x120:08X}) ---")
-    out.extend(disasm(md, xbe, loader_start, loader_start + 0x120, limit=80))
+    out.extend(disasm(md, xbe, loader_start, loader_start + 0x100, limit=70))
     for cc in loader_callers[:4]:
-        out.append(f"\n--- Loader caller @ 0x{cc:08X} ---")
-        out.extend(disasm(md, xbe, cc - 0x40, cc + 0x30, limit=40))
+        out.append(f"\n--- loader caller @ 0x{cc:08X} ---")
+        out.extend(disasm(md, xbe, cc - 0x48, cc + 0x30, limit=40))
 
-    # 2. Exact callers of 0x001C9790 and 0x001C8450 and 0x001CE1F0 and 0x001DDEF0
-    out.append("\n=== CALLERS OF KEY PROP FUNCTIONS ===")
-    for lbl, va in [
-        ("0x001C9790 (explosive prop init)", 0x001C9790),
-        ("0x001C8450 (sibling prop init)", 0x001C8450),
-        ("0x001CE1F0 (register/add prop?)", 0x001CE1F0),
-        ("0x001DDEF0 (create/spawn?)", 0x001DDEF0),
-        ("0x001E1790 (prop explode)", 0x001E1790),
-        ("0x001E1520 (prop hit/explode)", 0x001E1520),
+    # 2. References to global 0x002D1990 (FX manager) & 0x002D164C (allocator) & 0x002D12E8
+    for lbl, gva in [
+        ("0x002D1990 (FX mgr)", 0x002D1990),
+        ("0x002D45D4 (kWorld)", 0x002D45D4),
+        ("0x001CDA10 (blast dmg cb)", 0x001CDA10),
     ]:
-        cs = xbe.find_callers(va)
-        out.append(f"  {lbl}: {len(cs)} callers -> " + ", ".join(f"0x{c:08X}" for c in cs[:16]))
+        refs = xbe.find_imm32_refs(gva, ".text")
+        out.append(f"\nRefs to {lbl}: {len(refs)} -> " + ", ".join(f"0x{r:08X}" for r in refs[:20]))
 
-    # 3. Extract ALL vtables assigned inside 0x001D8400..0x001D8900 and dump their first 8 slots
-    out.append("\n=== VTABLES ASSIGNED IN 0x001D8400..0x001D8900 ===")
-    code = xbe.read_va(0x001D8400, 0x500)
-    seen_vt = set()
-    for ins in md.disasm(code, 0x001D8400):
-        m = re.search(r"dword ptr \[[^\]]+\], (0x28[0-9a-f]{4})", ins.op_str)
-        if m:
-            vt = int(m.group(1), 16)
-            if vt not in seen_vt:
-                seen_vt.add(vt)
-                raw = xbe.read_va(vt, 8 * 4)
-                ptrs = [struct.unpack_from("<I", raw, i * 4)[0] for i in range(len(raw) // 4)]
-                out.append(f"  @0x{ins.address:08X} -> vtable 0x{vt:08X}: " + " ".join(f"{p:08X}" for p in ptrs))
+    # 3. Callers of 0x00017FC0 (FX lookup) & 0x001E1790 (prop explode) & 0x000CC1F0
+    for lbl, fva in [
+        ("0x00017FC0 (FX lookup)", 0x00017FC0),
+        ("0x0015F180 (FX spawner)", 0x0015F180),
+        ("0x000CC1F0 (spatial query)", 0x000CC1F0),
+        ("0x001E0970 (SpawnExplosion)", 0x001E0970),
+        ("0x00012450 (bounds update)", 0x00012450),
+    ]:
+        cs = xbe.find_callers(fva)
+        out.append(f"Callers of {lbl}: {len(cs)} -> " + ", ".join(f"0x{c:08X}" for c in cs[:20]))
 
-    # 4. Also check 0x001D84C0..0x001D88E0 jump table / case dispatch!
+    # 4. ALL EX_*/EXP*/FX_* base-40 hashes across ALL sections
+    out.append("\n=== ALL EX_/EXP/FX_ BASE-40 HASHES ACROSS ALL SECTIONS ===")
+    for sec, va, val, s in xbe.scan_all_ex_b40():
+        out.append(f"  [{sec:10s}] 0x{va:08X}: {s!r:16s} (hi=0x{val>>32:08X} lo=0x{val&0xFFFFFFFF:08X})")
+
+    # 5. Also search for EX_WAT_GRD (0x6856391B, 0x39AD6000) & EX_G_RPG & EX_G_GRD refs
+    out.append("\n=== SPECIFIC FX HASH XREFS IN .text ===")
+    for nm, hi, lo in [
+        ("EX_G_GRD", 0x6855DD90, 0x5E980000),
+        ("EX_G_RPG", 0x6855DD9A, 0xD0643000),
+        ("EX_WAT_GRD", 0x6856391B, 0x39AD6000),
+        ("EX_G_WIN", 0x6855DD9F, 0x6B702000),
+    ]:
+        out.append(f"  {nm}: hi_refs={[hex(x) for x in xbe.find_imm32_refs(hi)]} lo_refs={[hex(x) for x in xbe.find_imm32_refs(lo)]}")
+
+    # 6. Targeted disassembly
     out.append("\n=== TARGETED DISASSEMBLY ===")
     for lbl, s_va, e_va, lim in RANGES:
         out.append(f"\n--- {lbl} (0x{s_va:08X}..0x{e_va:08X}) ---")
         out.extend(disasm(md, xbe, s_va, e_va, limit=lim))
-
-    # 5. Dump ALL ASCII strings in 0x00290360..0x00290500 (prop/vehicle/drum/tank categories!)
-    out.append("\n=== ASCII STRINGS 0x00290360..0x00290500 ===")
-    sraw = xbe.read_va(0x00290360, 0x1A0)
-    for m in re.finditer(rb"[\x20-\x7e]{2,48}", sraw):
-        va = 0x00290360 + m.start()
-        s = m.group(0).decode("ascii", errors="ignore")
-        xrefs = xbe.find_imm32_refs(va, ".text")
-        xr = (" xrefs=" + ",".join(f"0x{x:08X}" for x in xrefs[:6])) if xrefs else ""
-        out.append(f"  0x{va:08X}: {s!r}{xr}")
-
-    # 6. Find EVERY .text reference to 0x001C0 (slot 112: prop explode!)
-    sec = xbe.section_bytes(".text")
-    if sec:
-        vaddr, raw = sec
-        hits = []
-        # call dword ptr [reg + 0x1c0] -> FF 90/91/92/93/96/97 C0 01 00 00
-        for op2 in (0x90, 0x91, 0x92, 0x93, 0x96, 0x97):
-            needle = bytes([0xFF, op2, 0xC0, 0x01, 0x00, 0x00])
-            idx = 0
-            while True:
-                idx = raw.find(needle, idx)
-                if idx == -1:
-                    break
-                hits.append(vaddr + idx)
-                idx += 1
-        out.append(f"\n=== VIRTUAL CALLS TO slot 112 (+0x1C0) ({len(hits)}): "
-                   + ", ".join(f"0x{h:08X}" for h in sorted(hits)[:20]))
 
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:

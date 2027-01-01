@@ -394,6 +394,7 @@ static ExpClock::time_point g_exp_next_fire{};
 static ExpClock::time_point g_exp_last_log{};
 static uint32_t g_exp_weapon = 0;
 static uint32_t g_exp_last_state = 0;
+static bool g_exp_we_set_req = false;
 static bool IsSuppressorAnim(uint32_t state) { return state == 0x19 || state == 0x1A; }
 
 namespace game {
@@ -482,7 +483,9 @@ X86_FUNC(sub_001EEFD0) {
     bool arg_main = is_player && G<uint8_t>(ctx.esp + 0x08) != 0;
     bool arg_alt = is_player && G<uint8_t>(ctx.esp + 0x0C) != 0;
     bool grenade_held = is_player && (game::GrenadeHeld() || arg_alt);
-    bool fire_held = is_player && (arg_main || R32(owner + kPlayerFireRequest) != 0 || touch::Firing());
+    // For explosive RPM, trust physical input only (reading kPlayerFireRequest back self-latches nonstop fire!)
+    bool fire_held = is_player && (is_explosive ? (arg_main || touch::Firing())
+                                                : (arg_main || R32(owner + kPlayerFireRequest) != 0 || touch::Firing()));
     bool exp_trigger = is_m203 ? grenade_held : fire_held;
     if (is_player && is_m203 && grenade_held) {
         g_last_alt_fire = now;
@@ -492,6 +495,8 @@ X86_FUNC(sub_001EEFD0) {
     // keep explosive barrel chambered and clear verified semi-auto/busy locks once host RPM timer expires
     if (is_explosive) {
         if (weapon != g_exp_weapon) {
+            if (g_exp_we_set_req && owner) W32(owner + kPlayerFireRequest, 0);
+            g_exp_we_set_req = false;
             g_exp_weapon = weapon;
             g_exp_next_fire = {};
             g_exp_last_state = state_before;
@@ -504,7 +509,12 @@ X86_FUNC(sub_001EEFD0) {
             if (R32(s.ammo + kAmmoTotal) < 2) W32(s.ammo + kAmmoTotal, 2);
             if (G<uint16_t>(s.ammo + kAmmoClip) < 1) G<uint16_t>(s.ammo + kAmmoClip) = 1;
         }
-        if (exp_trigger && now >= g_exp_next_fire) {
+        if (!exp_trigger) {
+            if (g_exp_we_set_req) {
+                W32(owner + kPlayerFireRequest, 0);
+                g_exp_we_set_req = false;
+            }
+        } else if (now >= g_exp_next_fire) {
             if (wait > 0.0f) wait = 0.0f;
             if (state_before != 0 && !IsSuppressorAnim(state_before)) W32(weapon + kWeaponState, 0);
             // 0x1EF004..0x1EF02D zeroes trigger while semi-auto lock byte 0x109 is set for RPG/GRL
@@ -517,7 +527,10 @@ X86_FUNC(sub_001EEFD0) {
                 G<uint8_t>(ctx.esp + 0x0C) = 1;
             } else {
                 G<uint8_t>(ctx.esp + 0x08) = 1;
-                if (R32(owner + kPlayerFireRequest) == 0) W32(owner + kPlayerFireRequest, 1);
+                if (R32(owner + kPlayerFireRequest) == 0) {
+                    W32(owner + kPlayerFireRequest, 1);
+                    g_exp_we_set_req = true;
+                }
             }
             g_idle_early = false;
         }
