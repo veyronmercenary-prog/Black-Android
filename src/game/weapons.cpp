@@ -774,6 +774,11 @@ bool IsPistolWeapon(uint32_t weapon) {
     return code == "PST" || code == "PS5";
 }
 
+bool IsGlockWeapon(uint32_t weapon) {
+    std::string code = WeaponCode(weapon);
+    return code == "GK1" || code == "GK5";
+}
+
 bool IsExplosiveWeapon(uint32_t weapon, bool& is_m203) {
     is_m203 = false;
     if (!weapon) return false;

@@ -62,8 +62,14 @@ export function serializeBlackToml(o: GameOptions): string {
     `explosive_type = ${o.explosive_type}`,
     `explosive_radius = ${o.explosive_radius}`,
     `airstrike = ${tomlBool(o.airstrike)}`,
+    `bomber = ${tomlBool(o.bomber)}`,
+    `icbm = ${tomlBool(o.icbm)}`,
+    `icbm_radius = ${o.icbm_radius}`,
+    `icbm_count = ${o.icbm_count}`,
+    `icbm_type = ${o.icbm_type}`,
     `realistic_physics = ${o.realistic_physics}`,
     `realistic_destruction = ${tomlBool(o.realistic_destruction)}`,
+    `explosive_construction = ${tomlBool(o.explosive_construction)}`,
     `spawner_item = ${o.spawner_item}`,
     `spawner_mode = ${o.spawner_mode}`,
     `no_recoil = ${tomlBool(o.no_recoil)}`,
@@ -264,8 +270,14 @@ export async function readSettingsBackupZip(file: File): Promise<{
       if (typeof parsed.explosive_type === 'number') p.explosive_type = Math.min(6, Math.max(0, parsed.explosive_type));
       if (typeof parsed.explosive_radius === 'number') p.explosive_radius = Math.min(12, Math.max(2, parsed.explosive_radius));
       if (typeof parsed.airstrike === 'boolean') p.airstrike = parsed.airstrike;
+      if (typeof parsed.bomber === 'boolean') p.bomber = parsed.bomber;
+      if (typeof parsed.icbm === 'boolean') p.icbm = parsed.icbm;
+      if (typeof parsed.icbm_radius === 'number') p.icbm_radius = Math.min(80, Math.max(10, parsed.icbm_radius));
+      if (typeof parsed.icbm_count === 'number') p.icbm_count = Math.min(60, Math.max(10, parsed.icbm_count));
+      if (typeof parsed.icbm_type === 'number') p.icbm_type = Math.min(6, Math.max(0, parsed.icbm_type));
       if (typeof parsed.realistic_physics === 'number') p.realistic_physics = Math.min(2, Math.max(0, parsed.realistic_physics));
       if (typeof parsed.realistic_destruction === 'boolean') p.realistic_destruction = parsed.realistic_destruction;
+      if (typeof parsed.explosive_construction === 'boolean') p.explosive_construction = parsed.explosive_construction;
       if (typeof parsed.spawner_item === 'number') p.spawner_item = Math.min(6, Math.max(0, parsed.spawner_item));
       if (typeof parsed.spawner_mode === 'number') p.spawner_mode = Math.min(2, Math.max(0, parsed.spawner_mode));
       if (typeof parsed.no_recoil === 'boolean') p.no_recoil = parsed.no_recoil;

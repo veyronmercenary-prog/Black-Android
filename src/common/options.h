@@ -54,8 +54,14 @@ struct Options {
     uint32_t explosive_radius = 4;  // cheat: explosive bullet blast radius in metres (2 to 12)
     uint32_t explosive_type = 0;  // cheat: splash preset (0 normal, 1 rpg, 2 fuel, 3 fuel tank, 4 truck, 5 oil barrel, 6 car)
     bool airstrike = false;  // cheat: level 1 pistol (PST/PS5) triggers mixed-preset splash barrage on hit
+    bool bomber = false;     // cheat: pistol triggers massive wide-area random carpet bombing with random FX
+    bool icbm = false;       // cheat: Glock calls in long-range (1 km) RPG/preset salvo onto the target zone
+    uint32_t icbm_radius = 25;  // cheat: ICBM salvo area radius in metres (10 to 80)
+    uint32_t icbm_count = 20;   // cheat: ICBM rocket salvo count (10 to 60)
+    uint32_t icbm_type = 1;     // cheat: ICBM explosion preset (0..6, default 1 = RPG)
     uint32_t realistic_physics = 0;  // cheat: ragdoll & physics tuning (0 off, 1 realistic, 2 cinematic)
     bool realistic_destruction = false;  // cheat: amplified structural blast waves, shards, and chain reactions
+    bool explosive_construction = false;  // cheat: shooting buildings repeatedly triggers chained fuel-tank demolition
     uint32_t spawner_item = 0;  // cheat: spawner item (0 barrel, 1 fuel tank, 2 car, 3 truck, 4 fuel, 5 rpg, 6 normal)
     uint32_t spawner_mode = 0;  // cheat: spawner mode (0 auto prop/blast, 1 prop only, 2 blast only)
     bool no_recoil = false;  // cheat: the player's shots do not kick the view

@@ -64,6 +64,11 @@ bool HoldingPistol(uint32_t me) {
     return weapon && weapons::IsPistolWeapon(weapon);
 }
 
+bool HoldingGlock(uint32_t me) {
+    uint32_t weapon = me ? R32(me + kPlayerWeapon) : 0;
+    return weapon && weapons::IsGlockWeapon(weapon);
+}
+
 // Verified SpawnExplosion (0x001E0970, ret 0x24):
 //   eax = type id (1=prop/barrel, 2=RPG, 3=GRL, 0xD=vehicle/heavy)
 //   edx = owner / attacker char ptr
@@ -73,8 +78,19 @@ bool HoldingPistol(uint32_t me) {
 constexpr uint32_t kSpawnExplosion = 0x001E0970;
 constexpr uint32_t kDefaultBlastDir = 0x002AF550;  // game's constant up/identity vector ptr (0x2066C0)
 
+// Verified FX manager / dictionary chain (0x001E0BFB & 0x00017FC0):
+//   fx_mgr = R32(0x002D1990), holder = R32(fx_mgr + 0x82B00), dict = R32(holder + 0x08)
+//   count = int32(dict + 0x08), entries = R32(dict + 0x0C), stride 16: {lo, hi, fx_ptr, _}
+constexpr uint32_t kFxManager = 0x002D1990;
+constexpr uint32_t kFxHolderOff = 0x82B00;
+constexpr uint32_t kFxDictOff = 0x08;
+constexpr uint32_t kFxCountOff = 0x08;
+constexpr uint32_t kFxEntriesOff = 0x0C;
+constexpr uint32_t kFxEntryStride = 16;
+
 // Verified base-40 explosion VFX hashes from default.xbe callers
-// NOTE: 0x6856391B39AD6000 is EX_WAT_GRD (water splash) - DO NOT use it for fire explosions!
+// NOTE: 0x6856391B39AD6000 is EX_WAT_GRD (water splash) and 0x6855DD9F6B702000 is EX_G_WIN (glass)
+// - NEVER use either for fire explosions.
 constexpr uint32_t kFxGrdLo = 0x5E980000u, kFxGrdHi = 0x6855DD90u;  // EX_G_GRD (0x1E15E3, 0x1E3724)
 constexpr uint32_t kFxRpgLo = 0xD0643000u, kFxRpgHi = 0x6855DD9Au;  // EX_G_RPG (0x1E3575, 0x2066B1)
 
@@ -82,8 +98,7 @@ struct BlastSub {
     uint32_t type;
     float radius_scale;
     float damage;
-    uint32_t fx_lo;
-    uint32_t fx_hi;
+    bool heavy_fx;  // true = prefer heavy/preset FX, false = prefer secondary/normal FX
     float ox, oy, oz;  // local offset in metres
 };
 
@@ -95,29 +110,241 @@ struct BlastPreset {
 };
 constexpr BlastPreset kBlastPresets[] = {
     // 0: NORMAL (grenade blast)
-    {1, {{3, 1.00f, 180.0f, kFxGrdLo, kFxGrdHi, 0.0f, 0.0f, 0.0f}}},
+    {1, {{3, 1.00f, 180.0f, false, 0.0f, 0.0f, 0.0f}}},
     // 1: RPG (authentic RPG rocket blast)
-    {1, {{2, 1.35f, 442.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.0f, 0.0f}}},
+    {1, {{2, 1.35f, 442.0f, true, 0.0f, 0.0f, 0.0f}}},
     // 2: FUEL (fiery layered blast)
-    {2, {{1, 1.50f, 340.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.0f, 0.0f},
-         {3, 1.15f, 200.0f, kFxGrdLo, kFxGrdHi, 0.0f, 0.9f, 0.0f}}},
-    // 3: FUEL TANK (massive tank eruption + flanking RPG blasts)
-    {3, {{2, 1.85f, 520.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.2f, 0.0f},
-         {2, 1.35f, 280.0f, kFxRpgLo, kFxRpgHi, 1.8f, 0.4f, 1.0f},
-         {3, 1.30f, 260.0f, kFxGrdLo, kFxGrdHi, -1.6f, 0.4f, -1.1f}}},
+    {2, {{1, 1.50f, 340.0f, true, 0.0f, 0.0f, 0.0f},
+         {3, 1.15f, 200.0f, false, 0.0f, 0.9f, 0.0f}}},
+    // 3: FUEL TANK (massive tank eruption + flanking blasts)
+    {3, {{2, 1.85f, 520.0f, true, 0.0f, 0.2f, 0.0f},
+         {2, 1.35f, 280.0f, true, 1.8f, 0.4f, 1.0f},
+         {3, 1.30f, 260.0f, false, -1.6f, 0.4f, -1.1f}}},
     // 4: TRUCK (TIVLIZ) (chain detonation modeled on Tivliz Asylum truck blast)
-    {4, {{2, 2.15f, 650.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.3f, 0.0f},
-         {2, 1.50f, 360.0f, kFxRpgLo, kFxRpgHi, 2.3f, 0.5f, 0.7f},
-         {2, 1.50f, 360.0f, kFxRpgLo, kFxRpgHi, -2.1f, 0.5f, -0.9f},
-         {3, 1.35f, 240.0f, kFxGrdLo, kFxGrdHi, 0.0f, 1.9f, 0.0f}}},
+    {4, {{2, 2.15f, 650.0f, true, 0.0f, 0.3f, 0.0f},
+         {2, 1.50f, 360.0f, true, 2.3f, 0.5f, 0.7f},
+         {2, 1.50f, 360.0f, true, -2.1f, 0.5f, -0.9f},
+         {3, 1.35f, 240.0f, false, 0.0f, 1.9f, 0.0f}}},
     // 5: OIL BARREL (punchy barrel explosion)
-    {2, {{1, 1.40f, 320.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.2f, 0.0f},
-         {3, 1.15f, 190.0f, kFxGrdLo, kFxGrdHi, 0.5f, 0.7f, -0.5f}}},
+    {2, {{1, 1.40f, 320.0f, true, 0.0f, 0.2f, 0.0f},
+         {3, 1.15f, 190.0f, false, 0.5f, 0.7f, -0.5f}}},
     // 6: CAR (vehicle blast)
-    {2, {{2, 1.70f, 440.0f, kFxRpgLo, kFxRpgHi, 0.0f, 0.2f, 0.0f},
-         {3, 1.30f, 240.0f, kFxGrdLo, kFxGrdHi, 0.0f, 1.1f, 0.0f}}},
+    {2, {{2, 1.70f, 440.0f, true, 0.0f, 0.2f, 0.0f},
+         {3, 1.30f, 240.0f, false, 0.0f, 1.1f, 0.0f}}},
 };
 constexpr uint32_t kBlastPresetCount = uint32_t(sizeof(kBlastPresets) / sizeof(kBlastPresets[0]));
+
+struct FxEntry {
+    uint32_t lo;
+    uint32_t hi;
+    char name[13];
+};
+
+bool IsSafeGuestPtr(uint32_t va) {
+    return va >= 0x00010000u && va < 0x20000000u && (va & 3u) == 0;
+}
+
+void DecodeB40(uint32_t lo, uint32_t hi, char out[13]) {
+    static constexpr char kAlpha[41] = " -/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_";
+    uint64_t v = (uint64_t(hi) << 32) | uint64_t(lo);
+    for (int i = 11; i >= 0; --i) {
+        out[i] = kAlpha[v % 40u];
+        v /= 40u;
+    }
+    int len = 12;
+    while (len > 0 && out[len - 1] == ' ') --len;
+    out[len] = '\0';
+}
+
+bool ContainsStr(const char* hay, const char* needle) {
+    return std::strstr(hay, needle) != nullptr;
+}
+
+bool IsBadExplosionFx(const char* name) {
+    // reject water splashes, glass shatters, blood, bullet impacts, decals, smoke/rain/vapour
+    static constexpr const char* kReject[] = {
+        "WAT", "WIN", "GLS", "BLO", "SPL", "IM_", "M90", "M91",
+        "VAP", "RAI", "DUST", "MUZ", "CAS", "SHL", "BUL", "DIR",
+        "SND", "DEC",
+    };
+    for (const char* bad : kReject) {
+        if (ContainsStr(name, bad)) return true;
+    }
+    return false;
+}
+
+int ScoreFxForPreset(const char* name, uint32_t preset_idx) {
+    int score = 0;
+    if (std::strncmp(name, "EX_", 3) == 0) score += 2;
+    else if (std::strncmp(name, "EXP", 3) == 0) score += 1;
+    switch (preset_idx) {
+        case 0:  // NORMAL
+            if (ContainsStr(name, "G_GRD")) score += 40;
+            if (ContainsStr(name, "GRD") || ContainsStr(name, "GRN") || ContainsStr(name, "FRAG")) score += 20;
+            break;
+        case 1:  // RPG
+            if (ContainsStr(name, "G_RPG")) score += 40;
+            if (ContainsStr(name, "RPG") || ContainsStr(name, "RCK") || ContainsStr(name, "ROC") ||
+                ContainsStr(name, "MIS"))
+                score += 20;
+            break;
+        case 2:  // FUEL
+            if (ContainsStr(name, "FUEL")) score += 40;
+            if (ContainsStr(name, "FLM") || ContainsStr(name, "FIRE") || ContainsStr(name, "PET") ||
+                ContainsStr(name, "GAS") || ContainsStr(name, "OIL"))
+                score += 25;
+            break;
+        case 3:  // FUEL TANK (prioritize Nazran Foundry horizontal fuel tank FX)
+            if (ContainsStr(name, "TANK") || ContainsStr(name, "TNK")) score += 45;
+            if (ContainsStr(name, "NAZ") || ContainsStr(name, "FND") || ContainsStr(name, "FOU") ||
+                ContainsStr(name, "HOR") || ContainsStr(name, "CYL"))
+                score += 40;
+            if (ContainsStr(name, "FUEL") || ContainsStr(name, "SILO") || ContainsStr(name, "CIST")) score += 30;
+            if (ContainsStr(name, "HUGE") || ContainsStr(name, "BIG") || ContainsStr(name, "LRG") ||
+                ContainsStr(name, "MEGA"))
+                score += 18;
+            break;
+        case 4:  // TRUCK (TIVLIZ)
+            if (ContainsStr(name, "TRUCK") || ContainsStr(name, "TRK") || ContainsStr(name, "TIV")) score += 45;
+            if (ContainsStr(name, "CRAN") || ContainsStr(name, "CRN") || ContainsStr(name, "BUILD") ||
+                ContainsStr(name, "BLD") || ContainsStr(name, "VEH") || ContainsStr(name, "HVY"))
+                score += 28;
+            if (ContainsStr(name, "BIG") || ContainsStr(name, "HUGE") || ContainsStr(name, "LRG")) score += 15;
+            break;
+        case 5:  // OIL BARREL
+            if (ContainsStr(name, "BAR") || ContainsStr(name, "BRL") || ContainsStr(name, "DRUM")) score += 45;
+            if (ContainsStr(name, "OIL") || ContainsStr(name, "CAN") || ContainsStr(name, "PROP")) score += 25;
+            break;
+        case 6:  // CAR
+            if (ContainsStr(name, "CAR")) score += 45;
+            if (ContainsStr(name, "VEH") || ContainsStr(name, "AUTO") || ContainsStr(name, "VAN") ||
+                ContainsStr(name, "JEEP"))
+                score += 28;
+            break;
+        default:
+            break;
+    }
+    return score;
+}
+
+uint32_t g_fx_world = 0;
+FxEntry g_preset_fx[kBlastPresetCount]{};
+bool g_preset_fx_ready = false;
+
+void EnsureLevelFxCache(uint32_t world) {
+    if (g_preset_fx_ready && g_fx_world == world) return;
+    g_fx_world = world;
+    g_preset_fx_ready = true;
+    for (uint32_t i = 0; i < kBlastPresetCount; i++) {
+        bool use_rpg = (i != 0);
+        g_preset_fx[i].lo = use_rpg ? kFxRpgLo : kFxGrdLo;
+        g_preset_fx[i].hi = use_rpg ? kFxRpgHi : kFxGrdHi;
+        std::strcpy(g_preset_fx[i].name, use_rpg ? "EX_G_RPG" : "EX_G_GRD");
+    }
+
+    uint32_t mgr = R32(kFxManager);
+    uint32_t holder = IsSafeGuestPtr(mgr) ? R32(mgr + kFxHolderOff) : 0;
+    uint32_t dict = IsSafeGuestPtr(holder) ? R32(holder + kFxDictOff) : 0;
+    if (!IsSafeGuestPtr(dict)) {
+        LOGI("fxdict: unavailable mgr=0x%X holder=0x%X dict=0x%X", mgr, holder, dict);
+        return;
+    }
+    int32_t count = G<int32_t>(dict + kFxCountOff);
+    uint32_t entries = R32(dict + kFxEntriesOff);
+    if (count <= 0 || count > 4096 || !IsSafeGuestPtr(entries)) {
+        LOGI("fxdict: invalid dict=0x%X count=%d entries=0x%X", dict, count, entries);
+        return;
+    }
+
+    std::vector<FxEntry> pool;
+    pool.reserve(64);
+    for (int32_t i = 0; i < count; i++) {
+        uint32_t e = entries + uint32_t(i) * kFxEntryStride;
+        uint32_t lo = R32(e);
+        uint32_t hi = R32(e + 4);
+        uint32_t fx_ptr = R32(e + 8);
+        if (!fx_ptr || (!lo && !hi)) continue;
+        char name[13];
+        DecodeB40(lo, hi, name);
+        if (std::strncmp(name, "EX_", 3) != 0 && std::strncmp(name, "EXP", 3) != 0) continue;
+        if (IsBadExplosionFx(name)) {
+            LOGI("fxdict: skip '%s' (0x%08X%08X)", name, hi, lo);
+            continue;
+        }
+        FxEntry item{lo, hi, {}};
+        std::memcpy(item.name, name, sizeof(name));
+        pool.push_back(item);
+        LOGI("fxdict: found '%s' (0x%08X%08X)", name, hi, lo);
+    }
+
+    if (pool.empty()) {
+        LOGI("fxdict: no EX_*/EXP* entries in %d total, using EX_G_GRD/EX_G_RPG", count);
+        return;
+    }
+
+    std::vector<bool> used(pool.size(), false);
+    bool preset_matched[kBlastPresetCount] = {};
+    // pass 1: strong keyword matches
+    for (uint32_t p = 0; p < kBlastPresetCount; p++) {
+        int best_idx = -1;
+        int best_score = 10;
+        for (size_t j = 0; j < pool.size(); j++) {
+            if (used[j]) continue;
+            int sc = ScoreFxForPreset(pool[j].name, p);
+            if (sc > best_score) {
+                best_score = sc;
+                best_idx = int(j);
+            }
+        }
+        if (best_idx >= 0) {
+            g_preset_fx[p] = pool[size_t(best_idx)];
+            used[size_t(best_idx)] = true;
+            preset_matched[p] = true;
+        }
+    }
+    // pass 2: assign distinct remaining loaded FX to unmatched presets
+    for (uint32_t p = 0; p < kBlastPresetCount; p++) {
+        if (preset_matched[p]) continue;
+        int pick = -1;
+        for (size_t j = 0; j < pool.size(); j++) {
+            if (used[j]) continue;
+            if (p != 0 && ContainsStr(pool[j].name, "G_GRD")) continue;
+            pick = int(j);
+            break;
+        }
+        if (pick < 0) {
+            for (size_t j = 0; j < pool.size(); j++) {
+                if (!used[j]) {
+                    pick = int(j);
+                    break;
+                }
+            }
+        }
+        if (pick >= 0) {
+            g_preset_fx[p] = pool[size_t(pick)];
+            used[size_t(pick)] = true;
+            preset_matched[p] = true;
+        }
+    }
+    for (uint32_t p = 0; p < kBlastPresetCount; p++) {
+        LOGI("fxdict: preset[%u] -> '%s' (0x%08X%08X)", p, g_preset_fx[p].name, g_preset_fx[p].hi,
+             g_preset_fx[p].lo);
+    }
+}
+
+void ResolveLevelFx(uint32_t world, uint32_t preset_idx, bool heavy_fx, uint32_t& out_lo, uint32_t& out_hi) {
+    EnsureLevelFxCache(world);
+    uint32_t idx = std::min(preset_idx, kBlastPresetCount - 1);
+    if (!heavy_fx && idx != 0) {
+        // secondary puff uses a distinct base explosion if available
+        out_lo = g_preset_fx[0].lo;
+        out_hi = g_preset_fx[0].hi;
+        return;
+    }
+    out_lo = g_preset_fx[idx].lo;
+    out_hi = g_preset_fx[idx].hi;
+}
+
 
 float FullHealth() { return kFullHealth[R32(R32(kGame) + kDifficulty) >= 2]; }
 
@@ -151,14 +378,38 @@ bool g_in_splash;            // re-entrancy guard for explosive bullet / airstri
 bool g_spawning_explosion;   // re-entrancy guard around CallGuest(kSpawnExplosion)
 Clock::time_point g_last_bullet_blast{};
 
+uint32_t g_rng_state = 0x9E3779B9u;
+float Rand01() {
+    uint32_t x = g_rng_state;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    g_rng_state = x;
+    return float(x & 0x00FFFFFFu) / float(0x01000000u);
+}
+
+constexpr float kTwoPi = 6.2831853f;
+
 struct AirstrikeBomb {
     Clock::time_point at;
     uint32_t world;
     uint32_t preset;
     float pos[3];
+    float radius_mult = 1.0f;
+    bool force_heavy = false;
+    bool snap_ground = false;
 };
 std::vector<AirstrikeBomb> g_airstrike_queue;
-constexpr size_t kMaxAirstrikeQueue = 28;
+constexpr size_t kMaxAirstrikeQueue = 96;
+Clock::time_point g_last_bomber{};
+Clock::time_point g_last_icbm{};
+
+struct ConstructionSpot {
+    float pos[3];
+    uint32_t hits;
+    Clock::time_point last;
+};
+std::vector<ConstructionSpot> g_construction_spots;
 
 void SpawnRealExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const float pos[3],
                         uint32_t type, float radius, float damage, uint32_t fx_lo, uint32_t fx_hi,
@@ -173,10 +424,23 @@ void SpawnRealExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const f
     std::memcpy(HostPtr(pos_va), aligned, 16);
     uint32_t dmg_bits = 0;
     std::memcpy(&dmg_bits, &damage, 4);
+    uint32_t call_owner = owner;
+    if (owner) {
+        if (game::Opt().god_mode) {
+            // match 6/10 native callers (barrels/tanks/vehicles) so engine triggers full damage & physics
+            call_owner = 0;
+        } else {
+            const float* ppos = &G<float>(owner + kCharPosition);
+            float dx = pos[0] - ppos[0];
+            float dy = pos[1] - (ppos[1] + 1.0f);
+            float dz = pos[2] - ppos[2];
+            if (dx * dx + dy * dy + dz * dz >= 6.25f) call_owner = 0;  // >= 2.5m safe distance
+        }
+    }
     X86Context call = ctx;
     call.esp = exp_buf + 0x3E00;  // 16-byte aligned stack isolated from caller frame
     call.eax = type;
-    call.edx = owner;
+    call.edx = call_owner;
     call.xmm[2].f[0] = std::max(1.0f, radius);
     g_spawning_explosion = true;
     CallGuest(call, kSpawnExplosion,
@@ -207,10 +471,11 @@ void ApplyDirectBlastDamage(uint32_t owner, const float center[3], float radius,
 }
 
 void SpawnPresetExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const float center[3],
-                          uint32_t preset_idx) {
+                          uint32_t preset_idx, float radius_mult = 1.0f, bool force_heavy = false) {
     if (!world || g_spawning_explosion) return;
-    bool destruct = game::Opt().realistic_destruction;
-    float base_radius = float(std::clamp(game::Opt().explosive_radius, 2u, 12u)) * (destruct ? 1.45f : 1.0f);
+    bool destruct = game::Opt().realistic_destruction || force_heavy;
+    float base_radius =
+        float(std::clamp(game::Opt().explosive_radius, 2u, 12u)) * (destruct ? 1.45f : 1.0f) * radius_mult;
     float dmg_scale = destruct ? 2.0f : 1.0f;
     uint32_t flag_b = destruct ? 1u : 0u;
     const BlastPreset& p = kBlastPresets[std::min(preset_idx, kBlastPresetCount - 1)];
@@ -221,14 +486,18 @@ void SpawnPresetExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const
         float at[3] = {center[0] + s.ox, center[1] + s.oy, center[2] + s.oz};
         float r = base_radius * s.radius_scale;
         float d = s.damage * dmg_scale;
+        uint32_t fx_lo = 0, fx_hi = 0;
+        ResolveLevelFx(world, preset_idx, s.heavy_fx, fx_lo, fx_hi);
         max_r = std::max(max_r, r);
         max_d = std::max(max_d, d);
-        SpawnRealExplosion(ctx, world, owner, at, s.type, r, d, s.fx_lo, s.fx_hi, flag_b);
+        SpawnRealExplosion(ctx, world, owner, at, s.type, r, d, fx_lo, fx_hi, flag_b);
     }
     if (destruct) {
-        // secondary heavy RPG shockwave (no glass/water FX)
+        // secondary heavy shockwave using the level's resolved FX (no glass/water FX)
         float up[3] = {center[0], center[1] + 1.3f, center[2]};
-        SpawnRealExplosion(ctx, world, owner, up, 2, base_radius * 1.6f, 360.0f, kFxRpgLo, kFxRpgHi, 1);
+        uint32_t fx_lo = 0, fx_hi = 0;
+        ResolveLevelFx(world, preset_idx, true, fx_lo, fx_hi);
+        SpawnRealExplosion(ctx, world, owner, up, 2, base_radius * 1.6f, 360.0f, fx_lo, fx_hi, 1);
         max_r = std::max(max_r, base_radius * 1.6f);
     }
     // ensure real enemy blast damage even when SpawnExplosion's callback skips custom owners
@@ -260,6 +529,141 @@ void QueueAirstrike(X86Context& ctx, uint32_t world, uint32_t owner, const float
     }
 }
 
+void QueueBomber(X86Context& ctx, uint32_t world, uint32_t owner, const float center[3]) {
+    if (!world) return;
+    auto now = Clock::now();
+    if (g_last_bomber.time_since_epoch().count() != 0 &&
+        now - g_last_bomber < std::chrono::milliseconds(900))
+        return;
+    g_last_bomber = now;
+    g_rng_state ^= uint32_t(now.time_since_epoch().count());
+    static const uint32_t kWeighted[] = {2, 3, 4, 5, 6, 3, 4, 2, 1, 6, 5, 0};
+    constexpr int kBombCount = 20;
+    constexpr float kBomberRadius = 34.0f;
+    // immediate center blast for instant feedback
+    uint32_t first_preset = kWeighted[size_t(Rand01() * 12.0f) % 12];
+    SpawnPresetExplosion(ctx, world, owner, center, first_preset, 1.35f, true);
+    for (int i = 1; i < kBombCount; i++) {
+        if (g_airstrike_queue.size() >= kMaxAirstrikeQueue) break;
+        float angle = Rand01() * kTwoPi;
+        float r = std::sqrt(Rand01()) * kBomberRadius;
+        AirstrikeBomb b;
+        b.at = now + std::chrono::milliseconds(i * 145 + int(Rand01() * 75.0f));
+        b.world = world;
+        b.preset = kWeighted[size_t(Rand01() * 12.0f) % 12];
+        b.pos[0] = center[0] + std::cos(angle) * r;
+        b.pos[1] = center[1] + 0.3f + Rand01() * 1.4f;
+        b.pos[2] = center[2] + std::sin(angle) * r;
+        b.radius_mult = 1.35f;
+        b.force_heavy = true;
+        b.snap_ground = true;
+        g_airstrike_queue.push_back(b);
+    }
+    LOGI("bomber: queued %d wide-area random blasts (r=%.0fm)", kBombCount, kBomberRadius);
+}
+
+void QueueIcbm(uint32_t world, const float center[3]) {
+    if (!world) return;
+    auto now = Clock::now();
+    if (g_last_icbm.time_since_epoch().count() != 0 &&
+        now - g_last_icbm < std::chrono::milliseconds(1100))
+        return;
+    g_last_icbm = now;
+    g_rng_state ^= uint32_t(now.time_since_epoch().count());
+    float radius = float(std::clamp(game::Opt().icbm_radius, 10u, 80u));
+    uint32_t count = std::clamp(game::Opt().icbm_count, 10u, 60u);
+    uint32_t preset = std::min(game::Opt().icbm_type, kBlastPresetCount - 1);
+    // simulate 1 km long-range incoming rocket flight (~0.9s travel) then rapid salvo saturation
+    constexpr int kFlightDelayMs = 900;
+    for (uint32_t i = 0; i < count; i++) {
+        if (g_airstrike_queue.size() >= kMaxAirstrikeQueue) break;
+        float angle = Rand01() * kTwoPi;
+        float r = (i == 0) ? 0.0f : std::sqrt(Rand01()) * radius;
+        AirstrikeBomb b;
+        b.at = now + std::chrono::milliseconds(kFlightDelayMs + int(i) * 65 + int(Rand01() * 45.0f));
+        b.world = world;
+        b.preset = preset;
+        b.pos[0] = center[0] + std::cos(angle) * r;
+        b.pos[1] = center[1] + 0.2f + Rand01() * 0.8f;
+        b.pos[2] = center[2] + std::sin(angle) * r;
+        b.radius_mult = 1.25f;
+        b.force_heavy = true;
+        b.snap_ground = true;
+        g_airstrike_queue.push_back(b);
+    }
+    LOGI("icbm: launched %u rockets (preset=%u radius=%.0fm dist=1000m)", count, preset, radius);
+}
+
+void QueueConstructionBlast(X86Context& ctx, uint32_t world, uint32_t owner, const float hit[3],
+                            const float aim_dx, const float aim_dz) {
+    if (!world) return;
+    auto now = Clock::now();
+    g_rng_state ^= uint32_t(now.time_since_epoch().count());
+    float hx = aim_dx, hz = aim_dz;
+    float hlen = std::sqrt(hx * hx + hz * hz);
+    if (!(hlen > 0.001f)) {
+        hx = 0.0f;
+        hz = 1.0f;
+        hlen = 1.0f;
+    }
+    hx /= hlen;
+    hz /= hlen;
+    // tangent across building face
+    float tx = -hz, tz = hx;
+    constexpr int kCount = 14;
+    constexpr uint32_t kFuelTankPreset = 3;  // Nazran Foundry horizontal fuel tank explosion
+    SpawnPresetExplosion(ctx, world, owner, hit, kFuelTankPreset, 1.75f, true);
+    for (int i = 1; i < kCount; i++) {
+        if (g_airstrike_queue.size() >= kMaxAirstrikeQueue) break;
+        float spread = (Rand01() * 2.0f - 1.0f) * 10.5f;
+        float height = float(i % 5) * 2.4f + Rand01() * 1.6f;
+        float depth = (Rand01() * 2.0f - 1.0f) * 2.2f;
+        AirstrikeBomb b;
+        b.at = now + std::chrono::milliseconds(i * 110 + int(Rand01() * 60.0f));
+        b.world = world;
+        b.preset = kFuelTankPreset;
+        b.pos[0] = hit[0] + tx * spread + hx * depth;
+        b.pos[1] = hit[1] + height;
+        b.pos[2] = hit[2] + tz * spread + hz * depth;
+        b.radius_mult = 1.75f;
+        b.force_heavy = true;
+        b.snap_ground = false;
+        g_airstrike_queue.push_back(b);
+    }
+    LOGI("construction: triggered %d chained fuel-tank blasts at (%.1f, %.1f, %.1f)",
+         kCount, hit[0], hit[1], hit[2]);
+}
+
+void RegisterConstructionHit(X86Context& ctx, uint32_t world, uint32_t owner, const float hit[3],
+                             float aim_dx, float aim_dz) {
+    auto now = Clock::now();
+    // prune stale spots
+    for (size_t i = 0; i < g_construction_spots.size();) {
+        if (now - g_construction_spots[i].last > std::chrono::seconds(8)) {
+            g_construction_spots.erase(g_construction_spots.begin() + long(i));
+            continue;
+        }
+        i++;
+    }
+    constexpr float kClusterR2 = 6.5f * 6.5f;
+    for (size_t i = 0; i < g_construction_spots.size(); i++) {
+        ConstructionSpot& s = g_construction_spots[i];
+        float dx = hit[0] - s.pos[0], dy = hit[1] - s.pos[1], dz = hit[2] - s.pos[2];
+        if (dx * dx + dy * dy + dz * dz <= kClusterR2) {
+            s.hits++;
+            s.last = now;
+            if (s.hits >= 5) {
+                float at[3] = {s.pos[0], s.pos[1], s.pos[2]};
+                g_construction_spots.erase(g_construction_spots.begin() + long(i));
+                QueueConstructionBlast(ctx, world, owner, at, aim_dx, aim_dz);
+            }
+            return;
+        }
+    }
+    if (g_construction_spots.size() >= 12) g_construction_spots.erase(g_construction_spots.begin());
+    g_construction_spots.push_back({{hit[0], hit[1], hit[2]}, 1, now});
+}
+
 void TickAirstrike(X86Context& ctx, uint32_t world, uint32_t me) {
     if (g_airstrike_queue.empty()) return;
     auto now = Clock::now();
@@ -271,22 +675,37 @@ void TickAirstrike(X86Context& ctx, uint32_t world, uint32_t me) {
         if (now >= g_airstrike_queue[i].at) {
             AirstrikeBomb b = g_airstrike_queue[i];
             g_airstrike_queue.erase(g_airstrike_queue.begin() + long(i));
-            SpawnPresetExplosion(ctx, world, me, b.pos, b.preset);
+            if (b.snap_ground) {
+                float from[3] = {b.pos[0], b.pos[1] + 5.0f, b.pos[2]};
+                float to[3] = {b.pos[0], b.pos[1] - 18.0f, b.pos[2]};
+                float along = game::RayHitAlong(ctx, world, from, to);
+                if (along < 0.999f) {
+                    b.pos[1] = from[1] + (to[1] - from[1]) * along + 0.25f;
+                }
+            }
+            SpawnPresetExplosion(ctx, world, me, b.pos, b.preset, b.radius_mult, b.force_heavy);
             continue;
         }
         i++;
     }
 }
 
-// Verified Round 5 prop list / vtable constants from default.xbe:
-//   world + 0x5CB4: singly-linked dynamic/prop object list head (inserted via sub_001CE1F0)
-//   obj + 0xB0: next pointer in list
-//   obj + 0xA0: world position float[3] (inside 4x4 matrix at obj + 0x70..0xAF)
-//   obj + 0x180: backup matrix position float[3] (inside copy at obj + 0x150..0x18F)
+// Verified Round 5/6 spatial & prop list constants from default.xbe:
+//   world + 0x4960: spatial list 1 sentinel (elem = cur - 0x14; child list at elem+0x28 if elem+0x24!=0; entity=elem+0x34)
+//   world + 0x4968: spatial list 2 sentinel (same layout; inserted by sub_001CE1F0)
+//   world + 0x5CB4: singly-linked dynamic list head (next at obj+0xB0, inserted by sub_001CE1F0)
+//   obj + 0x60: blast origin float[3] (sub_001E17E1), obj + 0xA0: world pos, obj + 0x180: backup pos
 //   obj + 0x194 / 0x195: state bytes cleared on reset (sub_001C97B0)
 //   vtables created in 0x001D84C0..0x001D8586 (all size 0x1A0, base sub_001C8450):
+constexpr uint32_t kWorldSpatialList1 = 0x4960;
+constexpr uint32_t kWorldSpatialList2 = 0x4968;
 constexpr uint32_t kWorldPropList = 0x5CB4;
+constexpr uint32_t kElemLinkOff = 0x14;
+constexpr uint32_t kElemIsContainerOff = 0x24;
+constexpr uint32_t kElemChildHeadOff = 0x28;
+constexpr uint32_t kElemEntityOff = 0x34;
 constexpr uint32_t kObjNext = 0xB0;
+constexpr uint32_t kObjBlastPos = 0x60;
 constexpr uint32_t kObjPos = 0xA0;
 constexpr uint32_t kObjBackupPos = 0x180;
 constexpr uint32_t kObjStateA = 0x194;
@@ -297,37 +716,46 @@ constexpr uint32_t kVtablePropC = 0x0028EC50;    // sibling destructible prop
 
 std::atomic<uint32_t> g_spawn_requests{0};
 
-bool IsSafeGuestPtr(uint32_t va) {
-    return va >= 0x00010000u && va < 0x20000000u && (va & 3u) == 0;
-}
-
 uint32_t SpawnerItemToPreset(uint32_t item) {
     // menu order: 0 Oil Barrel, 1 Fuel Tank, 2 Car, 3 Truck (Tivliz), 4 Fuel, 5 RPG, 6 Normal
     static const uint32_t kMap[7] = {5, 3, 6, 4, 2, 1, 0};
     return kMap[std::min(item, 6u)];
 }
 
-bool TryRelocateLevelProp(uint32_t world, const float target[3], const float player_pos[3]) {
-    if (!IsSafeGuestPtr(world)) return false;
-    uint32_t node = R32(world + kWorldPropList);
+struct VtableStat {
+    uint32_t vt;
+    uint32_t count;
+};
+
+struct PropScanState {
     uint32_t best = 0;
+    uint32_t best_elem = 0;
     int best_rank = -1;
     float best_dist_sq = -1.0f;
-    uint32_t seen_count = 0, exp_count = 0, sib_count = 0;
-    uint32_t visited[64];
-    size_t visited_n = 0;
-    for (int i = 0; i < 512 && IsSafeGuestPtr(node); i++) {
-        bool dup = false;
-        for (size_t j = 0; j < visited_n; j++) {
-            if (visited[j] == node) {
-                dup = true;
+    uint32_t seen_count = 0;
+    uint32_t exp_count = 0;
+    uint32_t sib_count = 0;
+    const float* player_pos = nullptr;
+    std::vector<uint32_t> visited;
+    std::vector<VtableStat> vtables;
+
+    void Consider(uint32_t entity, uint32_t elem) {
+        if (!IsSafeGuestPtr(entity)) return;
+        for (uint32_t v : visited) {
+            if (v == entity) return;
+        }
+        if (visited.size() < 1024) visited.push_back(entity);
+        uint32_t vt = R32(entity);
+        seen_count++;
+        bool found_vt = false;
+        for (auto& st : vtables) {
+            if (st.vt == vt) {
+                st.count++;
+                found_vt = true;
                 break;
             }
         }
-        if (dup) break;
-        if (visited_n < 64) visited[visited_n++] = node;
-        uint32_t vt = R32(node);
-        seen_count++;
+        if (!found_vt && vtables.size() < 64) vtables.push_back({vt, 1});
         int rank = -1;
         if (vt == kVtableExpProp) {
             rank = 2;
@@ -336,41 +764,108 @@ bool TryRelocateLevelProp(uint32_t world, const float target[3], const float pla
             rank = 1;
             sib_count++;
         }
-        if (rank > 0) {
-            const float* p = &G<float>(node + kObjPos);
-            if (std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2])) {
-                float dx = p[0] - player_pos[0];
-                float dy = p[1] - player_pos[1];
-                float dz = p[2] - player_pos[2];
-                float d2 = dx * dx + dy * dy + dz * dz;
-                if (rank > best_rank || (rank == best_rank && d2 > best_dist_sq)) {
-                    best = node;
-                    best_rank = rank;
-                    best_dist_sq = d2;
-                }
-            }
+        if (rank <= 0) return;
+        const float* p = &G<float>(entity + kObjPos);
+        if (!std::isfinite(p[0]) || !std::isfinite(p[1]) || !std::isfinite(p[2])) return;
+        float dx = p[0] - player_pos[0];
+        float dy = p[1] - player_pos[1];
+        float dz = p[2] - player_pos[2];
+        float d2 = dx * dx + dy * dy + dz * dz;
+        if (rank > best_rank || (rank == best_rank && d2 > best_dist_sq)) {
+            best = entity;
+            best_elem = elem;
+            best_rank = rank;
+            best_dist_sq = d2;
         }
-        node = R32(node + kObjNext);
     }
-    if (!best) {
-        LOGI("spawner: scanned %u objs in world+0x%X (exp=%u sib=%u), none matched prop vtables",
-             seen_count, kWorldPropList, exp_count, sib_count);
+};
+
+void WalkSpatialList(uint32_t head, PropScanState& st, int depth) {
+    if (!IsSafeGuestPtr(head) || depth > 2) return;
+    uint32_t cur = R32(head);
+    for (int i = 0; i < 1024 && IsSafeGuestPtr(cur) && cur != head; i++) {
+        uint32_t elem = cur - kElemLinkOff;
+        if (!IsSafeGuestPtr(elem)) break;
+        if (R32(elem + kElemIsContainerOff) != 0) {
+            WalkSpatialList(elem + kElemChildHeadOff, st, depth + 1);
+        } else {
+            uint32_t entity = R32(elem + kElemEntityOff);
+            st.Consider(entity, elem);
+        }
+        uint32_t next = R32(cur);
+        if (next == cur) break;
+        cur = next;
+    }
+}
+
+bool NearPos(const float a[3], const float b[3], float max_dist) {
+    if (!std::isfinite(a[0]) || !std::isfinite(a[1]) || !std::isfinite(a[2])) return false;
+    float dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+    return dx * dx + dy * dy + dz * dz <= max_dist * max_dist;
+}
+
+bool TryRelocateLevelProp(uint32_t world, const float target[3], const float player_pos[3]) {
+    if (!IsSafeGuestPtr(world)) return false;
+    PropScanState st;
+    st.player_pos = player_pos;
+    st.visited.reserve(256);
+
+    // walk verified spatial lists (world+0x4960 with child containers, world+0x4968)
+    WalkSpatialList(world + kWorldSpatialList1, st, 0);
+    WalkSpatialList(world + kWorldSpatialList2, st, 0);
+
+    // also walk dynamic singly-linked list (world+0x5CB4)
+    uint32_t node = R32(world + kWorldPropList);
+    for (int i = 0; i < 512 && IsSafeGuestPtr(node); i++) {
+        st.Consider(node, 0);
+        uint32_t next = R32(node + kObjNext);
+        if (next == node) break;
+        node = next;
+    }
+
+    if (!st.best) {
+        std::sort(st.vtables.begin(), st.vtables.end(),
+                  [](const VtableStat& a, const VtableStat& b) { return a.count > b.count; });
+        LOGI("spawner: scanned %u objs (0x4960/0x4968/0x5CB4, exp=%u sib=%u), none matched prop vtables",
+             st.seen_count, st.exp_count, st.sib_count);
+        for (size_t i = 0; i < std::min<size_t>(st.vtables.size(), 8); i++) {
+            LOGI("spawner: top vt[%zu]=0x%08X count=%u", i, st.vtables[i].vt, st.vtables[i].count);
+        }
         return false;
     }
-    float* pos = &G<float>(best + kObjPos);
+
+    float* pos = &G<float>(st.best + kObjPos);
+    float old_pos[3] = {pos[0], pos[1], pos[2]};
     pos[0] = target[0];
     pos[1] = target[1];
     pos[2] = target[2];
-    float* bpos = &G<float>(best + kObjBackupPos);
+
+    float* bpos = &G<float>(st.best + kObjBackupPos);
     if (std::isfinite(bpos[0]) && std::isfinite(bpos[1]) && std::isfinite(bpos[2])) {
         bpos[0] = target[0];
         bpos[1] = target[1];
         bpos[2] = target[2];
     }
-    G<uint8_t>(best + kObjStateA) = 0;
-    G<uint8_t>(best + kObjStateB) = 0;
-    LOGI("spawner: moved prop 0x%X (vt=0x%X rank=%d) -> (%.2f, %.2f, %.2f)",
-         best, R32(best), best_rank, target[0], target[1], target[2]);
+    // update blast origin (+0x60) if it sits near the prop's previous world position
+    float* exp_pos = &G<float>(st.best + kObjBlastPos);
+    if (NearPos(exp_pos, old_pos, 3.0f)) {
+        exp_pos[0] = target[0];
+        exp_pos[1] = target[1];
+        exp_pos[2] = target[2];
+    }
+    // keep spatial node bounding sphere center in sync so rays & explosions hit the moved prop
+    if (st.best_elem) {
+        float* sphere = &G<float>(st.best_elem);
+        if (NearPos(sphere, old_pos, 4.0f)) {
+            sphere[0] = target[0];
+            sphere[1] = target[1];
+            sphere[2] = target[2];
+        }
+    }
+    G<uint8_t>(st.best + kObjStateA) = 0;
+    G<uint8_t>(st.best + kObjStateB) = 0;
+    LOGI("spawner: moved prop 0x%X (vt=0x%X rank=%d elem=0x%X) -> (%.2f, %.2f, %.2f)",
+         st.best, R32(st.best), st.best_rank, st.best_elem, target[0], target[1], target[2]);
     return true;
 }
 
@@ -407,11 +902,15 @@ void ProcessSpawnQueue(X86Context& ctx, uint32_t world, uint32_t me) {
     uint32_t preset = SpawnerItemToPreset(item);
     for (uint32_t i = 0; i < n; i++) {
         float at[3] = {spot[0] + float(i) * 1.1f * hz, spot[1], spot[2] - float(i) * 1.1f * hx};
-        bool moved = false;
-        if (mode != 2) moved = TryRelocateLevelProp(world, at, feet);
-        if (mode == 2 || (mode == 0 && !moved)) {
+        if (mode == 2) {
             SpawnPresetExplosion(ctx, world, me, at, preset);
             LOGI("spawner: blast item=%u preset=%u at (%.2f, %.2f, %.2f)", item, preset, at[0], at[1], at[2]);
+        } else {
+            bool moved = TryRelocateLevelProp(world, at, feet);
+            if (!moved) {
+                LOGI("spawner: no movable prop found for item=%u mode=%u (use BLAST ONLY for explosion)", item,
+                     mode);
+            }
         }
     }
 }
@@ -498,9 +997,12 @@ bool GrenadeHeld() { return g_grenade_held.load(std::memory_order_relaxed); }
 // ground, building, prop, or enemy impact point along the aim ray
 void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me) {
     if (!world || !me || g_spawning_explosion) return;
-    bool do_airstrike = game::Opt().airstrike && HoldingPistol(me);
+    bool do_icbm = game::Opt().icbm && HoldingGlock(me);
+    bool do_bomber = !do_icbm && game::Opt().bomber && HoldingPistol(me);
+    bool do_airstrike = !do_icbm && !do_bomber && game::Opt().airstrike && HoldingPistol(me);
     bool do_exp = game::Opt().explosive_bullets;
-    if (!do_airstrike && !do_exp) return;
+    bool do_const = game::Opt().explosive_construction;
+    if (!do_icbm && !do_bomber && !do_airstrike && !do_exp && !do_const) return;
     const float* eye = &G<float>(me + kPlayerEye);
     const float* fwd = &G<float>(me + kPlayerForward);
     float len = std::sqrt(fwd[0] * fwd[0] + fwd[1] * fwd[1] + fwd[2] * fwd[2]);
@@ -512,8 +1014,12 @@ void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me) {
     if (along >= 0.999f) return;  // nothing solid within 140m (sky shot)
     float dist = std::max(0.5f, along * kMaxRange - 0.15f);
     float hit[3] = {eye[0] + dx * dist, eye[1] + dy * dist, eye[2] + dz * dist};
+    if (do_const) RegisterConstructionHit(ctx, world, me, hit, dx, dz);
+    if (!do_icbm && !do_bomber && !do_airstrike && !do_exp) return;
     g_last_bullet_blast = Clock::now();
-    if (do_airstrike) QueueAirstrike(ctx, world, me, hit);
+    if (do_icbm) QueueIcbm(world, hit);
+    else if (do_bomber) QueueBomber(ctx, world, me, hit);
+    else if (do_airstrike) QueueAirstrike(ctx, world, me, hit);
     else SpawnPresetExplosion(ctx, world, me, hit, game::Opt().explosive_type);
 }
 void RequestSpawn() { g_spawn_requests.fetch_add(1, std::memory_order_relaxed); }
@@ -530,6 +1036,8 @@ X86_FUNC(sub_001E5FA0) {
         g_grenade_ready = false;
         g_grenade_world = world;
         g_airstrike_queue.clear();
+        g_construction_spots.clear();
+        g_preset_fx_ready = false;
     }
     bool is_player = me && me == Player() && R32(me + kCharKind) == kPlayerKind;
     if (is_player) {
@@ -578,8 +1086,10 @@ X86_FUNC(sub_001E74B0) {
     // its side before the bullet: a kill may hand its ai entity (and so its side) back
     bool enemy = victim && !was_dead && game::IsEnemy(victim);
     bool is_player_hit = !g_in_splash && !g_spawning_explosion && me && attacker == me && victim && victim != me;
-    bool do_airstrike = is_player_hit && game::Opt().airstrike && HoldingPistol(me);
-    bool do_splash = is_player_hit && (game::Opt().explosive_bullets || do_airstrike);
+    bool do_icbm = is_player_hit && game::Opt().icbm && HoldingGlock(me);
+    bool do_bomber = is_player_hit && !do_icbm && game::Opt().bomber && HoldingPistol(me);
+    bool do_airstrike = is_player_hit && !do_icbm && !do_bomber && game::Opt().airstrike && HoldingPistol(me);
+    bool do_splash = is_player_hit && (game::Opt().explosive_bullets || do_icbm || do_bomber || do_airstrike);
     float blast_pos[3] = {};
     if (do_splash) {
         std::memcpy(blast_pos, &G<float>(victim + kCharPosition), sizeof(blast_pos));
@@ -598,7 +1108,9 @@ X86_FUNC(sub_001E74B0) {
     g_last_bullet_blast = now;
     uint32_t world = R32(kWorld);
     g_in_splash = true;
-    if (do_airstrike) QueueAirstrike(ctx, world, me, blast_pos);
+    if (do_icbm) QueueIcbm(world, blast_pos);
+    else if (do_bomber) QueueBomber(ctx, world, me, blast_pos);
+    else if (do_airstrike) QueueAirstrike(ctx, world, me, blast_pos);
     else SpawnPresetExplosion(ctx, world, me, blast_pos, game::Opt().explosive_type);
     g_in_splash = false;
 }

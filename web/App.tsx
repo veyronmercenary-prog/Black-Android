@@ -259,8 +259,14 @@ export default function App() {
       explosive_type: def.explosive_type,
       explosive_radius: def.explosive_radius,
       airstrike: def.airstrike,
+      bomber: def.bomber,
+      icbm: def.icbm,
+      icbm_radius: def.icbm_radius,
+      icbm_count: def.icbm_count,
+      icbm_type: def.icbm_type,
       realistic_physics: def.realistic_physics,
       realistic_destruction: def.realistic_destruction,
+      explosive_construction: def.explosive_construction,
       spawner_item: def.spawner_item,
       spawner_mode: def.spawner_mode,
       no_recoil: def.no_recoil,
@@ -545,6 +551,46 @@ export default function App() {
               badge="PST"
             />
             <Row
+              label="BOMBER (PISTOL)"
+              value={options.bomber ? 'ON' : 'OFF'}
+              onPrev={() => setOpt('bomber', !options.bomber)}
+              onNext={() => setOpt('bomber', !options.bomber)}
+              lang={lang}
+              badge="NEW"
+            />
+            <Row
+              label="ICBM (GLOCK)"
+              value={options.icbm ? 'ON' : 'OFF'}
+              onPrev={() => setOpt('icbm', !options.icbm)}
+              onNext={() => setOpt('icbm', !options.icbm)}
+              lang={lang}
+              badge="GK1"
+            />
+            <Row
+              label="ICBM RADIUS"
+              value={`${options.icbm_radius} M`}
+              onPrev={() => setOpt('icbm_radius', stepRange(options.icbm_radius, 10, 80, 5, -1))}
+              onNext={() => setOpt('icbm_radius', stepRange(options.icbm_radius, 10, 80, 5, 1))}
+              disabled={!options.icbm}
+              lang={lang}
+            />
+            <Row
+              label="ICBM ROCKETS"
+              value={`${options.icbm_count}`}
+              onPrev={() => setOpt('icbm_count', stepRange(options.icbm_count, 10, 60, 5, -1))}
+              onNext={() => setOpt('icbm_count', stepRange(options.icbm_count, 10, 60, 5, 1))}
+              disabled={!options.icbm}
+              lang={lang}
+            />
+            <Row
+              label="ICBM EXPLOSION TYPE"
+              value={EXPLOSIVE_TYPES[options.icbm_type] ?? 'RPG'}
+              onPrev={() => setOpt('icbm_type', stepRange(options.icbm_type, 0, 6, 1, -1))}
+              onNext={() => setOpt('icbm_type', stepRange(options.icbm_type, 0, 6, 1, 1))}
+              disabled={!options.icbm}
+              lang={lang}
+            />
+            <Row
               label="NO RECOIL"
               value={options.no_recoil ? 'ON' : 'OFF'}
               onPrev={() => setOpt('no_recoil', !options.no_recoil)}
@@ -676,6 +722,14 @@ export default function App() {
               value={options.realistic_destruction ? 'ON' : 'OFF'}
               onPrev={() => setOpt('realistic_destruction', !options.realistic_destruction)}
               onNext={() => setOpt('realistic_destruction', !options.realistic_destruction)}
+              lang={lang}
+              badge="NEW"
+            />
+            <Row
+              label="EXPLOSIVE CONSTRUCTION"
+              value={options.explosive_construction ? 'ON' : 'OFF'}
+              onPrev={() => setOpt('explosive_construction', !options.explosive_construction)}
+              onNext={() => setOpt('explosive_construction', !options.explosive_construction)}
               lang={lang}
               badge="NEW"
             />

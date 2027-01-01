@@ -68,8 +68,14 @@ export interface GameOptions {
   explosive_type: number; // 0..6
   explosive_radius: number; // 2..12 m
   airstrike: boolean;
+  bomber: boolean;
+  icbm: boolean;
+  icbm_radius: number; // 10..80 m
+  icbm_count: number; // 10..60
+  icbm_type: number; // 0..6
   realistic_physics: number; // 0 off, 1 realistic, 2 cinematic
   realistic_destruction: boolean;
+  explosive_construction: boolean;
   spawner_item: number; // 0..6
   spawner_mode: number; // 0 auto, 1 prop only, 2 blast only
   no_recoil: boolean;
@@ -524,8 +530,14 @@ export function defaultGameOptions(): GameOptions {
     explosive_type: 0,
     explosive_radius: 4,
     airstrike: false,
+    bomber: false,
+    icbm: false,
+    icbm_radius: 25,
+    icbm_count: 20,
+    icbm_type: 1,
     realistic_physics: 0,
     realistic_destruction: false,
+    explosive_construction: false,
     spawner_item: 0,
     spawner_mode: 0,
     no_recoil: false,

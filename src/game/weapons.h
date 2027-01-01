@@ -27,5 +27,6 @@ void SuppressorButton(bool down);  // input thread: the game's suppressor button
 bool IsExplosiveWeapon(uint32_t weapon, bool& is_m203);  // game thread: RPG, grenade launcher, or M203 (alt barrel)
 bool IsM203Weapon(uint32_t weapon);       // game thread: M16A2 + M203 or any weapon with an under-barrel alt magazine
 bool IsPistolWeapon(uint32_t weapon);     // game thread: level 1 pistol (PST / PS5)
+bool IsGlockWeapon(uint32_t weapon);      // game thread: Glock pistol (GK1 / GK5)
 
 }  // namespace weapons
