@@ -29,6 +29,7 @@
 #include "common/options.h"
 #include "core/log.h"
 #include "d3d/gpu_frame.h"
+#include "game/blast_fx.h"
 #include "game/effects.h"
 #include "gpu/backend.h"
 #include "gpu/shaders.h"
@@ -216,6 +217,230 @@ O vs(uint id : SV_VertexID) {
     return o;
 }
 float psmain(O i) : SV_Depth { return img.SampleLevel(ps, i.uv, 0); }
+)";
+
+// Custom volumetric procedural explosion pass: blends over the finished game frame with premultiplied alpha
+// (additive bloom/flash/fire/sparks + opaque billowing dark smoke + optical shockwave refraction).
+const char* kBlastHlsl = R"(
+cbuffer B : register(b1) {
+    float4 meta;       // count, aspect, time_sec, screen_flash
+    float4 view;       // vp_w, vp_h, inv_src_w, inv_src_h
+    float4 items[48];  // 12 blasts x 4 float4s
+};
+Texture2D img : register(t0);
+SamplerState ls : register(s0);
+struct O { float4 p : SV_Position; float2 uv : TEXCOORD0; };
+O vs(uint id : SV_VertexID) {
+    O o;
+    float2 t = float2((id << 1) & 2, id & 2);
+    o.p = float4(t * float2(2, -2) + float2(-1, 1), 0, 1);
+    o.uv = t;
+    return o;
+}
+
+float Hash21(float2 p) {
+    p = frac(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return frac(p.x * p.y);
+}
+
+float VNoise(float2 p) {
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = Hash21(i);
+    float b = Hash21(i + float2(1.0, 0.0));
+    float c = Hash21(i + float2(0.0, 1.0));
+    float d = Hash21(i + float2(1.0, 1.0));
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+
+float Fbm(float2 p) {
+    float v = 0.0;
+    float a = 0.52;
+    float2x2 rot = float2x2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < 4; i++) {
+        v += a * VNoise(p);
+        p = mul(rot, p) * 2.07 + float2(13.1, 7.7);
+        a *= 0.5;
+    }
+    return v;
+}
+
+// Physically inspired blackbody ramp: soot -> deep red -> orange -> blazing gold -> white-hot plasma
+float3 Blackbody(float temp, int preset) {
+    float t = saturate(temp);
+    float3 c0 = float3(0.10, 0.02, 0.005);
+    float3 c1 = (preset == 4) ? float3(0.95, 0.14, 0.02) : float3(0.85, 0.18, 0.02);
+    float3 c2 = (preset == 3) ? float3(1.45, 0.58, 0.08) : float3(1.25, 0.48, 0.06);
+    float3 c3 = (preset == 6) ? float3(1.90, 1.48, 0.52) : float3(1.80, 1.28, 0.34);
+    float3 c4 = float3(2.40, 2.28, 2.00);
+    if (t < 0.25) return lerp(c0, c1, t / 0.25);
+    if (t < 0.55) return lerp(c1, c2, (t - 0.25) / 0.30);
+    if (t < 0.82) return lerp(c2, c3, (t - 0.55) / 0.27);
+    return lerp(c3, c4, (t - 0.82) / 0.18);
+}
+
+float4 psblast(O inp) : SV_Target {
+    int count = (int)meta.x;
+    float aspect = max(meta.y, 0.5);
+    float flash = meta.w;
+    float2 uv = inp.uv;
+
+    float3 addCol = float3(0.0, 0.0, 0.0);
+    float3 smokeCol = float3(0.0, 0.0, 0.0);
+    float smokeA = 0.0;
+    float2 distortUv = float2(0.0, 0.0);
+    float distortAmt = 0.0;
+
+    for (int i = 0; i < 12; i++) {
+        if (i >= count) break;
+        float4 d0 = items[i * 4 + 0];
+        float4 d1 = items[i * 4 + 1];
+        float4 d2 = items[i * 4 + 2];
+        float4 d3 = items[i * 4 + 3];
+
+        float2 center = d0.xy;
+        float sr = max(d0.z, 0.025);
+        float age = saturate(d0.w);
+        int preset = (int)(d1.x + 0.5);
+        float seed = d1.y;
+        float vis = d1.z;
+        float inten = d1.w;
+        float ageSec = d2.z;
+        float sx = max(d3.x, 0.5);
+        float sy = max(d3.y, 0.5);
+
+        float2 rel = float2((uv.x - center.x) * aspect, uv.y - center.y) / sr;
+        float distRaw = length(rel);
+        // aggressive early-out keeps 12 simultaneous blasts silky fast on mobile GPUs
+        if (distRaw > 3.15) continue;
+
+        float2 q = float2(rel.x / sx, rel.y / sy);
+        float rq = length(q);
+
+        // --- 1. Blinding initial flash + atmospheric additive bloom halo ---
+        float flashEnv = exp(-age * ((preset == 1) ? 14.0 : (preset == 3 || preset == 4 ? 7.5 : 10.0)));
+        float bloomEnv = pow(max(1.0 - age, 0.0001), (preset == 3 || preset == 4) ? 1.55 : 2.1);
+        float flashSize = (preset == 3 || preset == 4) ? 1.25 : 0.85;
+        float flashCore = exp(-distRaw * distRaw / max(0.045 * flashSize, 0.001));
+        float wideHalo = exp(-distRaw * distRaw / max(1.45 * (0.55 + age * 0.8), 0.001));
+        float3 haloTint = (preset == 4) ? float3(1.15, 0.42, 0.12)
+                        : (preset == 3) ? float3(1.30, 0.68, 0.18)
+                        : (preset == 6) ? float3(1.25, 0.78, 0.25)
+                        : float3(1.15, 0.55, 0.15);
+        addCol += float3(1.8, 1.65, 1.35) * flashCore * flashEnv * vis * inten;
+        addCol += haloTint * wideHalo * bloomEnv * 0.42 * vis * inten;
+
+        // --- 2. Expanding supersonic shockwave ring + optical heat distortion ---
+        float waveSpeed = (preset == 1) ? 4.8 : (preset == 3 || preset == 4 ? 3.8 : 3.2);
+        float waveR = 0.22 + age * waveSpeed;
+        float waveW = 0.075 + age * 0.095;
+        float rw = (distRaw - waveR) / max(waveW, 0.01);
+        float ring = exp(-rw * rw);
+        float ringFade = saturate(1.0 - age * 1.45) * smoothstep(0.0, 0.04, age);
+        float ringPow = ring * ringFade * vis * ((preset == 3 || preset == 4 || preset == 1) ? 1.0 : 0.65);
+        if (ringPow > 0.005) {
+            float2 dir = (distRaw > 0.001) ? (rel / distRaw) : float2(0.0, 0.0);
+            distortUv += float2(dir.x / aspect, dir.y) * ringPow * 0.018 * sr;
+            distortAmt += ringPow;
+            addCol += float3(1.05, 0.86, 0.62) * ringPow * 0.34;
+        }
+
+        // --- 3. Buoyant volumetric-style FBM turbulent fireball ---
+        float rise = age * ((preset == 5) ? 1.35 : (preset == 3 || preset == 4 ? 1.05 : 0.78));
+        float2 fireP = float2(q.x, q.y + rise * 0.55);
+        float fireScale = (preset == 3 || preset == 4) ? (0.48 + 0.92 * pow(max(age, 0.001), 0.36))
+                                                       : (0.42 + 0.72 * pow(max(age, 0.001), 0.38));
+        float2 fp = fireP / max(fireScale, 0.15);
+        float nWarp = Fbm(fp * 2.1 + float2(seed, -ageSec * 2.4));
+        float nDetail = Fbm(fp * 3.8 + float2(nWarp * 1.7 + seed * 0.3, -ageSec * 3.8));
+        float fDist = length(fp) - (nDetail - 0.45) * 0.82 - (nWarp - 0.5) * 0.42;
+
+        // Fuel Tank (3): add horizontal twin-lobe rupture + towering cap
+        if (preset == 3) {
+            float dLeft = length(fp - float2(-0.55, 0.08)) - (nDetail - 0.45) * 0.65;
+            float dRight = length(fp - float2(0.55, 0.08)) - (nDetail - 0.45) * 0.65;
+            float dCap = length(fp - float2(0.0, -0.52 - age * 0.38)) - (nWarp - 0.45) * 0.70;
+            fDist = min(fDist, min(min(dLeft, dRight), dCap));
+        } else if (preset == 4) {
+            // Truck (4): broad billowing multi-core inferno
+            float dA = length(fp - float2(-0.60, 0.12)) - (nWarp - 0.42) * 0.72;
+            float dB = length(fp - float2(0.62, -0.04)) - (nDetail - 0.42) * 0.72;
+            float dC = length(fp - float2(0.08, -0.58 - age * 0.32)) - (nDetail - 0.45) * 0.72;
+            fDist = min(fDist, min(min(dA, dB), dC));
+        } else if (preset == 5) {
+            // Oil barrel (5): vertical geyser column
+            float dStem = length(float2(fp.x * 1.45, (fp.y + 0.38) * 0.72)) - (nDetail - 0.46) * 0.62;
+            fDist = min(fDist, dStem);
+        }
+
+        float fireLife = 1.0 - smoothstep(0.18, (preset == 3 || preset == 4) ? 0.84 : (preset == 2 ? 0.78 : 0.64), age);
+        float fireMask = smoothstep(0.92, 0.08, fDist) * fireLife;
+        float coreTemp = saturate((0.88 - fDist) * 1.15 + nDetail * 0.38 - age * 0.78);
+        if (fireMask > 0.004) {
+            float3 fRgb = Blackbody(coreTemp, preset);
+            addCol += fRgb * fireMask * (1.15 + flashEnv * 0.65) * vis * inten;
+        }
+
+        // --- 4. Billowing dark rising smoke plume (alpha-occluding over the scene) ---
+        float smokeStart = smoothstep(0.02, 0.18, age);
+        float smokeEnd = 1.0 - smoothstep(0.58, 1.0, age);
+        float2 sp = float2(q.x * 0.92, q.y + rise * 0.95 + 0.18) / max(0.55 + age * 1.05, 0.25);
+        float sN = Fbm(sp * 2.4 + float2(seed * 0.7 + 19.3, -ageSec * 0.95));
+        float sN2 = Fbm(sp * 4.5 + float2(sN * 1.3, -ageSec * 1.6));
+        float sDist = length(sp) - (sN - 0.40) * 0.92 - (sN2 - 0.5) * 0.35;
+        float sDensity = (preset == 3 || preset == 4 || preset == 5) ? 0.84 : (preset == 2 ? 0.74 : 0.58);
+        float sMask = smoothstep(0.95, 0.10, sDist) * smokeStart * smokeEnd * sDensity * vis;
+        if (sMask > 0.004) {
+            // warm under-lit embers inside the lower smoke belly
+            float underLit = saturate((0.55 - (sp.y + 0.1)) * 0.9) * fireLife * (0.45 + 0.55 * sN2);
+            float3 baseSmoke = (preset == 6) ? float3(0.11, 0.10, 0.095) : float3(0.065, 0.055, 0.05);
+            float3 sRgb = baseSmoke + float3(0.68, 0.24, 0.05) * underLit * 0.55;
+            smokeCol = smokeCol + sRgb * sMask * (1.0 - smokeA);
+            smokeA = smokeA + sMask * (1.0 - smokeA);
+        }
+
+        // --- 5. Ballistic glowing sparks & ember streaks ---
+        if (age < 0.78 && distRaw < 2.6) {
+            int numSparks = (preset == 4 || preset == 3 || preset == 6) ? 14 : 9;
+            float sparkFade = saturate(1.0 - age / 0.78) * vis * inten;
+            for (int k = 0; k < 14; k++) {
+                if (k >= numSparks) break;
+                float fk = float(k) + seed;
+                float ang = Hash21(float2(fk, 1.37)) * 6.2831853;
+                float spd = 1.45 + Hash21(float2(fk, 4.91)) * ((preset == 6 || preset == 4) ? 3.2 : 2.3);
+                float t = age * 1.15;
+                float2 vel = float2(cos(ang), sin(ang) * 0.85 - 0.55) * spd;
+                float2 pCur = vel * t + float2(0.0, 2.2 * t * t);
+                float2 pPrev = vel * max(t - 0.045, 0.0) + float2(0.0, 2.2 * max(t - 0.045, 0.0) * max(t - 0.045, 0.0));
+                float2 seg = pCur - pPrev;
+                float segLen2 = max(dot(seg, seg), 0.0001);
+                float proj = saturate(dot(rel - pPrev, seg) / segLen2);
+                float dSeg = length(rel - (pPrev + seg * proj));
+                float glow = exp(-dSeg * dSeg / 0.00085);
+                if (glow > 0.01) {
+                    float hot = 0.5 + 0.5 * proj;
+                    addCol += float3(1.95 * hot, 1.25 * hot, 0.42) * glow * sparkFade * 0.92;
+                }
+            }
+        }
+    }
+
+    float3 outRgb = smokeCol + addCol;
+    if (distortAmt > 0.005) {
+        float3 baseCol = img.SampleLevel(ls, saturate(uv), 0).rgb;
+        float3 refrCol = img.SampleLevel(ls, clamp(uv + distortUv, 0.001, 0.999), 0).rgb;
+        float rMix = saturate(distortAmt * 0.60);
+        outRgb += (refrCol - baseCol) * rMix;
+    }
+    if (flash > 0.002) {
+        // subtle warm golden exposure pop for close heavy detonations
+        float vig = 1.0 - saturate(length(uv - 0.5) * 0.65);
+        outRgb += float3(1.0, 0.80, 0.48) * flash * (0.45 + 0.55 * vig) * 0.45;
+    }
+    return float4(max(outRgb, 0.0), saturate(smokeA));
+}
 )";
 
 // ---- the console's values as Vulkan's
@@ -3248,6 +3473,24 @@ void VulkanBackend::DrawFrame(Target* t, uint32_t index) {
         SetViewport((w - vw) / 2, (h - vh) / 2, vw, vh);
         SetScissor(0, 0, int32_t(w), int32_t(h));
         vkCmdDraw(cb, 3, 1, 0, 0);
+
+        game::BlastRenderFrame blast_frame{};
+        if (game::SnapshotBlastFx(blast_frame, aspect)) {
+            static_assert(sizeof(game::BlastRenderFrame) <= kUboRange);
+            blast_frame.view[0] = vw;
+            blast_frame.view[1] = vh;
+            blast_frame.view[2] = t ? (1.0f / float(t->img.w)) : 0.0f;
+            blast_frame.view[3] = t ? (1.0f / float(t->img.h)) : 0.0f;
+            VkPipeline bpipe = FullScreenPipeline(kBlastHlsl, "psblast", swap_fmt_, VK_FORMAT_UNDEFINED, true);
+            if (bpipe) {
+                Alloc bcbuf = Constants(&blast_frame, sizeof(blast_frame));
+                vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, bpipe);
+                BindSet(set, bcbuf.off, bcbuf.off);
+                SetViewport((w - vw) / 2, (h - vh) / 2, vw, vh);
+                SetScissor(0, 0, int32_t(w), int32_t(h));
+                vkCmdDraw(cb, 3, 1, 0, 0);
+            }
+        }
     }
     RenderUi();
     if (dynamic_)

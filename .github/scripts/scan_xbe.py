@@ -23,16 +23,14 @@ from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 ALPHABET = " -/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_"
 
 RANGES = [
-    ("Explosion damage callback (0x001CDA10)", 0x001CDA10, 0x001CDC40, 140),
-    ("Spatial query (0x000CC1F0)", 0x000CC1F0, 0x000CC340, 90),
-    ("FX hash lookup (0x00017FC0)", 0x00017FC0, 0x00018090, 65),
-    ("FX spawner (0x0015F180)", 0x0015F180, 0x0015F2D0, 90),
-    ("Prop explode slot 112 (0x001E1790)", 0x001E1790, 0x001E1880, 70),
-    ("Prop hit/explode (0x001E1520)", 0x001E1520, 0x001E1670, 90),
-    ("Prop creator neighbor (0x001E1440)", 0x001E1440, 0x001E1520, 70),
-    ("Dynamic creator sub_001DDEF0", 0x001DDEF0, 0x001DE040, 95),
-    ("Transform/bounds updater sub_00012450", 0x00012450, 0x000124F0, 50),
-    ("sub_001D84C0 loader head scan (0x001D7E00)", 0x001D7E00, 0x001D7F20, 80),
+    ("Blast damage handler sub_001CD7A0", 0x001CD7A0, 0x001CDA10, 180),
+    ("Destructible trigger sub_0014A3B0", 0x0014A3B0, 0x0014A520, 110),
+    ("Destructible caller 0x0014D067", 0x0014D020, 0x0014D0B0, 45),
+    ("RPG projectile explode sub_001E34C0", 0x001E34C0, 0x001E3620, 100),
+    ("GRL projectile explode sub_001E36A0", 0x001E36A0, 0x001E37B0, 90),
+    ("Soldier bullet hit tail (0x001E7620)", 0x001E7620, 0x001E7730, 80),
+    ("Prop/building explode handler (0x001E1790)", 0x001E1790, 0x001E1860, 70),
+    ("Dynamic creator sub_001DDD90", 0x001DDD90, 0x001DDF00, 90),
 ]
 
 
@@ -186,54 +184,52 @@ def main() -> int:
     md = Cs(CS_ARCH_X86, CS_MODE_32)
     out: list[str] = []
 
-    out.append("=== ROUND 6: EXPLOSION DAMAGE, ALL EX_* FX HASHES, & PROP ARRAY OWNER ===")
+    out.append("=== ROUND 7: NATIVE BLAST DAMAGE, DESTRUCTIBLE BUILDINGS, & SPAWNER VTABLES ===")
 
-    # 1. True start of the level prop loader containing 0x001D84C0
-    loader_start = xbe.find_real_func_start(0x001D84C0, 0x2500)
-    loader_callers = xbe.find_callers(loader_start)
-    out.append(f"True loader start for 0x001D84C0: 0x{loader_start:08X}, callers({len(loader_callers)}): "
-               + ", ".join(f"0x{c:08X}" for c in loader_callers))
-    out.extend(disasm(md, xbe, loader_start, loader_start + 0x100, limit=70))
-    for cc in loader_callers[:4]:
-        out.append(f"\n--- loader caller @ 0x{cc:08X} ---")
-        out.extend(disasm(md, xbe, cc - 0x48, cc + 0x30, limit=40))
-
-    # 2. References to global 0x002D1990 (FX manager) & 0x002D164C (allocator) & 0x002D12E8
-    for lbl, gva in [
-        ("0x002D1990 (FX mgr)", 0x002D1990),
-        ("0x002D45D4 (kWorld)", 0x002D45D4),
-        ("0x001CDA10 (blast dmg cb)", 0x001CDA10),
+    # 1. Key SpawnExplosion float constants
+    out.append("\n=== SPAWN EXPLOSION FLOAT CONSTANTS ===")
+    for nm, va in [
+        ("min_radius (0x28B524)", 0x0028B524),
+        ("sphere_scale (0x295C70)", 0x00295C70),
+        ("shake_scale (0x295CEC)", 0x00295CEC),
+        ("one_or_const (0x295C74)", 0x00295C74),
+        ("rpg_radius (0x295D40)", 0x00295D40),
+        ("grl_radius (0x2888F4)", 0x002888F4),
+        ("veh_radius (0x295D50)", 0x00295D50),
     ]:
-        refs = xbe.find_imm32_refs(gva, ".text")
-        out.append(f"\nRefs to {lbl}: {len(refs)} -> " + ", ".join(f"0x{r:08X}" for r in refs[:20]))
+        raw = xbe.read_va(va, 4)
+        if len(raw) == 4:
+            fv = struct.unpack("<f", raw)[0]
+            out.append(f"  {nm}: {fv:.4f} (0x{struct.unpack('<I', raw)[0]:08X})")
 
-    # 3. Callers of 0x00017FC0 (FX lookup) & 0x001E1790 (prop explode) & 0x000CC1F0
+    # 2. All vtable writes (mov dword ptr [eax], 0x0028xxxx) inside prop/world loader 0x001D7780..0x001D8900
+    out.append("\n=== ALL LOADER VTABLES (0x001D7780..0x001D8900) ===")
+    lcode = xbe.read_va(0x001D7780, 0x001D8900 - 0x001D7780)
+    vts = []
+    for ins in md.disasm(lcode, 0x001D7780):
+        if ins.mnemonic == "mov" and "[eax], 0x28" in ins.op_str:
+            parts = ins.op_str.split(",")
+            if len(parts) == 2:
+                vt = int(parts[1].strip(), 16)
+                vts.append((ins.address, vt))
+    for addr, vt in vts:
+        slot_bytes = xbe.read_va(vt, 4 * 2)
+        s112 = xbe.read_va(vt + 112 * 4, 4)
+        s112_va = struct.unpack("<I", s112)[0] if len(s112) == 4 else 0
+        s1 = struct.unpack("<I", slot_bytes[4:8])[0] if len(slot_bytes) == 8 else 0
+        out.append(f"  @0x{addr:08X}: vt=0x{vt:08X} slot1=0x{s1:08X} slot112=0x{s112_va:08X}")
+
+    # 3. Callers of 0x001CD7A0 (blast damage handler) & 0x0014A3B0 (TriggerDestruct)
     for lbl, fva in [
-        ("0x00017FC0 (FX lookup)", 0x00017FC0),
-        ("0x0015F180 (FX spawner)", 0x0015F180),
-        ("0x000CC1F0 (spatial query)", 0x000CC1F0),
-        ("0x001E0970 (SpawnExplosion)", 0x001E0970),
-        ("0x00012450 (bounds update)", 0x00012450),
+        ("0x001CD7A0 (blast dmg handler)", 0x001CD7A0),
+        ("0x0014A3B0 (TriggerDestruct)", 0x0014A3B0),
+        ("0x001E1790 (prop explode)", 0x001E1790),
+        ("0x001CE1F0 (add to world list)", 0x001CE1F0),
     ]:
         cs = xbe.find_callers(fva)
-        out.append(f"Callers of {lbl}: {len(cs)} -> " + ", ".join(f"0x{c:08X}" for c in cs[:20]))
+        out.append(f"Callers of {lbl}: {len(cs)} -> " + ", ".join(f"0x{c:08X}" for c in cs[:24]))
 
-    # 4. ALL EX_*/EXP*/FX_* base-40 hashes across ALL sections
-    out.append("\n=== ALL EX_/EXP/FX_ BASE-40 HASHES ACROSS ALL SECTIONS ===")
-    for sec, va, val, s in xbe.scan_all_ex_b40():
-        out.append(f"  [{sec:10s}] 0x{va:08X}: {s!r:16s} (hi=0x{val>>32:08X} lo=0x{val&0xFFFFFFFF:08X})")
-
-    # 5. Also search for EX_WAT_GRD (0x6856391B, 0x39AD6000) & EX_G_RPG & EX_G_GRD refs
-    out.append("\n=== SPECIFIC FX HASH XREFS IN .text ===")
-    for nm, hi, lo in [
-        ("EX_G_GRD", 0x6855DD90, 0x5E980000),
-        ("EX_G_RPG", 0x6855DD9A, 0xD0643000),
-        ("EX_WAT_GRD", 0x6856391B, 0x39AD6000),
-        ("EX_G_WIN", 0x6855DD9F, 0x6B702000),
-    ]:
-        out.append(f"  {nm}: hi_refs={[hex(x) for x in xbe.find_imm32_refs(hi)]} lo_refs={[hex(x) for x in xbe.find_imm32_refs(lo)]}")
-
-    # 6. Targeted disassembly
+    # 4. Targeted disassembly
     out.append("\n=== TARGETED DISASSEMBLY ===")
     for lbl, s_va, e_va, lim in RANGES:
         out.append(f"\n--- {lbl} (0x{s_va:08X}..0x{e_va:08X}) ---")

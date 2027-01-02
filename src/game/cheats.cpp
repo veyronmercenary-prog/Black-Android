@@ -10,6 +10,7 @@
 
 #include "common/options.h"
 #include "core/log.h"
+#include "game/blast_fx.h"
 #include "game/layout.h"
 #include "game/weapons.h"
 #include "kernel/memory.h"
@@ -398,6 +399,8 @@ struct AirstrikeBomb {
     float radius_mult = 1.0f;
     bool force_heavy = false;
     bool snap_ground = false;
+    bool has_normal = false;
+    float normal[3] = {0.0f, 1.0f, 0.0f};
 };
 std::vector<AirstrikeBomb> g_airstrike_queue;
 constexpr size_t kMaxAirstrikeQueue = 96;
@@ -410,6 +413,12 @@ struct ConstructionSpot {
     Clock::time_point last;
 };
 std::vector<ConstructionSpot> g_construction_spots;
+
+struct DestroyedBuilding {
+    float pos[3];
+    float radius_sq;
+};
+std::vector<DestroyedBuilding> g_destroyed_buildings;
 
 void SpawnRealExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const float pos[3],
                         uint32_t type, float radius, float damage, uint32_t fx_lo, uint32_t fx_hi,
@@ -437,6 +446,9 @@ void SpawnRealExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const f
             if (dx * dx + dy * dy + dz * dz >= 6.25f) call_owner = 0;  // >= 2.5m safe distance
         }
     }
+    // match native land explosion callers (RPG/GRL/barrel/vehicle): flag_b is 0 on dry land
+    // (non-zero flag_b comes from underwater projectile checks and can alter blast damage)
+    (void)flag_b;
     X86Context call = ctx;
     call.esp = exp_buf + 0x3E00;  // 16-byte aligned stack isolated from caller frame
     call.eax = type;
@@ -444,7 +456,7 @@ void SpawnRealExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const f
     call.xmm[2].f[0] = std::max(1.0f, radius);
     g_spawning_explosion = true;
     CallGuest(call, kSpawnExplosion,
-              {world, pos_va, kDefaultBlastDir, dmg_bits, fx_lo, fx_hi, 0, 1, flag_b});
+              {world, pos_va, kDefaultBlastDir, dmg_bits, fx_lo, fx_hi, 0, 1, 0});
     g_spawning_explosion = false;
 }
 
@@ -459,49 +471,43 @@ void ApplyDirectBlastDamage(uint32_t owner, const float center[3], float radius,
         float dy = (at[1] + 1.0f) - center[1];
         float dz = at[2] - center[2];
         float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
-        float falloff = std::clamp(1.0f - (dist / (radius * 1.15f)), 0.35f, 1.0f);
+        float falloff = std::clamp(1.0f - (dist / (radius * 1.15f)), 0.45f, 1.0f);
         float& hp = G<float>(enemy + kCharHealth);
         float before = hp;
         hp = instakill ? 0.0f : std::max(0.0f, hp - max_damage * falloff);
         game::EnemyHit(enemy, owner, before, game::IsEnemy(enemy));
     }
-    if (!near.empty()) {
-        LOGI("blast: damaged %zu enemies within %.1fm (max=%.0f)", near.size(), radius, max_damage);
-    }
+    LOGI("blast: r=%.1fm max=%.0f near=%zu (direct backup)", radius, max_damage, near.size());
 }
 
 void SpawnPresetExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const float center[3],
-                          uint32_t preset_idx, float radius_mult = 1.0f, bool force_heavy = false) {
+                          uint32_t preset_idx, float radius_mult = 1.0f, bool force_heavy = false,
+                          const float* wall_normal = nullptr) {
     if (!world || g_spawning_explosion) return;
+    uint32_t idx = std::min(preset_idx, kBlastPresetCount - 1);
     bool destruct = game::Opt().realistic_destruction || force_heavy;
     float base_radius =
         float(std::clamp(game::Opt().explosive_radius, 2u, 12u)) * (destruct ? 1.45f : 1.0f) * radius_mult;
-    float dmg_scale = destruct ? 2.0f : 1.0f;
-    uint32_t flag_b = destruct ? 1u : 0u;
-    const BlastPreset& p = kBlastPresets[std::min(preset_idx, kBlastPresetCount - 1)];
-    float max_r = base_radius;
-    float max_d = 0.0f;
-    for (uint32_t i = 0; i < p.count; i++) {
-        const BlastSub& s = p.subs[i];
-        float at[3] = {center[0] + s.ox, center[1] + s.oy, center[2] + s.oz};
-        float r = base_radius * s.radius_scale;
-        float d = s.damage * dmg_scale;
-        uint32_t fx_lo = 0, fx_hi = 0;
-        ResolveLevelFx(world, preset_idx, s.heavy_fx, fx_lo, fx_hi);
-        max_r = std::max(max_r, r);
-        max_d = std::max(max_d, d);
-        SpawnRealExplosion(ctx, world, owner, at, s.type, r, d, fx_lo, fx_hi, flag_b);
+    float dmg_scale = destruct ? 2.2f : 1.2f;
+    const BlastPreset& p = kBlastPresets[idx];
+    const BlastSub& primary = p.subs[0];
+    float blast_r = base_radius * primary.radius_scale;
+    float blast_d = primary.damage * dmg_scale;
+
+    // 0: NORMAL keeps 100% pure native Black grenade explosion untouched
+    // 1..6: keep 1 clean native explosion (audio, damage, physics, original FX) + custom volumetric Vulkan VFX
+    uint32_t fx_lo = 0, fx_hi = 0;
+    ResolveLevelFx(world, idx, primary.heavy_fx, fx_lo, fx_hi);
+    SpawnRealExplosion(ctx, world, owner, center, primary.type, blast_r, blast_d, fx_lo, fx_hi, 0);
+
+    if (idx != 0) {
+        float intensity = destruct ? 1.25f : 1.0f;
+        if (idx == 3 || idx == 4) intensity *= 1.18f;  // Fuel Tank & Truck punchier bloom/flash
+        game::SpawnBlastFx(world, center, blast_r, idx, intensity, wall_normal);
     }
-    if (destruct) {
-        // secondary heavy shockwave using the level's resolved FX (no glass/water FX)
-        float up[3] = {center[0], center[1] + 1.3f, center[2]};
-        uint32_t fx_lo = 0, fx_hi = 0;
-        ResolveLevelFx(world, preset_idx, true, fx_lo, fx_hi);
-        SpawnRealExplosion(ctx, world, owner, up, 2, base_radius * 1.6f, 360.0f, fx_lo, fx_hi, 1);
-        max_r = std::max(max_r, base_radius * 1.6f);
-    }
-    // ensure real enemy blast damage even when SpawnExplosion's callback skips custom owners
-    ApplyDirectBlastDamage(owner, center, max_r, max_d);
+
+    // reliable backup enemy HP damage in case engine spatial callback skips custom explosions
+    ApplyDirectBlastDamage(owner, center, std::max(blast_r, base_radius * 1.45f), blast_d);
 }
 
 void QueueAirstrike(X86Context& ctx, uint32_t world, uint32_t owner, const float center[3]) {
@@ -594,48 +600,185 @@ void QueueIcbm(uint32_t world, const float center[3]) {
     LOGI("icbm: launched %u rockets (preset=%u radius=%.0fm dist=1000m)", count, preset, radius);
 }
 
+bool IsInsideDestroyedBuilding(const float pos[3]) {
+    for (const DestroyedBuilding& d : g_destroyed_buildings) {
+        float dx = pos[0] - d.pos[0];
+        float dy = pos[1] - d.pos[1];
+        float dz = pos[2] - d.pos[2];
+        if (dx * dx + dy * dy + dz * dz <= d.radius_sq) return true;
+    }
+    return false;
+}
+
+// Probe around a bullet hit to estimate the surface normal and confirm it is a large vertical building wall
+// (rejecting floors, ground, ceilings, ramps, thin poles, fences, and small props).
+bool DetectBuildingWall(X86Context& ctx, uint32_t world, const float eye[3],
+                        float dx, float dy, float dz, const float hit[3], float out_normal[3]) {
+    constexpr float kProbeOff = 0.25f;
+    constexpr float kRayPad = 3.5f;
+    float base_dist = std::sqrt((hit[0] - eye[0]) * (hit[0] - eye[0]) +
+                                (hit[1] - eye[1]) * (hit[1] - eye[1]) +
+                                (hit[2] - eye[2]) * (hit[2] - eye[2]));
+    if (!(base_dist > 0.6f) || base_dist > 130.0f) return false;
+
+    // horizontal right vector perpendicular to ray
+    float rx = -dz, rz = dx;
+    float rlen = std::sqrt(rx * rx + rz * rz);
+    if (!(rlen > 0.1f)) return false;  // looking straight up/down -> ceiling or floor
+    rx /= rlen;
+    rz /= rlen;
+
+    // orthogonal up vector in the camera plane
+    float ux = dy * rz;
+    float uy = dz * rx - dx * rz;
+    float uz = -dy * rx;
+    float ulen = std::sqrt(ux * ux + uy * uy + uz * uz);
+    if (!(ulen > 0.1f)) return false;
+    ux /= ulen;
+    uy /= ulen;
+    uz /= ulen;
+
+    auto probe_pt = [&](float off_r, float off_u, float out_p[3]) -> bool {
+        float end[3] = {
+            hit[0] + rx * off_r + ux * off_u + dx * kRayPad,
+            hit[1] + uy * off_u + dy * kRayPad,
+            hit[2] + rz * off_r + uz * off_u + dz * kRayPad,
+        };
+        float from[3] = {
+            eye[0] + rx * off_r + ux * off_u,
+            eye[1] + uy * off_u,
+            eye[2] + rz * off_r + uz * off_u,
+        };
+        float along = game::RayHitAlong(ctx, world, from, end);
+        if (along >= 0.999f) return false;
+        out_p[0] = from[0] + (end[0] - from[0]) * along;
+        out_p[1] = from[1] + (end[1] - from[1]) * along;
+        out_p[2] = from[2] + (end[2] - from[2]) * along;
+        return true;
+    };
+
+    float pr[3] = {}, pu[3] = {};
+    if (!probe_pt(kProbeOff, 0.0f, pr) || !probe_pt(0.0f, kProbeOff, pu)) return false;
+
+    float vr[3] = {pr[0] - hit[0], pr[1] - hit[1], pr[2] - hit[2]};
+    float vu[3] = {pu[0] - hit[0], pu[1] - hit[1], pu[2] - hit[2]};
+    // cross(vu, vr)
+    float nx = vu[1] * vr[2] - vu[2] * vr[1];
+    float ny = vu[2] * vr[0] - vu[0] * vr[2];
+    float nz = vu[0] * vr[1] - vu[1] * vr[0];
+    float nlen = std::sqrt(nx * nx + ny * ny + nz * nz);
+    if (!(nlen > 0.0001f)) return false;
+    nx /= nlen;
+    ny /= nlen;
+    nz /= nlen;
+    // orient normal toward player eye
+    if (nx * dx + ny * dy + nz * dz > 0.0f) {
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
+    }
+    // reject ground, floors, ramps, and ceilings (must be nearly vertical wall)
+    if (std::abs(ny) > 0.35f) return false;
+
+    // require continuous wall expanse (horizontal +/-2.0m and +1.8m vertically) to reject small props/poles/fences
+    float tx = -nz, tz = nx;
+    float tlen = std::sqrt(tx * tx + tz * tz);
+    if (!(tlen > 0.1f)) return false;
+    tx /= tlen;
+    tz /= tlen;
+    auto wall_solid = [&](float span_t, float span_y) -> bool {
+        float target[3] = {hit[0] + tx * span_t, hit[1] + span_y, hit[2] + tz * span_t};
+        float start[3] = {target[0] + nx * 1.4f, target[1], target[2] + nz * 1.4f};
+        float end[3] = {target[0] - nx * 1.2f, target[1], target[2] - nz * 1.2f};
+        float along = game::RayHitAlong(ctx, world, start, end);
+        return along > 0.12f && along < 0.88f;
+    };
+    int solid_checks = 0;
+    if (wall_solid(-2.0f, 0.2f)) solid_checks++;
+    if (wall_solid(2.0f, 0.2f)) solid_checks++;
+    if (wall_solid(0.0f, 1.8f)) solid_checks++;
+    if (wall_solid(0.0f, 3.2f)) solid_checks++;
+    if (solid_checks < 3) return false;
+
+    out_normal[0] = nx;
+    out_normal[1] = 0.0f;
+    out_normal[2] = nz;
+    return true;
+}
+
 void QueueConstructionBlast(X86Context& ctx, uint32_t world, uint32_t owner, const float hit[3],
-                            const float aim_dx, const float aim_dz) {
+                            const float wall_normal[3]) {
     if (!world) return;
     auto now = Clock::now();
     g_rng_state ^= uint32_t(now.time_since_epoch().count());
-    float hx = aim_dx, hz = aim_dz;
-    float hlen = std::sqrt(hx * hx + hz * hz);
-    if (!(hlen > 0.001f)) {
-        hx = 0.0f;
-        hz = 1.0f;
-        hlen = 1.0f;
+    float nx = wall_normal[0], nz = wall_normal[2];
+    float nlen = std::sqrt(nx * nx + nz * nz);
+    if (!(nlen > 0.001f)) {
+        nx = 0.0f;
+        nz = 1.0f;
+        nlen = 1.0f;
     }
-    hx /= hlen;
-    hz /= hlen;
-    // tangent across building face
-    float tx = -hz, tz = hx;
-    constexpr int kCount = 14;
-    constexpr uint32_t kFuelTankPreset = 3;  // Nazran Foundry horizontal fuel tank explosion
-    SpawnPresetExplosion(ctx, world, owner, hit, kFuelTankPreset, 1.75f, true);
-    for (int i = 1; i < kCount; i++) {
+    nx /= nlen;
+    nz /= nlen;
+    // tangent strictly along the building facade
+    float tx = -nz, tz = nx;
+    float n3[3] = {nx, 0.0f, nz};
+
+    // mark this building zone permanently destroyed until level reload
+    g_destroyed_buildings.push_back({{hit[0], hit[1], hit[2]}, 14.0f * 14.0f});
+
+    // collect only points that actually lie ON the building facade (+0.38m outward toward player so always visible)
+    struct WallPoint {
+        float pos[3];
+    };
+    std::vector<WallPoint> spots;
+    spots.reserve(14);
+    spots.push_back({{hit[0] + nx * 0.38f, hit[1] + 0.1f, hit[2] + nz * 0.38f}});
+    for (int attempt = 0; attempt < 36 && spots.size() < 14; attempt++) {
+        float spread = (Rand01() * 2.0f - 1.0f) * 6.5f;
+        float height = (Rand01() * 1.15f - 0.15f) * 5.8f;
+        float cand[3] = {hit[0] + tx * spread, hit[1] + height, hit[2] + tz * spread};
+        float start[3] = {cand[0] + nx * 1.5f, cand[1], cand[2] + nz * 1.5f};
+        float end[3] = {cand[0] - nx * 1.2f, cand[1], cand[2] - nz * 1.2f};
+        float along = game::RayHitAlong(ctx, world, start, end);
+        if (along > 0.08f && along < 0.92f) {
+            float sx = start[0] + (end[0] - start[0]) * along + nx * 0.38f;
+            float sy = start[1] + (end[1] - start[1]) * along;
+            float sz = start[2] + (end[2] - start[2]) * along + nz * 0.38f;
+            spots.push_back({{sx, sy, sz}});
+        }
+    }
+
+    constexpr uint32_t kFuelTankPreset = 3;  // Nazran Foundry horizontal fuel tank eruption
+    SpawnPresetExplosion(ctx, world, owner, spots[0].pos, kFuelTankPreset, 1.55f, true, n3);
+    for (size_t i = 1; i < spots.size(); i++) {
         if (g_airstrike_queue.size() >= kMaxAirstrikeQueue) break;
-        float spread = (Rand01() * 2.0f - 1.0f) * 10.5f;
-        float height = float(i % 5) * 2.4f + Rand01() * 1.6f;
-        float depth = (Rand01() * 2.0f - 1.0f) * 2.2f;
         AirstrikeBomb b;
-        b.at = now + std::chrono::milliseconds(i * 110 + int(Rand01() * 60.0f));
+        b.at = now + std::chrono::milliseconds(int(i) * 125 + int(Rand01() * 55.0f));
         b.world = world;
         b.preset = kFuelTankPreset;
-        b.pos[0] = hit[0] + tx * spread + hx * depth;
-        b.pos[1] = hit[1] + height;
-        b.pos[2] = hit[2] + tz * spread + hz * depth;
-        b.radius_mult = 1.75f;
+        b.pos[0] = spots[i].pos[0];
+        b.pos[1] = spots[i].pos[1];
+        b.pos[2] = spots[i].pos[2];
+        b.radius_mult = 1.45f;
         b.force_heavy = true;
         b.snap_ground = false;
+        b.has_normal = true;
+        b.normal[0] = nx;
+        b.normal[1] = 0.0f;
+        b.normal[2] = nz;
         g_airstrike_queue.push_back(b);
     }
-    LOGI("construction: triggered %d chained fuel-tank blasts at (%.1f, %.1f, %.1f)",
-         kCount, hit[0], hit[1], hit[2]);
+    LOGI("construction: destroyed building facade with %zu chained fuel-tank blasts at (%.1f, %.1f, %.1f)",
+         spots.size(), hit[0], hit[1], hit[2]);
 }
 
-void RegisterConstructionHit(X86Context& ctx, uint32_t world, uint32_t owner, const float hit[3],
-                             float aim_dx, float aim_dz) {
+void RegisterConstructionHit(X86Context& ctx, uint32_t world, uint32_t owner, const float eye[3],
+                             float dx, float dy, float dz, const float hit[3]) {
+    if (IsInsideDestroyedBuilding(hit)) return;
+    float normal[3] = {};
+    if (!DetectBuildingWall(ctx, world, eye, dx, dy, dz, hit, normal)) return;
+
     auto now = Clock::now();
     // prune stale spots
     for (size_t i = 0; i < g_construction_spots.size();) {
@@ -648,14 +791,14 @@ void RegisterConstructionHit(X86Context& ctx, uint32_t world, uint32_t owner, co
     constexpr float kClusterR2 = 6.5f * 6.5f;
     for (size_t i = 0; i < g_construction_spots.size(); i++) {
         ConstructionSpot& s = g_construction_spots[i];
-        float dx = hit[0] - s.pos[0], dy = hit[1] - s.pos[1], dz = hit[2] - s.pos[2];
-        if (dx * dx + dy * dy + dz * dz <= kClusterR2) {
+        float sx = hit[0] - s.pos[0], sy = hit[1] - s.pos[1], sz = hit[2] - s.pos[2];
+        if (sx * sx + sy * sy + sz * sz <= kClusterR2) {
             s.hits++;
             s.last = now;
             if (s.hits >= 5) {
                 float at[3] = {s.pos[0], s.pos[1], s.pos[2]};
                 g_construction_spots.erase(g_construction_spots.begin() + long(i));
-                QueueConstructionBlast(ctx, world, owner, at, aim_dx, aim_dz);
+                QueueConstructionBlast(ctx, world, owner, at, normal);
             }
             return;
         }
@@ -683,7 +826,8 @@ void TickAirstrike(X86Context& ctx, uint32_t world, uint32_t me) {
                     b.pos[1] = from[1] + (to[1] - from[1]) * along + 0.25f;
                 }
             }
-            SpawnPresetExplosion(ctx, world, me, b.pos, b.preset, b.radius_mult, b.force_heavy);
+            SpawnPresetExplosion(ctx, world, me, b.pos, b.preset, b.radius_mult, b.force_heavy,
+                                 b.has_normal ? b.normal : nullptr);
             continue;
         }
         i++;
@@ -1014,7 +1158,7 @@ void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me) {
     if (along >= 0.999f) return;  // nothing solid within 140m (sky shot)
     float dist = std::max(0.5f, along * kMaxRange - 0.15f);
     float hit[3] = {eye[0] + dx * dist, eye[1] + dy * dist, eye[2] + dz * dist};
-    if (do_const) RegisterConstructionHit(ctx, world, me, hit, dx, dz);
+    if (do_const) RegisterConstructionHit(ctx, world, me, eye, dx, dy, dz, hit);
     if (!do_icbm && !do_bomber && !do_airstrike && !do_exp) return;
     g_last_bullet_blast = Clock::now();
     if (do_icbm) QueueIcbm(world, hit);
@@ -1037,6 +1181,8 @@ X86_FUNC(sub_001E5FA0) {
         g_grenade_world = world;
         g_airstrike_queue.clear();
         g_construction_spots.clear();
+        g_destroyed_buildings.clear();
+        game::ClearBlastFx();
         g_preset_fx_ready = false;
     }
     bool is_player = me && me == Player() && R32(me + kCharKind) == kPlayerKind;
@@ -1055,6 +1201,17 @@ X86_FUNC(sub_001E5FA0) {
     if (!is_player) return;
     BoostSpeed(ctx, world, me);
     TickAirstrike(ctx, world, me);
+    struct RayUd {
+        X86Context* ctx;
+        uint32_t world;
+    } ray_ud{&ctx, world};
+    game::TickBlastFx(
+        world, me,
+        [](void* ud, const float* from, const float* to) -> float {
+            auto* r = static_cast<RayUd*>(ud);
+            return game::RayHitAlong(*r->ctx, r->world, from, to);
+        },
+        &ray_ud);
     ProcessSpawnQueue(ctx, world, me);
     // do not spam hand grenades while M16A2+M203 uses LT for under-barrel launcher fire
     if (game::Opt().grenade_no_cooldown && g_grenade_held.load(std::memory_order_relaxed) && g_grenade_ready &&
