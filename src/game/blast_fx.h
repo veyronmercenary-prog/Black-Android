@@ -47,7 +47,6 @@ void ClearBlastFx();
 void UpdateBlastCamera(const float view[16], const float proj[16]);
 
 // Called from game thread (cheats.cpp) once per player frame to refresh eye occlusion.
-struct X86Context;
 void TickBlastFx(uint32_t world, uint32_t me, float (*ray_hit)(void* ud, const float* from, const float* to), void* ud);
 
 // Called from render thread (native/vulkan.cpp). Returns true when there is something to draw.

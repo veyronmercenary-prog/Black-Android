@@ -483,19 +483,26 @@ void ProbeGroup(X86Context& ctx, uint32_t sm, uint32_t buf_va, SoundGroup grp, c
         }
         out.push_back(ev);
     };
+    auto format_variant = [](char out_name[16], int kind, const char* pfx, int idx) {
+        switch (kind) {
+            case 0: std::snprintf(out_name, 16, "%s%d", pfx, idx); break;
+            case 1: std::snprintf(out_name, 16, "%s_%d", pfx, idx); break;
+            case 2: std::snprintf(out_name, 16, "%s%02d", pfx, idx); break;
+            default: std::snprintf(out_name, 16, "%s_%02d", pfx, idx); break;
+        }
+    };
     char name[16];
-    const char* fmts[] = {"%s%d", "%s_%d", "%s%02d", "%s_%02d"};
-    for (const char* fmt : fmts) {
+    for (int kind = 0; kind < 4; ++kind) {
         size_t before = out.size();
         for (int i = 0; i < count; ++i) {
-            std::snprintf(name, sizeof(name), fmt, prefix, i);
+            format_variant(name, kind, prefix, i);
             uint32_t lo = 0, hi = 0;
             if (EncodeB40(name, lo, hi)) add_unique(FindRealSound(ctx, sm, buf_va, lo, hi));
         }
         if (out.size() == before) {
             // also probe 1-based naming when 0-based misses
             for (int i = 1; i <= count; ++i) {
-                std::snprintf(name, sizeof(name), fmt, prefix, i);
+                format_variant(name, kind, prefix, i);
                 uint32_t lo = 0, hi = 0;
                 if (EncodeB40(name, lo, hi)) add_unique(FindRealSound(ctx, sm, buf_va, lo, hi));
             }

@@ -501,8 +501,8 @@ bool StepCheatRow(int id, int step, char (&text)[64]) {
             // 0% to 100% in steps of 10
             if (step) o.blast_sound_rand = uint32_t(StepRange(int(o.blast_sound_rand), 0, 100, 10, step));
             if (o.blast_sound_rand == 0) std::snprintf(text, sizeof(text), "OFF");
-            else std::snprintf(text, sizeof(text), o.blast_sound_rand == 80 ? "%u%% (DEFAULT)" : "%u%%",
-                               o.blast_sound_rand);
+            else if (o.blast_sound_rand == 80) std::snprintf(text, sizeof(text), "%u%% (DEFAULT)", o.blast_sound_rand);
+            else std::snprintf(text, sizeof(text), "%u%%", o.blast_sound_rand);
             return true;
         case kIcbmRadius:
             // 10 to 80 metres in steps of 5
