@@ -348,6 +348,160 @@ void ResolveLevelFx(uint32_t world, uint32_t preset_idx, bool heavy_fx, uint32_t
     out_hi = g_preset_fx[idx].hi;
 }
 
+// Native Black lingering fire & smoke FX cache resolved from the loaded level's FX dictionary
+bool g_fire_smoke_cache_ready = false;
+uint32_t g_fire_smoke_world = 0;
+std::vector<FxEntry> g_native_fire_fx;
+std::vector<FxEntry> g_native_smoke_fx;
+
+bool IsBadAmbientFx(const char* name) {
+    static constexpr const char* kReject[] = {
+        "WAT", "WIN", "GLS", "BLO", "SPL", "IM_", "M90", "M91",
+        "VAP", "RAI", "MUZ", "CAS", "SHL", "BUL", "SND", "DEC",
+    };
+    for (const char* bad : kReject) {
+        if (ContainsStr(name, bad)) return true;
+    }
+    return false;
+}
+
+void EnsureNativeFireSmokeCache(uint32_t world) {
+    if (g_fire_smoke_cache_ready && g_fire_smoke_world == world) return;
+    g_fire_smoke_world = world;
+    g_fire_smoke_cache_ready = true;
+    g_native_fire_fx.clear();
+    g_native_smoke_fx.clear();
+
+    uint32_t mgr = R32(kFxManager);
+    uint32_t holder = IsSafeGuestPtr(mgr) ? R32(mgr + kFxHolderOff) : 0;
+    uint32_t dict = IsSafeGuestPtr(holder) ? R32(holder + kFxDictOff) : 0;
+    if (!IsSafeGuestPtr(dict)) return;
+    int32_t count = G<int32_t>(dict + kFxCountOff);
+    uint32_t entries = R32(dict + kFxEntriesOff);
+    if (count <= 0 || count > 4096 || !IsSafeGuestPtr(entries)) return;
+
+    std::vector<FxEntry> fire_pref, fire_fb, smoke_pref, smoke_fb;
+    for (int32_t i = 0; i < count; i++) {
+        uint32_t e = entries + uint32_t(i) * kFxEntryStride;
+        uint32_t lo = R32(e);
+        uint32_t hi = R32(e + 4);
+        uint32_t fx_ptr = R32(e + 8);
+        if (!fx_ptr || (!lo && !hi)) continue;
+        char name[13];
+        DecodeB40(lo, hi, name);
+        if (IsBadAmbientFx(name)) continue;
+        bool is_exp = (std::strncmp(name, "EX_", 3) == 0 || std::strncmp(name, "EXP", 3) == 0);
+        FxEntry item{lo, hi, {}};
+        std::memcpy(item.name, name, sizeof(name));
+
+        if (ContainsStr(name, "FIRE") || ContainsStr(name, "FLM") || ContainsStr(name, "FLAME") ||
+            ContainsStr(name, "BURN") || std::strncmp(name, "FR_", 3) == 0) {
+            if (!is_exp) fire_pref.push_back(item);
+            else fire_fb.push_back(item);
+        } else if (ContainsStr(name, "SMK") || ContainsStr(name, "SMOKE") || ContainsStr(name, "PLUME") ||
+                   ContainsStr(name, "SOOT") || std::strncmp(name, "SM_", 3) == 0) {
+            if (!is_exp) smoke_pref.push_back(item);
+            else smoke_fb.push_back(item);
+        }
+    }
+
+    g_native_fire_fx = !fire_pref.empty() ? std::move(fire_pref) : std::move(fire_fb);
+    g_native_smoke_fx = !smoke_pref.empty() ? std::move(smoke_pref) : std::move(smoke_fb);
+    LOGI("burnfx: cached native fire=%zu smoke=%zu", g_native_fire_fx.size(), g_native_smoke_fx.size());
+}
+
+struct NativeBurnSite {
+    uint32_t world = 0;
+    float pos[3] = {};
+    Clock::time_point until{};
+    Clock::time_point next_fire{};
+    Clock::time_point next_smoke{};
+    uint32_t seed = 0;
+};
+constexpr size_t kMaxNativeBurnSites = 12;
+std::vector<NativeBurnSite> g_burn_sites;
+
+void EmitNativeAmbientFx(X86Context& ctx, uint32_t world, const float pos[3], uint32_t fx_lo, uint32_t fx_hi) {
+    if (!world || g_spawning_explosion || (!fx_lo && !fx_hi)) return;
+    if (!std::isfinite(pos[0]) || !std::isfinite(pos[1]) || !std::isfinite(pos[2])) return;
+    static const uint32_t fx_buf = mem::AllocSystem(0x4000, 16);
+    if (!fx_buf) return;
+    uint32_t pos_va = fx_buf + 0x10;
+    std::memset(HostPtr(fx_buf + 0x3C00), 0, 0x300);
+    float aligned[4] = {pos[0], pos[1], pos[2], 1.0f};
+    std::memcpy(HostPtr(pos_va), aligned, 16);
+    X86Context call = ctx;
+    call.esp = fx_buf + 0x3E00;
+    call.eax = 1u;
+    call.edx = 0u;
+    call.xmm[2].f[0] = 1.0f;
+    g_spawning_explosion = true;
+    game::SetInNativeBlastCall(true);
+    // do_damage = 0, damage = 0.0f, flag_b = 1 -> pure native Black visual FX without blast damage
+    CallGuest(call, kSpawnExplosion,
+              {world, pos_va, kDefaultBlastDir, 0u, fx_lo, fx_hi, 0u, 0u, 1u});
+    game::SetInNativeBlastCall(false);
+    g_spawning_explosion = false;
+}
+
+void QueueNativeBurnSite(uint32_t world, const float pos[3], float duration_s = 28.0f) {
+    if (!world || !pos) return;
+    if (!std::isfinite(pos[0]) || !std::isfinite(pos[1]) || !std::isfinite(pos[2])) return;
+    if (g_burn_sites.size() >= kMaxNativeBurnSites) {
+        g_burn_sites.erase(g_burn_sites.begin());
+    }
+    auto now = Clock::now();
+    NativeBurnSite s;
+    s.world = world;
+    s.pos[0] = pos[0];
+    s.pos[1] = pos[1];
+    s.pos[2] = pos[2];
+    s.until = now + std::chrono::milliseconds(int(std::clamp(duration_s, 10.0f, 60.0f) * 1000.0f));
+    s.next_fire = now + std::chrono::milliseconds(150);
+    s.next_smoke = now + std::chrono::milliseconds(300);
+    s.seed = g_rng_state = g_rng_state * 1664525u + 1013904223u;
+    g_burn_sites.push_back(s);
+}
+
+void TickNativeBurnSites(X86Context& ctx, uint32_t world) {
+    if (g_burn_sites.empty() || !world) return;
+    EnsureNativeFireSmokeCache(world);
+    if (g_native_fire_fx.empty() && g_native_smoke_fx.empty()) {
+        g_burn_sites.clear();
+        return;
+    }
+    auto now = Clock::now();
+    for (size_t i = 0; i < g_burn_sites.size();) {
+        NativeBurnSite& s = g_burn_sites[i];
+        if (s.world != world || now >= s.until) {
+            g_burn_sites.erase(g_burn_sites.begin() + long(i));
+            continue;
+        }
+        if (!g_native_fire_fx.empty() && now >= s.next_fire) {
+            const FxEntry& fx = g_native_fire_fx[size_t(s.seed + uint32_t(i)) % g_native_fire_fx.size()];
+            float jitter[3] = {
+                s.pos[0] + (Rand01() - 0.5f) * 0.85f,
+                s.pos[1] + Rand01() * 0.45f,
+                s.pos[2] + (Rand01() - 0.5f) * 0.85f,
+            };
+            EmitNativeAmbientFx(ctx, world, jitter, fx.lo, fx.hi);
+            s.next_fire = now + std::chrono::milliseconds(1250 + int(Rand01() * 750.0f));
+        }
+        if (!g_native_smoke_fx.empty() && now >= s.next_smoke) {
+            const FxEntry& fx = g_native_smoke_fx[size_t(s.seed + uint32_t(i) + 1u) % g_native_smoke_fx.size()];
+            float jitter[3] = {
+                s.pos[0] + (Rand01() - 0.5f) * 1.15f,
+                s.pos[1] + 0.55f + Rand01() * 0.65f,
+                s.pos[2] + (Rand01() - 0.5f) * 1.15f,
+            };
+            EmitNativeAmbientFx(ctx, world, jitter, fx.lo, fx.hi);
+            s.next_smoke = now + std::chrono::milliseconds(1900 + int(Rand01() * 900.0f));
+        }
+        i++;
+    }
+}
+
+
 
 float FullHealth() { return kFullHealth[R32(R32(kGame) + kDifficulty) >= 2]; }
 
@@ -411,8 +565,12 @@ Clock::time_point g_last_icbm{};
 
 struct ConstructionSpot {
     float pos[3];
-    uint32_t hits;
+    float damage;
+    float max_hp;
+    uint8_t warn_stage;
+    uint8_t hit_count;
     Clock::time_point last;
+    Clock::time_point last_warn_fx;
 };
 std::vector<ConstructionSpot> g_construction_spots;
 
@@ -715,20 +873,27 @@ void ProbeGroundAndWall(X86Context& ctx, uint32_t world, const float center[3],
     }
 }
 
+bool g_chaining_props = false;
+void DetonateNearbyProps(X86Context& ctx, uint32_t world, const float center[3], float radius);
+void ApplyExplosionStructuralDamage(X86Context& ctx, uint32_t world, uint32_t owner, const float center[3],
+                                    float radius, float blast_damage, const float* wall_normal,
+                                    bool allow_explosive);
+
 void SpawnPresetExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const float center[3],
                           uint32_t preset_idx, float radius_mult = 1.0f, bool force_heavy = false,
                           const float* wall_normal = nullptr) {
     if (!world || g_spawning_explosion) return;
     uint32_t idx = std::min(preset_idx, kBlastPresetCount - 1);
     bool real_destruct = game::Opt().realistic_destruction;
-    bool destruct = real_destruct || force_heavy;
-    float base_radius =
-        float(std::clamp(game::Opt().explosive_radius, 2u, 12u)) * (destruct ? 1.55f : 1.0f) * radius_mult;
-    float dmg_scale = destruct ? 2.6f : 1.2f;
+    bool exp_const = game::Opt().explosive_construction;
+    bool heavy_blast = force_heavy;
+    float r_boost = heavy_blast ? 1.55f : (real_destruct ? 1.10f : 1.0f);
+    float d_boost = heavy_blast ? 2.6f : (real_destruct ? 1.25f : 1.2f);
+    float base_radius = float(std::clamp(game::Opt().explosive_radius, 2u, 12u)) * r_boost * radius_mult;
     const BlastPreset& p = kBlastPresets[idx];
     const BlastSub& primary = p.subs[0];
     float blast_r = base_radius * primary.radius_scale;
-    float blast_d = primary.damage * dmg_scale;
+    float blast_d = primary.damage * d_boost;
 
     float ground_y = center[1] - 0.5f;
     float near_wall_pt[3] = {}, near_wall_n[3] = {};
@@ -742,8 +907,9 @@ void SpawnPresetExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const
         SpawnRealExplosion(ctx, world, owner, center, primary.type, blast_r, blast_d, fx_lo, fx_hi, 0);
     } else {
         // 1..6: pure custom 3D sprite-sheet + pyrotechnic jet VFX and blasts.adp audio (ZERO native Black VFX/sound)
-        SpawnRealExplosion(ctx, world, owner, center, primary.type, blast_r, blast_d, 0, 0, 0);
-        float intensity = destruct ? 1.28f : 1.0f;
+        uint32_t phys_type = heavy_blast ? 2u : primary.type;
+        SpawnRealExplosion(ctx, world, owner, center, phys_type, blast_r, blast_d, 0, 0, 0);
+        float intensity = heavy_blast ? 1.28f : 1.0f;
         if (idx == 3 || idx == 4) intensity *= 1.18f;
         game::PlayCustomBlastSound(center, idx, intensity);
         game::SpawnBlastFx(world, center, blast_r, idx, intensity,
@@ -754,7 +920,16 @@ void SpawnPresetExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const
         static const float kUpN[3] = {0.0f, 1.0f, 0.0f};
         const float* br_pos = wall_normal ? center : (has_near_wall ? near_wall_pt : center);
         const float* br_nrm = wall_normal ? wall_normal : (has_near_wall ? near_wall_n : kUpN);
-        game::SpawnBuildingBreach(world, br_pos, br_nrm, blast_r * 1.15f, 16, ground_y, true);
+        game::SpawnBuildingBreach(world, br_pos, br_nrm, blast_r * 1.05f, 18, ground_y, game::BreachMaterial::Concrete);
+        if (!g_chaining_props) {
+            DetonateNearbyProps(ctx, world, center, std::max(blast_r * 0.85f, 6.0f));
+        }
+    }
+
+    if ((real_destruct || exp_const) && !g_chaining_props) {
+        ApplyExplosionStructuralDamage(ctx, world, owner, center, std::max(blast_r * 0.85f, 6.0f), blast_d,
+                                       wall_normal ? wall_normal : (has_near_wall ? near_wall_n : nullptr),
+                                       exp_const);
     }
 
     // reliable backup enemy HP damage in case engine spatial callback skips custom explosions
@@ -908,6 +1083,7 @@ bool DetectBuildingWall(X86Context& ctx, uint32_t world, const float eye[3],
     };
 
     float nx = -dx / rlen, nz = -dz / rlen;
+    bool cross_ok = false;
     float pr[3] = {}, pu[3] = {};
     if (probe_pt(kProbeOff, 0.0f, pr) && probe_pt(0.0f, kProbeOff, pu)) {
         float vr[3] = {pr[0] - hit[0], pr[1] - hit[1], pr[2] - hit[2]};
@@ -925,12 +1101,13 @@ bool DetectBuildingWall(X86Context& ctx, uint32_t world, const float eye[3],
                 cy = -cy;
                 cz = -cz;
             }
-            // Reject ground, flat floors, and ceilings
-            if (std::fabs(cy) > 0.58f) return false;
+            // Reject ground, flat floors, and ceilings while permitting angled facades & smaller solid objects
+            if (std::fabs(cy) > 0.65f) return false;
             float hlen = std::sqrt(cx * cx + cz * cz);
             if (hlen > 0.1f) {
                 nx = cx / hlen;
                 nz = cz / hlen;
+                cross_ok = true;
             }
         }
     } else if (std::fabs(dy) > 0.55f) {
@@ -954,7 +1131,8 @@ bool DetectBuildingWall(X86Context& ctx, uint32_t world, const float eye[3],
     if (wall_solid(-0.95f, 0.25f)) solid_checks++;
     if (wall_solid(0.95f, 0.25f)) solid_checks++;
     if (wall_solid(0.0f, 1.05f)) solid_checks++;
-    if (solid_checks < 1) return false;
+    // Allow smaller vertical pillars/crates/objects when cross-probe already verified a vertical face
+    if (solid_checks < 1 && !cross_ok) return false;
 
     out_normal[0] = nx;
     out_normal[1] = 0.0f;
@@ -1010,12 +1188,20 @@ void QueueConstructionBlast(X86Context& ctx, uint32_t world, uint32_t owner, con
         }
     }
 
-    // Immediate massive breach crater + flying 3D concrete rubble slabs across the facade
-    game::SpawnBuildingBreach(world, spots[0].pos, n3, 10.5f, 24, ground_y, true);
+    // Immediate structural breach debris + collapse dust/smoke clouds + lingering native fire/smoke
+    game::SpawnBuildingBreach(world, spots[0].pos, n3, 10.5f, 26, ground_y, game::BreachMaterial::Concrete);
     float left_pt[3] = {hit[0] - tx * 2.6f + nx * 0.25f, hit[1] + 0.6f, hit[2] - tz * 2.6f + nz * 0.25f};
     float right_pt[3] = {hit[0] + tx * 2.6f + nx * 0.25f, hit[1] + 1.1f, hit[2] + tz * 2.6f + nz * 0.25f};
-    game::SpawnBuildingBreach(world, left_pt, n3, 8.2f, 14, ground_y, true);
-    game::SpawnBuildingBreach(world, right_pt, n3, 8.2f, 14, ground_y, true);
+    game::SpawnBuildingBreach(world, left_pt, n3, 8.2f, 16, ground_y, game::BreachMaterial::Concrete);
+    game::SpawnBuildingBreach(world, right_pt, n3, 8.2f, 16, ground_y, game::BreachMaterial::Concrete);
+    QueueNativeBurnSite(world, spots[0].pos, 32.0f);
+    QueueNativeBurnSite(world, left_pt, 26.0f);
+    QueueNativeBurnSite(world, right_pt, 26.0f);
+
+    // Trigger Black's native destructible building panels/props right behind the facade
+    g_chaining_props = true;
+    DetonateNearbyProps(ctx, world, hit, 14.0f);
+    g_chaining_props = false;
 
     constexpr uint32_t kFuelTankPreset = 3;
     constexpr uint32_t kTruckPreset = 4;
@@ -1038,46 +1224,174 @@ void QueueConstructionBlast(X86Context& ctx, uint32_t world, uint32_t owner, con
         b.normal[2] = nz;
         g_airstrike_queue.push_back(b);
     }
-    LOGI("construction: demolished building facade (%zu blasts + 52 3D slabs) at (%.1f, %.1f, %.1f)",
+    LOGI("construction: demolished building facade (%zu blasts + 58 3D slabs) at (%.1f, %.1f, %.1f)",
          spots.size(), hit[0], hit[1], hit[2]);
 }
 
-void RegisterConstructionHit(X86Context& ctx, uint32_t world, uint32_t owner, const float eye[3],
-                             float dx, float dy, float dz, const float hit[3], bool instant_breach) {
-    if (IsInsideDestroyedBuilding(hit)) return;
-    float normal[3] = {};
-    if (!DetectBuildingWall(ctx, world, eye, dx, dy, dz, hit, normal)) return;
-
-    if (instant_breach) {
-        QueueConstructionBlast(ctx, world, owner, hit, normal);
-        return;
+// Realistic Destruction mode: authentic Black-style structural crumbling into concrete/brick/steel rubble
+// + dust curtain + triggering nearby destructible props, WITHOUT spawning a forced mega-explosion.
+void QueueStructuralShatter(X86Context& ctx, uint32_t world, const float hit[3], const float wall_normal[3]) {
+    if (!world) return;
+    float nx = wall_normal[0], nz = wall_normal[2];
+    float nlen = std::sqrt(nx * nx + nz * nz);
+    if (!(nlen > 0.001f)) {
+        nx = 0.0f;
+        nz = 1.0f;
+        nlen = 1.0f;
     }
+    nx /= nlen;
+    nz /= nlen;
+    float tx = -nz, tz = nx;
+    float n3[3] = {nx, 0.0f, nz};
 
-    auto now = Clock::now();
+    g_destroyed_buildings.push_back({{hit[0], hit[1], hit[2]}, 6.0f * 6.0f});
+
+    float g_from[3] = {hit[0] + nx * 1.2f, hit[1] + 1.5f, hit[2] + nz * 1.2f};
+    float g_to[3] = {hit[0] + nx * 1.2f, hit[1] - 24.0f, hit[2] + nz * 1.2f};
+    float g_along = game::RayHitAlong(ctx, world, g_from, g_to);
+    float ground_y = (g_along < 0.999f) ? (g_from[1] + (g_to[1] - g_from[1]) * g_along) : (hit[1] - 2.0f);
+
+    float center_pt[3] = {hit[0] + nx * 0.35f, hit[1] + 0.1f, hit[2] + nz * 0.35f};
+    float left_pt[3] = {hit[0] - tx * 1.8f + nx * 0.25f, hit[1] + 0.4f, hit[2] - tz * 1.8f + nz * 0.25f};
+    float right_pt[3] = {hit[0] + tx * 1.8f + nx * 0.25f, hit[1] + 0.7f, hit[2] + tz * 1.8f + nz * 0.25f};
+    game::SpawnBuildingBreach(world, center_pt, n3, 8.8f, 24, ground_y, game::BreachMaterial::Concrete);
+    game::SpawnBuildingBreach(world, left_pt, n3, 6.2f, 12, ground_y, game::BreachMaterial::Concrete);
+    game::SpawnBuildingBreach(world, right_pt, n3, 6.2f, 12, ground_y, game::BreachMaterial::Concrete);
+
+    g_chaining_props = true;
+    DetonateNearbyProps(ctx, world, hit, 8.5f);
+    g_chaining_props = false;
+    LOGI("destruct: shattered structure/object (48 3D rubble pieces, non-explosive) at (%.1f, %.1f, %.1f)",
+         hit[0], hit[1], hit[2]);
+}
+
+float BuildingFuelHpAt(const float hit[3], bool explosive_mode) {
+    int gx = int(std::floor(hit[0] / 8.0f));
+    int gy = int(std::floor(hit[1] / 6.0f));
+    int gz = int(std::floor(hit[2] / 8.0f));
+    uint32_t h = uint32_t(gx * 73856093) ^ uint32_t(gy * 19349663) ^ uint32_t(gz * 83492791);
+    h ^= h >> 16;
+    h *= 0x85EBCA6Bu;
+    h ^= h >> 13;
+    if (!explosive_mode) {
+        return 220.0f + float(h % 160u);  // 220..380 structural crumble HP for Realistic Destruction
+    }
+    return 480.0f + float(h % 260u);  // 480..740 structural fuel HP for Explosive Construction
+}
+
+void PruneConstructionSpots(Clock::time_point now) {
     for (size_t i = 0; i < g_construction_spots.size();) {
-        if (now - g_construction_spots[i].last > std::chrono::seconds(8)) {
+        if (now - g_construction_spots[i].last > std::chrono::seconds(18)) {
             g_construction_spots.erase(g_construction_spots.begin() + long(i));
             continue;
         }
         i++;
     }
-    constexpr float kClusterR2 = 6.5f * 6.5f;
+}
+
+void ApplyExplosionStructuralDamage(X86Context& ctx, uint32_t world, uint32_t owner, const float center[3],
+                                    float radius, float blast_damage, const float* wall_normal,
+                                    bool allow_explosive) {
+    if (!world || !(radius > 1.0f) || !(blast_damage > 1.0f)) return;
+    auto now = Clock::now();
+    PruneConstructionSpots(now);
+    float r2 = radius * radius;
+    for (size_t i = 0; i < g_construction_spots.size(); i++) {
+        ConstructionSpot& s = g_construction_spots[i];
+        float dx = s.pos[0] - center[0];
+        float dy = s.pos[1] - center[1];
+        float dz = s.pos[2] - center[2];
+        float d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > r2) continue;
+        float dist = std::sqrt(d2);
+        float falloff = std::clamp(1.0f - dist / (radius * 1.1f), 0.25f, 1.0f);
+        s.damage += blast_damage * 0.42f * falloff;
+        s.last = now;
+        if (s.damage >= s.max_hp && !IsInsideDestroyedBuilding(s.pos)) {
+            float at[3] = {s.pos[0], s.pos[1], s.pos[2]};
+            float n[3] = {0.0f, 0.0f, 1.0f};
+            if (wall_normal) {
+                n[0] = wall_normal[0];
+                n[1] = 0.0f;
+                n[2] = wall_normal[2];
+            } else if (dist > 0.2f) {
+                n[0] = -dx / dist;
+                n[2] = -dz / dist;
+            }
+            g_construction_spots.erase(g_construction_spots.begin() + long(i));
+            if (allow_explosive) QueueConstructionBlast(ctx, world, owner, at, n);
+            else QueueStructuralShatter(ctx, world, at, n);
+            return;
+        }
+    }
+}
+
+void RegisterDestructibleHit(X86Context& ctx, uint32_t world, uint32_t owner, const float eye[3],
+                             float dx, float dy, float dz, const float hit[3],
+                             float weapon_dmg, bool explosive_round, bool allow_explosive) {
+    if (IsInsideDestroyedBuilding(hit)) return;
+    float normal[3] = {};
+    if (!DetectBuildingWall(ctx, world, eye, dx, dy, dz, hit, normal)) return;
+
+    auto now = Clock::now();
+    PruneConstructionSpots(now);
+
+    float eff_dmg = std::max(14.0f, weapon_dmg);
+    if (explosive_round) eff_dmg *= 1.35f;
+
+    constexpr float kClusterR2 = 4.2f * 4.2f;
     for (size_t i = 0; i < g_construction_spots.size(); i++) {
         ConstructionSpot& s = g_construction_spots[i];
         float sx = hit[0] - s.pos[0], sy = hit[1] - s.pos[1], sz = hit[2] - s.pos[2];
         if (sx * sx + sy * sy + sz * sz <= kClusterR2) {
-            s.hits++;
+            s.damage += eff_dmg;
+            s.hit_count++;
             s.last = now;
-            if (s.hits >= 2) {
+            if (s.damage >= s.max_hp) {
                 float at[3] = {s.pos[0], s.pos[1], s.pos[2]};
                 g_construction_spots.erase(g_construction_spots.begin() + long(i));
-                QueueConstructionBlast(ctx, world, owner, at, normal);
+                if (allow_explosive) QueueConstructionBlast(ctx, world, owner, at, normal);
+                else QueueStructuralShatter(ctx, world, at, normal);
+                return;
+            }
+            float frac = s.damage / std::max(1.0f, s.max_hp);
+            int target_stage = allow_explosive
+                                   ? ((frac >= 0.68f) ? 2 : (frac >= 0.32f ? 1 : 0))
+                                   : ((frac >= 0.25f) ? 1 : 0);
+            if (target_stage > s.warn_stage ||
+                (target_stage >= 1 && now - s.last_warn_fx >= std::chrono::milliseconds(160))) {
+                s.warn_stage = uint8_t(std::max<int>(s.warn_stage, target_stage));
+                s.last_warn_fx = now;
+                game::SpawnFuelWarningFx(world, hit, normal, allow_explosive ? std::max(1, target_stage) : 1);
             }
             return;
         }
     }
-    if (g_construction_spots.size() >= 12) g_construction_spots.erase(g_construction_spots.begin());
-    g_construction_spots.push_back({{hit[0], hit[1], hit[2]}, 1, now});
+
+    float hp = BuildingFuelHpAt(hit, allow_explosive);
+    if (eff_dmg >= hp) {
+        if (allow_explosive) QueueConstructionBlast(ctx, world, owner, hit, normal);
+        else QueueStructuralShatter(ctx, world, hit, normal);
+        return;
+    }
+    if (g_construction_spots.size() >= 16) g_construction_spots.erase(g_construction_spots.begin());
+    ConstructionSpot created{};
+    created.pos[0] = hit[0];
+    created.pos[1] = hit[1];
+    created.pos[2] = hit[2];
+    created.damage = eff_dmg;
+    created.max_hp = hp;
+    created.hit_count = 1;
+    created.last = now;
+    float init_frac = eff_dmg / hp;
+    created.warn_stage = allow_explosive
+                             ? uint8_t(init_frac >= 0.68f ? 2 : (init_frac >= 0.32f ? 1 : 0))
+                             : uint8_t(init_frac >= 0.25f ? 1 : 0);
+    created.last_warn_fx = now;
+    if (created.warn_stage >= 1) {
+        game::SpawnFuelWarningFx(world, hit, normal, allow_explosive ? created.warn_stage : 1);
+    }
+    g_construction_spots.push_back(created);
 }
 
 void TickAirstrike(X86Context& ctx, uint32_t world, uint32_t me) {
@@ -1286,6 +1600,48 @@ bool TryRelocateLevelProp(uint32_t world, const float target[3], const float pla
     return true;
 }
 
+void DetonateNearbyProps(X86Context& ctx, uint32_t world, const float center[3], float radius) {
+    if (!IsSafeGuestPtr(world) || g_chaining_props || !(radius > 0.5f)) return;
+    g_chaining_props = true;
+    PropScanState st;
+    st.player_pos = center;
+    st.visited.reserve(256);
+    WalkSpatialList(world + kWorldSpatialList1, st, 0);
+    WalkSpatialList(world + kWorldSpatialList2, st, 0);
+    uint32_t node = R32(world + kWorldPropList);
+    for (int i = 0; i < 512 && IsSafeGuestPtr(node); i++) {
+        st.Consider(node, 0);
+        uint32_t next = R32(node + kObjNext);
+        if (next == node) break;
+        node = next;
+    }
+
+    float r2 = radius * radius;
+    int triggered = 0;
+    for (uint32_t entity : st.visited) {
+        if (triggered >= 3) break;
+        if (!IsSafeGuestPtr(entity)) continue;
+        uint32_t vt = R32(entity);
+        if (vt != kVtableExpProp && vt != kVtablePropB && vt != kVtablePropC) continue;
+        if (G<uint8_t>(entity + kObjStateA) != 0 && G<uint8_t>(entity + kObjStateB) != 0) continue;
+        const float* p = &G<float>(entity + kObjPos);
+        if (!std::isfinite(p[0]) || !std::isfinite(p[1]) || !std::isfinite(p[2])) continue;
+        float dx = p[0] - center[0];
+        float dy = p[1] - center[1];
+        float dz = p[2] - center[2];
+        if (dx * dx + dy * dy + dz * dz > r2) continue;
+        // Skip props sitting directly at center so we don't recursively zero-offset re-blast
+        if (dx * dx + dy * dy + dz * dz < 0.35f) continue;
+        G<uint8_t>(entity + kObjStateA) = 1;
+        G<uint8_t>(entity + kObjStateB) = 1;
+        float p_copy[3] = {p[0], p[1] + 0.15f, p[2]};
+        SpawnRealExplosion(ctx, world, 0, p_copy, 2 /*RPG*/, std::max(radius * 0.65f, 6.0f), 460.0f, 0, 0, 0);
+        triggered++;
+    }
+    g_chaining_props = false;
+}
+
+
 void ProcessSpawnQueue(X86Context& ctx, uint32_t world, uint32_t me) {
     uint32_t n = g_spawn_requests.exchange(0, std::memory_order_relaxed);
     if (!n || !world || !me || R32(me + kCharDying)) return;
@@ -1418,8 +1774,9 @@ void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me, bool allow
     bool do_bomber = allow_bullet_cheats && !do_icbm && game::Opt().bomber && HoldingPistol(me);
     bool do_airstrike = allow_bullet_cheats && !do_icbm && !do_bomber && game::Opt().airstrike && HoldingPistol(me);
     bool do_exp = allow_bullet_cheats && game::Opt().explosive_bullets;
-    bool do_const = game::Opt().explosive_construction;
-    if (!do_icbm && !do_bomber && !do_airstrike && !do_exp && !do_const) return;
+    bool do_exp_const = game::Opt().explosive_construction;
+    bool do_real_dest = game::Opt().realistic_destruction;
+    if (!do_icbm && !do_bomber && !do_airstrike && !do_exp && !do_exp_const && !do_real_dest) return;
     const float* eye = &G<float>(me + kPlayerEye);
     const float* fwd = &G<float>(me + kPlayerForward);
     float len = std::sqrt(fwd[0] * fwd[0] + fwd[1] * fwd[1] + fwd[2] * fwd[2]);
@@ -1431,9 +1788,14 @@ void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me, bool allow
     if (along >= 0.999f) return;  // nothing solid within 140m (sky shot)
     float dist = std::max(0.5f, along * kMaxRange - 0.15f);
     float hit[3] = {eye[0] + dx * dist, eye[1] + dy * dist, eye[2] + dz * dist};
-    if (do_const) {
-        bool instant = !allow_bullet_cheats || do_exp || game::Opt().realistic_destruction;
-        RegisterConstructionHit(ctx, world, me, eye, dx, dy, dz, hit, instant);
+    if (do_exp_const || do_real_dest) {
+        uint32_t w = me ? R32(me + kPlayerWeapon) : 0;
+        bool is_m203 = false;
+        bool is_exp_w = w && weapons::IsExplosiveWeapon(w, is_m203);
+        bool alt_round = is_m203 && game::AltFireRecent();
+        float wdmg = weapons::WeaponClassDamage(w, alt_round);
+        bool exp_round = do_exp || (is_exp_w && (!is_m203 || alt_round));
+        RegisterDestructibleHit(ctx, world, me, eye, dx, dy, dz, hit, wdmg, exp_round, do_exp_const);
     }
     if (!do_icbm && !do_bomber && !do_airstrike && !do_exp) return;
     g_last_bullet_blast = Clock::now();
@@ -1458,8 +1820,10 @@ X86_FUNC(sub_001E5FA0) {
         g_airstrike_queue.clear();
         g_construction_spots.clear();
         g_destroyed_buildings.clear();
+        g_burn_sites.clear();
         game::ClearBlastFx();
         g_preset_fx_ready = false;
+        g_fire_smoke_cache_ready = false;
     }
     bool is_player = me && me == Player() && R32(me + kCharKind) == kPlayerKind;
     if (is_player) {
@@ -1477,6 +1841,7 @@ X86_FUNC(sub_001E5FA0) {
     if (!is_player) return;
     BoostSpeed(ctx, world, me);
     TickAirstrike(ctx, world, me);
+    TickNativeBurnSites(ctx, world);
     struct RayUd {
         X86Context* ctx;
         uint32_t world;
@@ -1588,8 +1953,8 @@ X86_FUNC(sub_001E8830) {
     }
 }
 
-// Intercept native SpawnExplosion (0x001E0970) so Black's real explosion sounds get anti-repeat pitch/gain jitter,
-// and when Realistic Destruction is active amplify native grenades/RPGs/barrels and breach nearby walls with 3D rubble.
+// Intercept native SpawnExplosion (0x001E0970) so Realistic Destruction cleanly breaches nearby walls/objects
+// into 3D concrete/steel rubble + dust without inflating native grenade radius/damage into mega-explosions.
 X86_EXTERN_FUNC(__imp__sub_001E0970);
 X86_FUNC(sub_001E0970) {
     if (!g_spawning_explosion) {
@@ -1599,34 +1964,50 @@ X86_FUNC(sub_001E0970) {
             return (va >= 0x00010000u && va < 0x20000000u) || (va >= 0x80000000u && va < 0x83FFFF00u);
         };
         bool destruct = game::Opt().realistic_destruction && valid_ptr(world) && valid_ptr(pos_va);
+        bool exp_const = game::Opt().explosive_construction && valid_ptr(world) && valid_ptr(pos_va);
         float radius = ctx.xmm[2].f[0];
         float dmg = G<float>(ctx.esp + 0x10);
         float bpos[3] = {};
-        if (destruct) {
+        if (destruct || exp_const) {
             std::memcpy(bpos, HostPtr(pos_va), sizeof(bpos));
             if (std::isfinite(bpos[0]) && std::isfinite(bpos[1]) && std::isfinite(bpos[2])) {
-                radius = std::clamp(radius * 1.85f, 3.0f, 38.0f);
-                ctx.xmm[2].f[0] = radius;
-                if (std::isfinite(dmg) && dmg > 0.0f) {
-                    dmg *= 3.0f;
-                    G<float>(ctx.esp + 0x10) = dmg;
+                if (destruct) {
+                    radius = std::clamp(radius * 1.10f, 3.0f, 24.0f);
+                    ctx.xmm[2].f[0] = radius;
+                    if (std::isfinite(dmg) && dmg > 0.0f) {
+                        dmg *= 1.25f;
+                        G<float>(ctx.esp + 0x10) = dmg;
+                    }
                 }
             } else {
                 destruct = false;
+                exp_const = false;
             }
         }
         game::SetInNativeBlastCall(true);
         __imp__sub_001E0970(ctx, base);
         game::SetInNativeBlastCall(false);
-        if (destruct) {
+        if (destruct || exp_const) {
             float ground_y = bpos[1] - 0.5f;
             float wall_pt[3] = {}, wall_n[3] = {};
             bool has_wall = false;
             ProbeGroundAndWall(ctx, world, bpos, ground_y, wall_pt, wall_n, has_wall);
             static const float kUpN[3] = {0.0f, 1.0f, 0.0f};
-            game::SpawnBuildingBreach(world, has_wall ? wall_pt : bpos, has_wall ? wall_n : kUpN,
-                                      radius * 1.15f, 18, ground_y, true);
-            ApplyDirectBlastDamage(Player(), bpos, radius * 1.35f, std::max(dmg, 240.0f));
+            if (destruct) {
+                const float* bp = has_wall ? wall_pt : bpos;
+                const float* bn = has_wall ? wall_n : kUpN;
+                game::SpawnBuildingBreach(world, bp, bn, radius * 1.05f, 18, ground_y, game::BreachMaterial::Concrete);
+                if (!g_chaining_props) {
+                    DetonateNearbyProps(ctx, world, bpos, std::max(radius * 0.85f, 6.0f));
+                }
+            }
+            if (exp_const && has_wall && !g_chaining_props) {
+                QueueNativeBurnSite(world, wall_pt, 28.0f);
+            }
+            if (!g_chaining_props) {
+                ApplyExplosionStructuralDamage(ctx, world, Player(), bpos, std::max(radius * 0.85f, 6.0f),
+                                               std::max(dmg, 180.0f), has_wall ? wall_n : nullptr, exp_const);
+            }
         }
         return;
     }

@@ -546,10 +546,12 @@ X86_FUNC(sub_001EEFD0) {
         g_last_alt_fire = now;
     RestoreAmmo(weapon, kept);
     uint32_t me = R32(weapon + kWeaponOwner);
-    // real explosions on wall/building/prop hits for normal bullet weapons, plus building wall
-    // detection for Explosive Construction across any weapon shot (including RPG and M203)
+    // real explosions on wall/building/prop hits for normal bullet weapons, plus building/object
+    // destruction detection for Realistic Destruction & Explosive Construction across any weapon shot
     bool normal_bullet = main_shot && !is_exp_weapon && !is_m203;
-    bool exp_shot_for_const = game::Opt().explosive_construction && (main_shot || (is_m203 && alt_shot));
+    bool exp_shot_for_const =
+        (game::Opt().realistic_destruction || game::Opt().explosive_construction) &&
+        (main_shot || (is_m203 && alt_shot));
     if (me == Player() && (normal_bullet || exp_shot_for_const)) {
         game::OnPlayerBulletShot(ctx, R32(kWorld), me, normal_bullet);
     }

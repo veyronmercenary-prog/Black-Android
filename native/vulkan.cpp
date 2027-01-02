@@ -219,8 +219,85 @@ O vs(uint id : SV_VertexID) {
 float psmain(O i) : SV_Depth { return img.SampleLevel(ps, i.uv, 0); }
 )";
 
-// Depth-tested 3D explosion shaders (sprite-sheet fire/smoke + pyrotechnic tendrils, solid 3D debris chunks,
-// and wall breach craters), rendered directly inside the world 3D render pass.
+// Fullscreen additive world-flash lighting pass reconstructing world position from scene depth
+const char* kBlastWorldLightHlsl = R"(
+cbuffer B : register(b1) {
+    float4 row0;
+    float4 row1;
+    float4 row2;
+    float4 row3;
+    float4 camR;
+    float4 camU;
+    float4 camPos;
+    float4 sceneAmb;
+    float4 sunDir;
+    float4 sunCol;
+    float4 fogCol;
+    float4 ltPos0;
+    float4 ltCol0;
+    float4 ltPos1;
+    float4 ltCol1;
+    float4 ltPos2;
+    float4 ltCol2;
+    float4 ltPos3;
+    float4 ltCol3;
+    float4 invRow0;
+    float4 invRow1;
+    float4 invRow2;
+    float4 invRow3;
+};
+Texture2D<float> depthTex : register(t0);
+SamplerState ps : register(s1);
+struct O {
+    float4 p : SV_Position;
+    float2 uv : TEXCOORD0;
+};
+O vs(uint id : SV_VertexID) {
+    O o;
+    float2 t = float2((id << 1) & 2, id & 2);
+    o.p = float4(t * float2(2, -2) + float2(-1, 1), 0, 1);
+    o.uv = t;
+    return o;
+}
+float3 EvalWorldFlash(float3 wp, float3 nrm, float hasN, float3 lp, float rad, float3 lcol, float lint) {
+    float3 d = lp - wp;
+    float dist = length(d);
+    if (dist >= rad || lint <= 0.001) return 0.0;
+    float3 L = d / max(dist, 0.001);
+    float att = pow(saturate(1.0 - dist / rad), 1.35) / (1.0 + 0.012 * dist * dist);
+    float ndl = hasN > 0.5 ? saturate(abs(dot(nrm, L)) * 0.75 + 0.35) : 0.85;
+    return lcol * (lint * att * ndl * 1.15);
+}
+float4 psmain(O i) : SV_Target {
+    float d = depthTex.SampleLevel(ps, i.uv, 0);
+    if (d >= 0.99985 || d <= 0.00001) return float4(0.0, 0.0, 0.0, 0.0);
+    float4 clip = float4(i.uv.x * 2.0 - 1.0, 1.0 - i.uv.y * 2.0, d, 1.0);
+    float4 wp4 = clip.x * invRow0 + clip.y * invRow1 + clip.z * invRow2 + invRow3;
+    float3 wp = wp4.xyz / (abs(wp4.w) > 1e-4 ? wp4.w : 1e-4);
+    float3 gx = ddx(wp);
+    float3 gy = ddy(wp);
+    float3 cp = cross(gy, gx);
+    float cl = length(cp);
+    float hasN = (cl > 1e-5 && cl < 4.0) ? 1.0 : 0.0;
+    float3 nrm = hasN > 0.5 ? (cp / max(cl, 1e-5)) : float3(0.0, 1.0, 0.0);
+
+    float3 lit = EvalWorldFlash(wp, nrm, hasN, ltPos0.xyz, ltPos0.w, ltCol0.rgb, ltCol0.w);
+    lit += EvalWorldFlash(wp, nrm, hasN, ltPos1.xyz, ltPos1.w, ltCol1.rgb, ltCol1.w);
+    lit += EvalWorldFlash(wp, nrm, hasN, ltPos2.xyz, ltPos2.w, ltCol2.rgb, ltCol2.w);
+    lit += EvalWorldFlash(wp, nrm, hasN, ltPos3.xyz, ltPos3.w, ltCol3.rgb, ltCol3.w);
+
+    if (sunDir.w > 0.5) {
+        float distCam = length(camPos.xyz - wp);
+        float fogFactor = saturate((distCam - sunCol.w) / max(fogCol.w - sunCol.w, 1.0));
+        lit *= (1.0 - fogFactor * 0.72);
+    }
+    return float4(min(lit, float3(2.9, 2.05, 1.25)), 0.0);
+}
+)";
+
+// Depth-tested 3D explosion shaders (upright sprite-sheet fire, 3D PBR volumetric smoke, HDR flash/bloom,
+// shockwave rings, molten sparks, dedicated debris smoke-ribbon trails, and PBR fractured debris),
+// rendered directly inside the world 3D render pass.
 const char* kBlastSprite3DHlsl = R"(
 cbuffer B : register(b1) {
     float4 row0;
@@ -229,48 +306,242 @@ cbuffer B : register(b1) {
     float4 row3;
     float4 camR;
     float4 camU;
+    float4 camPos;
+    float4 sceneAmb;
+    float4 sunDir;
+    float4 sunCol;
+    float4 fogCol;
+    float4 ltPos0;
+    float4 ltCol0;
+    float4 ltPos1;
+    float4 ltCol1;
+    float4 ltPos2;
+    float4 ltCol2;
+    float4 ltPos3;
+    float4 ltCol3;
+    float4 invRow0;
+    float4 invRow1;
+    float4 invRow2;
+    float4 invRow3;
 };
 Texture2D img : register(t0);
+Texture2D aux : register(t1);
+Texture2D trailTex : register(t2);
 SamplerState ls : register(s0);
 struct VSIn {
     float3 v0 : ATTR0;
     float4 v1 : ATTR1;
     float4 v2 : ATTR2;
-    float3 v3 : ATTR3;
+    float4 v3 : ATTR3;
+    float4 v4 : ATTR4;
 };
 struct O {
     float4 p : SV_Position;
     float4 uv : TEXCOORD0;
     float4 col : COLOR0;
-    float blend : TEXCOORD1;
+    float4 meta : TEXCOORD1;   // x=role, y=preset, z=seed, w=ageOrBlend
+    float4 wpos : TEXCOORD2;   // xyz=world pos, w=additive
+    float4 basisR : TEXCOORD3; // xyz=billboard tangent right
+    float4 basisU : TEXCOORD4; // xyz=billboard tangent up
 };
 O vs(VSIn i) {
     O o;
-    float s = sin(i.v1.w);
-    float c = cos(i.v1.w);
+    float role = i.v2.w;
     float2 cr = i.v1.xy;
-    float2 rcr = float2(cr.x * c - cr.y * s, cr.x * s + cr.y * c);
-    float3 wp = i.v0 + (camR.xyz * rcr.x + camU.xyz * rcr.y) * i.v1.z;
+    float sz = i.v1.z;
+    float3 wp = i.v0;
+    float3 bR = camR.xyz;
+    float3 bU = camU.xyz;
+
+    if (role > 4.5) {
+        // Role 5: Chaotic rotating HD billowing smoke puff (breaks up smooth hose look completely)
+        float s = sin(i.v1.w), c = cos(i.v1.w);
+        float2 rcr = float2(cr.x * c - cr.y * s, cr.x * s + cr.y * c);
+        float squash = 0.86 + 0.28 * frac(i.v4.w * 0.137);
+        wp = i.v0 + (bR * rcr.x * squash + bU * rcr.y) * sz;
+        o.uv = float4(cr.x + 0.5, 0.5 - cr.y, 0.0, 0.0);
+        o.meta = float4(role, i.v3.w, i.v4.w, i.v2.x);
+    } else if (role > 2.5 && role < 3.5) {
+        // Role 3: Shockwave pressure ring lying on surface normal plane
+        float3 n = normalize(length(i.v3.xyz) > 0.001 ? i.v3.xyz : float3(0.0, 1.0, 0.0));
+        float3 refV = (abs(n.y) > 0.85) ? float3(0.0, 0.0, 1.0) : float3(0.0, 1.0, 0.0);
+        bR = normalize(cross(refV, n));
+        bU = cross(n, bR);
+        float s = sin(i.v1.w), c = cos(i.v1.w);
+        float2 rcr = float2(cr.x * c - cr.y * s, cr.x * s + cr.y * c);
+        wp = i.v0 + (bR * rcr.x + bU * rcr.y) * sz;
+        o.uv = float4(float2(0.5, 0.0) + float2(cr.x + 0.5, 0.5 - cr.y) * 0.5, 0.0, 0.0);
+        o.meta = float4(role, i.v3.w, i.v4.w, i.v2.x);
+    } else if (role > 3.5) {
+        // Role 4: Velocity-aligned molten spark streak & thermal embers
+        float3 vdir = normalize(length(i.v3.xyz) > 0.001 ? i.v3.xyz : float3(0.0, 1.0, 0.0));
+        float3 toCam = normalize(camPos.xyz - i.v0 + float3(0.0001, 0.0, 0.0));
+        float3 side = cross(vdir, toCam);
+        float sl = length(side);
+        side = (sl > 0.001) ? (side / sl) : camR.xyz;
+        bR = side;
+        bU = vdir;
+        wp = i.v0 + side * (cr.x * sz * 0.35) + vdir * (cr.y * sz * 2.65);
+        o.uv = float4(float2(0.5, 0.5) + float2(cr.x + 0.5, 0.5 - cr.y) * 0.5, 0.0, 0.0);
+        o.meta = float4(role, i.v3.w, i.v4.w, i.v2.x);
+    } else {
+        float rotA = (role < 0.5) ? 0.0 : i.v1.w;
+        float s = sin(rotA), c = cos(rotA);
+        float2 rcr = float2(cr.x * c - cr.y * s, cr.x * s + cr.y * c);
+        wp = i.v0 + (bR * rcr.x + bU * rcr.y) * sz;
+        if (role < 0.5) {
+            float fr = clamp(i.v2.x, 0.0, 238.0);
+            float f0 = floor(fr);
+            float f1 = min(f0 + 1.0, 238.0);
+            float fracF = fr - f0;
+            // Crisp Explosion Overhaul frame progression with soft blend as smoke decelerates
+            float blendThresh = lerp(0.72, 0.15, smoothstep(106.0, 238.0, fr));
+            float sharpBlend = smoothstep(blendThresh, 1.0, fracF);
+            float2 cellUv = lerp(float2(0.018, 0.018), float2(0.982, 0.982), float2(cr.x + 0.5, 0.5 - cr.y));
+            float2 uv0 = (float2(fmod(f0, 16.0), floor(f0 / 16.0)) + cellUv) / 16.0;
+            float2 uv1 = (float2(fmod(f1, 16.0), floor(f1 / 16.0)) + cellUv) / 16.0;
+            o.uv = float4(uv0, uv1);
+            o.meta = float4(role, i.v3.w, fr / 238.0, sharpBlend);
+        } else if (role < 1.5) {
+            o.uv = float4(float2(0.0, 0.0) + lerp(float2(0.01, 0.01), float2(0.49, 0.49), float2(cr.x + 0.5, 0.5 - cr.y)), 0.0, 0.0);
+            o.meta = float4(role, i.v3.w, i.v4.w, i.v2.x);
+        } else {
+            o.uv = float4(float2(0.0, 0.5) + float2(cr.x + 0.5, 0.5 - cr.y) * 0.5, 0.0, 0.0);
+            o.meta = float4(role, i.v3.w, i.v4.w, i.v2.x);
+        }
+    }
+
     o.p = wp.x * row0 + wp.y * row1 + wp.z * row2 + row3;
-    float fr = clamp(i.v2.x, 0.0, 238.0);
-    float f0 = floor(fr);
-    float f1 = min(f0 + 1.0, 238.0);
-    o.blend = fr - f0;
-    float2 cellUv = lerp(float2(0.02, 0.02), float2(0.98, 0.98), float2(cr.x + 0.5, 0.5 - cr.y));
-    float c0 = fmod(f0, 16.0);
-    float r0 = floor(f0 / 16.0);
-    float c1 = fmod(f1, 16.0);
-    float r1 = floor(f1 / 16.0);
-    o.uv = float4((float2(c0, r0) + cellUv) / 16.0, (float2(c1, r1) + cellUv) / 16.0);
     float add = step(0.5, i.v2.z);
-    o.col = float4(i.v3 * i.v2.y, i.v2.y * (1.0 - add));
+    o.col = float4(i.v4.rgb, i.v2.y);
+    o.wpos = float4(wp, add);
+    o.basisR = float4(bR, 0.0);
+    o.basisU = float4(bU, 0.0);
     return o;
 }
+
+float3 EvalFlash(float3 wp, float3 nrm, float3 lp, float rad, float3 lcol, float lint) {
+    float3 d = lp - wp;
+    float dist = length(d);
+    if (dist >= rad || lint <= 0.001) return 0.0;
+    float3 L = d / max(dist, 0.001);
+    float att = saturate(1.0 - dist / rad);
+    att = att * att / (1.0 + 0.09 * dist * dist);
+    float wrap = saturate((dot(nrm, L) + 0.55) / 1.55);
+    return lcol * (lint * att * wrap);
+}
+
 float4 psmain(O i) : SV_Target {
-    float4 c0 = img.Sample(ls, i.uv.xy);
-    float4 c1 = img.Sample(ls, i.uv.zw);
-    float4 tex = lerp(c0, c1, i.blend);
-    return float4(tex.rgb * i.col.rgb, tex.a * i.col.a);
+    float role = i.meta.x;
+    float preset = i.meta.y;
+    float add = i.wpos.w;
+    float3 wp = i.wpos.xyz;
+    float3 viewDir = normalize(camPos.xyz - wp + float3(0.0001, 0.0, 0.0));
+    float distCam = length(camPos.xyz - wp);
+    float fogFactor = 0.0;
+    if (sunDir.w > 0.5) {
+        fogFactor = saturate((distCam - sunCol.w) / max(fogCol.w - sunCol.w, 1.0));
+    }
+
+    if (role > 4.5) {
+        // Role 5: HD ragged chaotic billowing smoke puff (2x2 random sub-tile + baked normal shading)
+        float tile = fmod(floor(i.meta.z * 3.7), 4.0);
+        float tx = fmod(tile, 2.0);
+        float ty = floor(tile / 2.0);
+        float flipX = fmod(floor(i.meta.z * 7.0), 2.0);
+        float flipY = fmod(floor(i.meta.z * 11.0), 2.0);
+        float2 localUv = float2(flipX > 0.5 ? (1.0 - i.uv.x) : i.uv.x,
+                                flipY > 0.5 ? (1.0 - i.uv.y) : i.uv.y);
+        float2 tuv = (float2(tx, ty) + lerp(float2(0.03, 0.03), float2(0.97, 0.97), localUv)) * 0.5;
+        float4 tr = trailTex.Sample(ls, tuv);
+        float r2 = dot(localUv * 2.0 - 1.0, localUv * 2.0 - 1.0);
+        float edgeMask = 1.0 - smoothstep(0.68, 1.0, sqrt(r2));
+        float a = tr.a * edgeMask * i.col.a;
+        if (a < 0.008) discard;
+        float2 nxy = tr.rg * 2.0 - 1.0;
+        float nz = sqrt(saturate(1.0 - dot(nxy, nxy)));
+        float3 nrm = normalize(i.basisR.xyz * nxy.x + i.basisU.xyz * nxy.y + viewDir * nz);
+        float sunWrap = saturate((dot(nrm, sunDir.xyz) + 0.45) / 1.45);
+        float3 diff = sceneAmb.rgb * 1.15 + sunCol.rgb * sunWrap * 0.85;
+        float3 flashT = EvalFlash(wp, nrm, ltPos0.xyz, ltPos0.w, ltCol0.rgb, ltCol0.w)
+                      + EvalFlash(wp, nrm, ltPos1.xyz, ltPos1.w, ltCol1.rgb, ltCol1.w)
+                      + EvalFlash(wp, nrm, ltPos2.xyz, ltPos2.w, ltCol2.rgb, ltCol2.w)
+                      + EvalFlash(wp, nrm, ltPos3.xyz, ltPos3.w, ltCol3.rgb, ltCol3.w);
+        diff += min(flashT, float3(1.10, 0.72, 0.36));
+        float3 shade = i.col.rgb * (0.58 + 0.56 * tr.b);
+        float3 rgb = shade * max(diff, float3(0.16, 0.15, 0.15));
+        rgb = lerp(rgb, fogCol.rgb, fogFactor * 0.85);
+        return float4(rgb * a, a);
+    }
+
+    if (role < 0.5) {
+        // Role 0: Upright animated blast_sheet (0..238) + round radial mask + natural light-preserving ash smoke
+        float4 c0 = img.Sample(ls, i.uv.xy);
+        float4 c1 = img.Sample(ls, i.uv.zw);
+        float4 tex = lerp(c0, c1, i.meta.w);
+        float2 cellLocal = frac(i.uv.xy * 16.0) * 2.0 - 1.0;
+        float roundMask = 1.0 - smoothstep(0.76, 1.02, length(cellLocal));
+        float a = tex.a * roundMask * i.col.a;
+        if (a < 0.005) discard;
+
+        float ashPhase = smoothstep(0.37, 0.75, i.meta.z);
+        float lum = dot(tex.rgb, float3(0.299, 0.587, 0.114));
+        float sootMask = saturate(max(1.0 - smoothstep(0.20, 0.66, lum), ashPhase * 0.90));
+        float fireMask = smoothstep(0.22, 0.85, lum) * (1.0 - ashPhase * 0.88);
+
+        float3 presetFlame = float3(1.0, 0.92, 0.85);
+        if (preset > 1.5 && preset < 2.5) presetFlame = float3(1.18, 0.72, 0.42);
+        else if (preset >= 2.5 && preset < 3.5) presetFlame = float3(1.25, 0.88, 0.54);
+        else if (preset >= 3.5 && preset < 4.5) presetFlame = float3(1.20, 0.84, 0.46);
+        else if (preset >= 4.5 && preset < 5.5) presetFlame = float3(1.15, 0.78, 0.42);
+        else if (preset >= 5.5) presetFlame = float3(1.10, 0.82, 0.52);
+
+        float3 nrm = normalize(viewDir + i.basisU.xyz * 0.25);
+        float3 envLit = sceneAmb.rgb * 1.28 + sunCol.rgb * saturate(dot(nrm, sunDir.xyz) * 0.5 + 0.5) * 0.72;
+        envLit += EvalFlash(wp, nrm, ltPos0.xyz, ltPos0.w, ltCol0.rgb, ltCol0.w);
+        envLit += EvalFlash(wp, nrm, ltPos1.xyz, ltPos1.w, ltCol1.rgb, ltCol1.w);
+        envLit += EvalFlash(wp, nrm, ltPos2.xyz, ltPos2.w, ltCol2.rgb, ltCol2.w);
+        envLit += EvalFlash(wp, nrm, ltPos3.xyz, ltPos3.w, ltCol3.rgb, ltCol3.w);
+
+        float3 sheetTint = lerp(i.col.rgb, float3(0.46, 0.43, 0.40), ashPhase * 0.85);
+        float3 smokeRgb = tex.rgb * sheetTint * max(envLit, float3(0.20, 0.19, 0.18));
+        float3 fireRgb = tex.rgb * i.col.rgb * presetFlame * (1.30 + fireMask * 1.0);
+        float3 rgb = lerp(fireRgb, smokeRgb, sootMask * (1.0 - add) * 0.78);
+        rgb = lerp(rgb, fogCol.rgb, fogFactor * (1.0 - add) * 0.82);
+        return float4(rgb * a, a * (1.0 - add));
+    }
+
+    if (role < 1.5) {
+        // Role 1: 3D Volumetric PBR Curl Smoke (normal-mapped, scene+flash lit, bright natural ash/dust)
+        float4 sm = aux.Sample(ls, i.uv.xy);
+        float a = sm.a * i.col.a;
+        if (a < 0.006) discard;
+        float2 nxy = sm.rg * 2.0 - 1.0;
+        float nz = sqrt(saturate(1.0 - dot(nxy, nxy)));
+        float3 wN = normalize(i.basisR.xyz * nxy.x + i.basisU.xyz * nxy.y + viewDir * nz);
+
+        float sunWrap = saturate((dot(wN, sunDir.xyz) + 0.45) / 1.45);
+        float skyFill = wN.y * 0.35 + 0.65;
+        float3 diff = sceneAmb.rgb * (1.05 + 0.35 * skyFill) + sunCol.rgb * (sunWrap * 0.82);
+        float3 flashS = EvalFlash(wp, wN, ltPos0.xyz, ltPos0.w, ltCol0.rgb, ltCol0.w)
+                      + EvalFlash(wp, wN, ltPos1.xyz, ltPos1.w, ltCol1.rgb, ltCol1.w)
+                      + EvalFlash(wp, wN, ltPos2.xyz, ltPos2.w, ltCol2.rgb, ltCol2.w)
+                      + EvalFlash(wp, wN, ltPos3.xyz, ltPos3.w, ltCol3.rgb, ltCol3.w);
+        diff += min(flashS, float3(1.15, 0.76, 0.38));
+
+        float3 specCol = sunCol.rgb * pow(saturate(dot(reflect(-sunDir.xyz, wN), viewDir)), 6.0) * 0.06;
+        float3 albedo = i.col.rgb * (0.62 + 0.42 * sm.b);
+        float3 rgb = albedo * max(diff, float3(0.18, 0.17, 0.16)) + specCol;
+        rgb = lerp(rgb, fogCol.rgb, fogFactor * 0.88);
+        return float4(rgb * a, a);
+    }
+
+    // Roles 2, 3, 4: HDR Optical Bloom Halo / Shockwave Pressure Ring / Velocity-Aligned Molten Sparks & Embers
+    float4 ax = aux.Sample(ls, i.uv.xy);
+    float a = ax.a * i.col.a;
+    if (a < 0.004) discard;
+    float3 rgb = ax.rgb * i.col.rgb * (1.0 - fogFactor * 0.65);
+    return float4(rgb * a, a * (1.0 - add));
 }
 )";
 
@@ -280,7 +551,30 @@ cbuffer B : register(b1) {
     float4 row1;
     float4 row2;
     float4 row3;
+    float4 camR;
+    float4 camU;
+    float4 camPos;
+    float4 sceneAmb;
+    float4 sunDir;
+    float4 sunCol;
+    float4 fogCol;
+    float4 ltPos0;
+    float4 ltCol0;
+    float4 ltPos1;
+    float4 ltCol1;
+    float4 ltPos2;
+    float4 ltCol2;
+    float4 ltPos3;
+    float4 ltCol3;
+    float4 invRow0;
+    float4 invRow1;
+    float4 invRow2;
+    float4 invRow3;
 };
+Texture2D aux : register(t1);
+Texture2D worldTex0 : register(t2);
+Texture2D worldTex1 : register(t3);
+SamplerState ls : register(s0);
 struct VSIn {
     float3 v0 : ATTR0;
     float3 v1 : ATTR1;
@@ -289,77 +583,100 @@ struct VSIn {
 };
 struct O {
     float4 p : SV_Position;
-    float3 nrm : TEXCOORD0;
-    float3 lpos : TEXCOORD1;
+    float3 wpos : TEXCOORD0;
+    float3 nrm : TEXCOORD1;
     float4 col : COLOR0;
-    float alpha : TEXCOORD2;
+    float4 uv_km : TEXCOORD2;
 };
 O vs(VSIn i) {
     O o;
     o.p = i.v0.x * row0 + i.v0.y * row1 + i.v0.z * row2 + row3;
+    o.wpos = i.v0;
     o.nrm = i.v1;
-    o.lpos = i.v3.xyz;
     o.col = i.v2;
-    o.alpha = i.v3.w;
+    o.uv_km = i.v3;
     return o;
 }
-float4 psmain(O i) : SV_Target {
-    float3 n = normalize(i.nrm);
-    float3 sunDir = normalize(float3(0.42, 0.84, 0.34));
-    float ndl = saturate(dot(n, sunDir));
-    float sky = n.y * 0.5 + 0.5;
-    float grain = frac(sin(dot(floor(i.lpos * 14.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
-    float3 rock = i.col.rgb * (0.78 + 0.42 * grain);
-    float3 lit = rock * (0.28 + 0.28 * sky + 0.72 * ndl);
-    float crack = smoothstep(0.68, 0.96, grain) * i.col.w;
-    lit += float3(1.55, 0.48, 0.08) * crack;
-    return float4(lit, saturate(i.alpha));
-}
-)";
 
-const char* kBlastCrater3DHlsl = R"(
-cbuffer B : register(b1) {
-    float4 row0;
-    float4 row1;
-    float4 row2;
-    float4 row3;
-};
-struct VSIn {
-    float3 v0 : ATTR0;
-    float2 v1 : ATTR1;
-    float3 v2 : ATTR2;
-};
-struct O {
-    float4 p : SV_Position;
-    float2 uv : TEXCOORD0;
-    float3 meta : TEXCOORD1;
-};
-O vs(VSIn i) {
-    O o;
-    o.p = i.v0.x * row0 + i.v0.y * row1 + i.v0.z * row2 + row3;
-    o.uv = i.v1;
-    o.meta = i.v2;
-    return o;
+float3 PBRDirect(float3 N, float3 V, float3 L, float3 lCol, float3 albedo, float rough, float metal) {
+    float ndl = saturate(dot(N, L));
+    if (ndl <= 0.0001) return 0.0;
+    float ndv = max(dot(N, V), 0.04);
+    float3 H = normalize(L + V);
+    float ndh = saturate(dot(N, H));
+    float vdh = saturate(dot(V, H));
+    float a2 = rough * rough;
+    float dDen = (ndh * ndh) * (a2 - 1.0) + 1.0;
+    float D = a2 / max(3.14159265 * dDen * dDen, 0.001);
+    float3 F0 = lerp(float3(0.04, 0.04, 0.04), albedo, metal);
+    float3 F = F0 + (1.0 - F0) * pow(1.0 - vdh, 5.0);
+    float k = (rough + 1.0);
+    k = (k * k) * 0.125;
+    float Gv = ndv / (ndv * (1.0 - k) + k);
+    float Gl = ndl / (ndl * (1.0 - k) + k);
+    float3 spec = (D * Gv * Gl * F) / max(4.0 * ndv * ndl, 0.05);
+    float3 kD = (1.0 - F) * (1.0 - metal);
+    return (kD * albedo / 3.14159265 + spec) * lCol * ndl;
 }
+
+float3 PointPBR(float3 wp, float3 N, float3 V, float3 lp, float rad, float3 lcol, float lint,
+                float3 albedo, float rough, float metal) {
+    float3 d = lp - wp;
+    float dist = length(d);
+    if (dist >= rad || lint <= 0.001) return 0.0;
+    float att = saturate(1.0 - dist / rad);
+    att = (att * att) / (1.0 + 0.10 * dist * dist);
+    return PBRDirect(N, V, d / max(dist, 0.001), lcol * (lint * att), albedo, rough, metal);
+}
+
 float4 psmain(O i) : SV_Target {
-    float r = length(i.uv);
-    float ang = atan2(i.uv.y, i.uv.x);
-    float age = i.meta.x;
-    float fade = i.meta.y;
-    float seed = i.meta.z;
-    float jag = sin(ang * 7.0 + seed * 3.1) * 0.10 + cos(ang * 13.0 - seed * 5.7) * 0.06;
-    float dr = r + jag;
-    float pit = 1.0 - smoothstep(0.24, 0.56, dr);
-    float rim = (1.0 - smoothstep(0.45, 0.78, dr)) * smoothstep(0.22, 0.42, dr);
-    float soot = (1.0 - smoothstep(0.55, 0.98, r + jag * 0.5)) * 0.82;
-    float spokes = pow(abs(sin(ang * 11.0 + seed * 2.3)), 14.0) * (1.0 - smoothstep(0.32, 0.92, r));
-    float a = saturate(max(pit * 0.96, max(soot, spokes * 0.75))) * fade;
-    if (a < 0.01) discard;
-    float3 c = lerp(float3(0.08, 0.075, 0.07), float3(0.022, 0.020, 0.020), pit);
-    c += float3(0.14, 0.13, 0.12) * rim * (0.65 + 0.35 * sin(ang * 17.0));
-    float ember = saturate(1.0 - age / 3.8) * (rim * 0.65 + pit * 0.35) * saturate(0.5 + 0.5 * sin(ang * 9.0 + seed));
-    c += float3(1.15, 0.36, 0.06) * ember;
-    return float4(c * a, a);
+    float3 N = normalize(i.nrm);
+    float3 V = normalize(camPos.xyz - i.wpos + float3(0.0001, 0.0, 0.0));
+    float kind = i.uv_km.z;
+
+    // Sample surface micro-grain / crack from aux curl quadrant
+    float2 nUv = float2(0.0, 0.0) + frac(i.uv_km.xy * 1.45) * 0.48;
+    float4 bumpTex = aux.Sample(ls, nUv);
+    float grain = bumpTex.b;
+    float3 tang = normalize(abs(N.y) < 0.85 ? cross(float3(0, 1, 0), N) : cross(float3(1, 0, 0), N));
+    float3 bitg = cross(N, tang);
+    N = normalize(N + (tang * (bumpTex.r - 0.5) + bitg * (bumpTex.g - 0.5)) * 0.55);
+
+    // Sample live captured scene building/world texture when available so concrete/brick debris matches level architecture
+    float3 albedo = i.col.rgb * (0.76 + 0.42 * grain);
+    bool isSteel = (kind > 0.5 && kind < 2.5);
+    if (sceneAmb.w > 0.5) {
+        float3 wt = (kind > 2.5 && kind < 3.5) ? worldTex1.Sample(ls, i.uv_km.xy).rgb
+                                               : worldTex0.Sample(ls, i.uv_km.xy).rgb;
+        if (dot(wt, float3(1.0, 1.0, 1.0)) > 0.03) {
+            float blendW = isSteel ? 0.34 : 0.78;
+            albedo = lerp(albedo, wt * i.col.rgb * 1.15, blendW);
+        }
+    }
+    // Scorch & blast soot darkening along fractures
+    float soot = lerp(0.58, 0.94, grain);
+    albedo *= soot;
+
+    float rough = isSteel ? 0.40 : 0.88;
+    float metal = isSteel ? 0.76 : 0.05;
+
+    float sky = N.y * 0.4 + 0.6;
+    float3 lit = sceneAmb.rgb * albedo * sky * (1.0 - metal * 0.55);
+    lit += PBRDirect(N, V, normalize(sunDir.xyz), sunCol.rgb * 1.35, albedo, rough, metal);
+    lit += PointPBR(i.wpos, N, V, ltPos0.xyz, ltPos0.w, ltCol0.rgb, ltCol0.w, albedo, rough, metal);
+    lit += PointPBR(i.wpos, N, V, ltPos1.xyz, ltPos1.w, ltCol1.rgb, ltCol1.w, albedo, rough, metal);
+    lit += PointPBR(i.wpos, N, V, ltPos2.xyz, ltPos2.w, ltCol2.rgb, ltCol2.w, albedo, rough, metal);
+    lit += PointPBR(i.wpos, N, V, ltPos3.xyz, ltPos3.w, ltCol3.rgb, ltCol3.w, albedo, rough, metal);
+
+    float crack = smoothstep(0.68, 0.95, grain) * i.col.w;
+    lit += float3(2.2, 0.72, 0.12) * crack;
+
+    if (sunDir.w > 0.5) {
+        float distCam = length(camPos.xyz - i.wpos);
+        float fogF = saturate((distCam - sunCol.w) / max(fogCol.w - sunCol.w, 1.0));
+        lit = lerp(lit, fogCol.rgb, fogF);
+    }
+    return float4(lit, saturate(i.uv_km.w));
 }
 )";
 
@@ -1016,6 +1333,47 @@ void Transpose(const float* m, float* o) {
         for (int col = 0; col < 4; col++) o[col * 4 + r] = m[r * 4 + col];
 }
 
+bool InvMat4(const float* m, float* o) {
+    float inv[16];
+    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] +
+             m[13] * m[6] * m[11] - m[13] * m[7] * m[10];
+    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] -
+             m[12] * m[6] * m[11] + m[12] * m[7] * m[10];
+    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] +
+             m[12] * m[5] * m[11] - m[12] * m[7] * m[9];
+    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] -
+              m[12] * m[5] * m[10] + m[12] * m[6] * m[9];
+    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] -
+             m[13] * m[2] * m[11] + m[13] * m[3] * m[10];
+    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] +
+             m[12] * m[2] * m[11] - m[12] * m[3] * m[10];
+    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] -
+             m[12] * m[1] * m[11] + m[12] * m[3] * m[9];
+    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] +
+              m[12] * m[1] * m[10] - m[12] * m[2] * m[9];
+    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] +
+             m[13] * m[2] * m[7] - m[13] * m[3] * m[6];
+    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] -
+             m[12] * m[2] * m[7] + m[12] * m[3] * m[6];
+    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] +
+              m[12] * m[1] * m[7] - m[12] * m[3] * m[5];
+    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] -
+              m[12] * m[1] * m[6] + m[12] * m[2] * m[5];
+    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] -
+             m[9] * m[2] * m[7] + m[9] * m[3] * m[6];
+    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] +
+             m[8] * m[2] * m[7] - m[8] * m[3] * m[6];
+    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] -
+              m[8] * m[1] * m[7] + m[8] * m[3] * m[5];
+    inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] +
+              m[8] * m[1] * m[6] - m[8] * m[2] * m[5];
+    float det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12];
+    if (std::fabs(det) < 1e-12f) return false;
+    float idet = 1.0f / det;
+    for (int i = 0; i < 16; i++) o[i] = inv[i] * idet;
+    return true;
+}
+
 void InverseTranspose3x3(const float* wv, float* n) {
     float det = wv[0] * (wv[5] * wv[10] - wv[6] * wv[9]) - wv[1] * (wv[4] * wv[10] - wv[6] * wv[8]) +
                 wv[2] * (wv[4] * wv[9] - wv[5] * wv[8]);
@@ -1373,6 +1731,8 @@ private:
     Target* draw_rt_ = nullptr;
     Target* draw_ds_ = nullptr;
     Image blast_tex_;
+    Image blast_aux_tex_;
+    Image debris_trail_tex_;
     bool blast_tex_tried_ = false;
     bool scene_captured_ = false;
     bool blasts_drawn_ = false;
@@ -1382,6 +1742,12 @@ private:
     float scene_proj_[16] = {};
     Viewport scene_vp_{};
     uint32_t scene_zfunc_ = 0x203;
+    float scene_amb_[4] = {0.22f, 0.22f, 0.22f, 0.0f};
+    float scene_sun_dir_[4] = {0.35f, 0.85f, 0.38f, 0.0f};
+    float scene_sun_col_[4] = {0.55f, 0.52f, 0.48f, 8.0f};
+    float scene_fog_col_[4] = {0.15f, 0.15f, 0.15f, 160.0f};
+    VkImageView scene_world_tex_[2] = {VK_NULL_HANDLE, VK_NULL_HANDLE};
+    uint32_t scene_world_tex_n_ = 0;
     game::BlastDrawBatch blast_batch_;
     uint32_t guest_w_ = 640, guest_h_ = 480;
     float scale_ = 1.0f;
@@ -3138,6 +3504,54 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
 
     DrawTextures stages;
     if (!BindStageTextures(s, stages) || !draw_rt_ && !draw_ds_) return;
+
+    // Capture live 3D scene ambient, dominant directional/point light, fog, and world wall textures
+    if (draw_rt_ == scene_rt_ && scene_captured_ && !blasts_drawn_ && s.rs[kRsZEnable] != 0) {
+        if (!SimpleState(s, kMBlendEnable)) {
+            Color(s.rs[kRsAmbient], scene_amb_);
+            for (int c = 0; c < 3; c++) scene_amb_[c] = std::clamp(scene_amb_[c], 0.04f, 0.90f);
+            bool fog_on = s.rs[kRsFogEnable] && game::Opt().fog && !effects::Prune(effects::kAtmosphericFog);
+            scene_sun_dir_[3] = fog_on ? 1.0f : 0.0f;
+            if (fog_on) {
+                Color(s.rs[kRsFogColor], scene_fog_col_);
+                scene_sun_col_[3] = Bits(s.rs[kRsFogStart]);
+                scene_fog_col_[3] = std::max(Bits(s.rs[kRsFogEnd]), scene_sun_col_[3] + 4.0f);
+            }
+            if (s.light_enable) {
+                for (int li = 0; li < 8; li++) {
+                    if (!(s.light_enable & (1u << li))) continue;
+                    float lf[26];
+                    std::memcpy(lf, s.lights[size_t(li)].data(), sizeof(lf));
+                    uint32_t ltype = s.lights[size_t(li)][0];
+                    if (ltype == 3) {
+                        float dx = -lf[16], dy = -lf[17], dz = -lf[18];
+                        float dl = std::sqrt(dx * dx + dy * dy + dz * dz);
+                        if (dl > 1e-4f) {
+                            scene_sun_dir_[0] = dx / dl;
+                            scene_sun_dir_[1] = dy / dl;
+                            scene_sun_dir_[2] = dz / dl;
+                        }
+                        scene_sun_col_[0] = std::clamp(lf[1], 0.0f, 1.8f);
+                        scene_sun_col_[1] = std::clamp(lf[2], 0.0f, 1.8f);
+                        scene_sun_col_[2] = std::clamp(lf[3], 0.0f, 1.8f);
+                        break;
+                    }
+                }
+            }
+        }
+        if (count >= 12 && !stages.rt[0] && stages.info[0].kind == kTex2D && stages.gw[0] == 0 &&
+            stages.view[0] != VK_NULL_HANDLE && stages.view[0] != dummy_[0].view &&
+            !SimpleState(s, kMBlendEnable)) {
+            if (scene_world_tex_n_ == 0) {
+                scene_world_tex_[0] = stages.view[0];
+                scene_world_tex_n_ = 1;
+            } else if (scene_world_tex_n_ == 1 && stages.view[0] != scene_world_tex_[0]) {
+                scene_world_tex_[1] = stages.view[0];
+                scene_world_tex_n_ = 2;
+            }
+        }
+    }
+
     bool glow = game::Opt().bloom && !effects::Prune(effects::kLampGlow);
     if (!glow && GlowComposite(s, stages)) return;
     PixelKey pk = MakePixelKey(s, stages.info);
@@ -3268,42 +3682,215 @@ void VulkanBackend::ClearTarget(Target& t, const State& s, uint32_t count, const
 
 void VulkanBackend::UploadBlastTex() {
     blast_tex_tried_ = true;
-    SDL_Surface* png = SDL_LoadPNG("fx/blast_sheet.png");
-    SDL_Surface* s = png ? SDL_ConvertSurface(png, SDL_PIXELFORMAT_ABGR8888) : nullptr;
-    SDL_DestroySurface(png);
-    if (!s) {
-        LOGE("vulkan: fx/blast_sheet.png load failed: %s", SDL_GetError());
-        return;
-    }
-    uint32_t w = uint32_t(s->w), h = uint32_t(s->h);
     constexpr VkImageUsageFlags kSampled = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-    if (!CreateImage(blast_tex_, VK_FORMAT_R8G8B8A8_UNORM, w, h, 1, 1, 1, kSampled, VK_IMAGE_VIEW_TYPE_2D)) {
-        SDL_DestroySurface(s);
+
+    // 1. Load clean RGBA8 blast_sheet.png without muddying bright emission pixels
+    if (SDL_Surface* png = SDL_LoadPNG("fx/blast_sheet.png")) {
+        SDL_Surface* s = SDL_ConvertSurface(png, SDL_PIXELFORMAT_ABGR8888);
+        SDL_DestroySurface(png);
+        if (s) {
+            uint32_t w = uint32_t(s->w), h = uint32_t(s->h);
+            if (CreateImage(blast_tex_, VK_FORMAT_R8G8B8A8_UNORM, w, h, 1, 1, 1, kSampled, VK_IMAGE_VIEW_TYPE_2D)) {
+                Alloc a = Upload(VkDeviceSize(w) * h * 4, 16);
+                if (a.cpu) {
+                    for (uint32_t y = 0; y < h; y++) {
+                        const uint8_t* src = static_cast<const uint8_t*>(s->pixels) + size_t(y) * s->pitch;
+                        std::memcpy(a.cpu + size_t(y) * w * 4, src, size_t(w) * 4);
+                    }
+                    EndRender();
+                    Transition(blast_tex_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+                    VkBufferImageCopy c{a.off, 0, 0, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {0, 0, 0}, {w, h, 1}};
+                    vkCmdCopyBufferToImage(Cb(), a.buf, blast_tex_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c);
+                    Transition(blast_tex_, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                } else {
+                    Destroy(blast_tex_);
+                }
+            }
+            SDL_DestroySurface(s);
+        }
+    } else {
+        LOGE("vulkan: fx/blast_sheet.png load failed: %s", SDL_GetError());
+    }
+
+    // 2. Generate 512x512 4-quadrant HD companion texture:
+    //    TL: 3D bump-normal Curl Smoke puff (R=nx, G=ny, B=density, A=billow alpha)
+    //    TR: Supersonic shockwave pressure ring
+    //    BL: HDR radial optical bloom & flare rays
+    //    BR: Velocity-aligned molten spark streak
+    constexpr uint32_t kAux = 512;
+    constexpr uint32_t kQ = 256;
+    if (!CreateImage(blast_aux_tex_, VK_FORMAT_R8G8B8A8_UNORM, kAux, kAux, 1, 1, 1, kSampled, VK_IMAGE_VIEW_TYPE_2D))
+        return;
+    Alloc ab = Upload(VkDeviceSize(kAux) * kAux * 4, 16);
+    if (!ab.cpu) {
+        Destroy(blast_aux_tex_);
         return;
     }
-    Alloc a = Upload(VkDeviceSize(w) * h * 4, 16);
-    if (!a.cpu) {
-        Destroy(blast_tex_);
-        SDL_DestroySurface(s);
-        return;
-    }
-    for (uint32_t y = 0; y < h; y++) {
-        const uint8_t* src = static_cast<const uint8_t*>(s->pixels) + size_t(y) * s->pitch;
-        uint8_t* dst = a.cpu + size_t(y) * w * 4;
-        for (uint32_t x = 0; x < w; x++) {
-            uint32_t al = src[x * 4 + 3];
-            dst[x * 4 + 0] = uint8_t((uint32_t(src[x * 4 + 0]) * al + 127u) / 255u);
-            dst[x * 4 + 1] = uint8_t((uint32_t(src[x * 4 + 1]) * al + 127u) / 255u);
-            dst[x * 4 + 2] = uint8_t((uint32_t(src[x * 4 + 2]) * al + 127u) / 255u);
-            dst[x * 4 + 3] = uint8_t(al);
+
+    auto hash2 = [](int x, int y) -> float {
+        uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u;
+        h = (h ^ (h >> 13)) * 1274126177u;
+        return float((h ^ (h >> 16)) & 0xFFFFu) / 65535.0f;
+    };
+    auto vnoise = [&](float fx, float fy) -> float {
+        int ix = int(std::floor(fx)), iy = int(std::floor(fy));
+        float ux = fx - float(ix), uy = fy - float(iy);
+        ux = ux * ux * (3.0f - 2.0f * ux);
+        uy = uy * uy * (3.0f - 2.0f * uy);
+        float a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+        return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uy;
+    };
+    auto fbm = [&](float fx, float fy) -> float {
+        float sum = 0.0f, amp = 0.5f, freq = 1.0f;
+        for (int o = 0; o < 4; o++) {
+            sum += amp * vnoise(fx * freq, fy * freq);
+            freq *= 2.08f;
+            amp *= 0.5f;
+        }
+        return sum;
+    };
+
+    auto smoke_h = [&](float x, float y) -> float {
+        float u = (x / float(kQ - 1)) * 2.0f - 1.0f;
+        float v = (y / float(kQ - 1)) * 2.0f - 1.0f;
+        float r = std::sqrt(u * u + v * v);
+        float n = fbm(u * 3.1f + 7.4f, v * 3.1f + 11.2f);
+        float lobe = fbm(u * 6.4f + 19.1f, v * 6.4f + 3.7f);
+        float d = (1.0f - std::clamp((r - 0.16f + (n - 0.5f) * 0.42f) / 0.72f, 0.0f, 1.0f));
+        return d * (0.65f + 0.35f * lobe);
+    };
+
+    for (uint32_t y = 0; y < kAux; y++) {
+        uint8_t* dst = ab.cpu + size_t(y) * kAux * 4;
+        for (uint32_t x = 0; x < kAux; x++) {
+            uint8_t rgba[4] = {0, 0, 0, 0};
+            if (x < kQ && y < kQ) {
+                // TL: Normal-mapped curl smoke puff
+                float h0 = smoke_h(float(x), float(y));
+                float hx = smoke_h(float(x) + 2.0f, float(y)) - smoke_h(float(x) - 2.0f, float(y));
+                float hy = smoke_h(float(x), float(y) + 2.0f) - smoke_h(float(x), float(y) - 2.0f);
+                float u = (float(x) / float(kQ - 1)) * 2.0f - 1.0f;
+                float v = (float(y) / float(kQ - 1)) * 2.0f - 1.0f;
+                float nx = std::clamp(u * 0.55f - hx * 2.6f, -0.95f, 0.95f);
+                float ny = std::clamp(-v * 0.55f + hy * 2.6f, -0.95f, 0.95f);
+                float a = std::clamp(std::pow(h0, 0.78f) * 1.18f, 0.0f, 1.0f);
+                rgba[0] = uint8_t(std::lround((nx * 0.5f + 0.5f) * 255.0f));
+                rgba[1] = uint8_t(std::lround((ny * 0.5f + 0.5f) * 255.0f));
+                rgba[2] = uint8_t(std::lround(std::clamp(h0 * 1.1f, 0.0f, 1.0f) * 255.0f));
+                rgba[3] = uint8_t(std::lround(a * 255.0f));
+            } else if (x >= kQ && y < kQ) {
+                // TR: Concussion shockwave pressure ring
+                float u = (float(x - kQ) / float(kQ - 1)) * 2.0f - 1.0f;
+                float v = (float(y) / float(kQ - 1)) * 2.0f - 1.0f;
+                float r = std::sqrt(u * u + v * v);
+                float turb = fbm(u * 7.5f + 4.1f, v * 7.5f + 9.3f);
+                float rim = std::exp(-std::pow((r - (0.78f + (turb - 0.5f) * 0.07f)) / 0.11f, 2.0f));
+                float inner = std::exp(-std::pow((r - 0.56f) / 0.22f, 2.0f)) * 0.24f;
+                float edge = std::clamp(1.0f - std::max(0.0f, (r - 0.92f) / 0.08f), 0.0f, 1.0f);
+                float a = std::clamp((rim * 0.90f + inner) * edge, 0.0f, 1.0f);
+                rgba[0] = 255;
+                rgba[1] = uint8_t(235);
+                rgba[2] = uint8_t(210);
+                rgba[3] = uint8_t(std::lround(a * 255.0f));
+            } else if (x < kQ && y >= kQ) {
+                // BL: Radial HDR optical flash glow + subtle flare rays
+                float u = (float(x) / float(kQ - 1)) * 2.0f - 1.0f;
+                float v = (float(y - kQ) / float(kQ - 1)) * 2.0f - 1.0f;
+                float r = std::sqrt(u * u + v * v);
+                float ang = std::atan2(v, u);
+                float rays = 0.86f + 0.14f * std::pow(std::fabs(std::cos(ang * 4.0f)), 4.0f);
+                float core = std::exp(-r * r * 11.5f);
+                float halo = std::exp(-r * 3.1f) * 0.62f * rays;
+                float edge = std::clamp(1.0f - std::max(0.0f, (r - 0.85f) / 0.15f), 0.0f, 1.0f);
+                float g = std::clamp((core + halo) * edge, 0.0f, 1.0f);
+                rgba[0] = 255;
+                rgba[1] = uint8_t(std::lround(std::clamp(215.0f + core * 40.0f, 0.0f, 255.0f)));
+                rgba[2] = uint8_t(std::lround(std::clamp(155.0f + core * 100.0f, 0.0f, 255.0f)));
+                rgba[3] = uint8_t(std::lround(g * 255.0f));
+            } else {
+                // BR: Elongated molten spark streak
+                float u = (float(x - kQ) / float(kQ - 1)) * 2.0f - 1.0f;
+                float v = (float(y - kQ) / float(kQ - 1)) * 2.0f - 1.0f;
+                float sp = std::exp(-u * u * 18.0f) * std::exp(-v * v * 3.2f);
+                float a = std::clamp(sp * 1.2f, 0.0f, 1.0f);
+                rgba[0] = 255;
+                rgba[1] = uint8_t(std::lround(std::clamp(190.0f + sp * 65.0f, 0.0f, 255.0f)));
+                rgba[2] = uint8_t(std::lround(std::clamp(95.0f + sp * 160.0f, 0.0f, 255.0f)));
+                rgba[3] = uint8_t(std::lround(a * 255.0f));
+            }
+            dst[x * 4 + 0] = rgba[0];
+            dst[x * 4 + 1] = rgba[1];
+            dst[x * 4 + 2] = rgba[2];
+            dst[x * 4 + 3] = rgba[3];
         }
     }
-    SDL_DestroySurface(s);
     EndRender();
-    Transition(blast_tex_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    VkBufferImageCopy c{a.off, 0, 0, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {0, 0, 0}, {w, h, 1}};
-    vkCmdCopyBufferToImage(Cb(), a.buf, blast_tex_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c);
-    Transition(blast_tex_, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    Transition(blast_aux_tex_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    VkBufferImageCopy c2{ab.off, 0, 0, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {0, 0, 0}, {kAux, kAux, 1}};
+    vkCmdCopyBufferToImage(Cb(), ab.buf, blast_aux_tex_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c2);
+    Transition(blast_aux_tex_, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
+    // 3. Dedicated 512x512 HD 2x2 atlas of ragged billowing turbulent smoke puffs with baked normals (role = 5)
+    constexpr uint32_t kTr = 512;
+    constexpr uint32_t kCell = 256;
+    if (CreateImage(debris_trail_tex_, VK_FORMAT_R8G8B8A8_UNORM, kTr, kTr, 1, 1, 1, kSampled, VK_IMAGE_VIEW_TYPE_2D)) {
+        Alloc at = Upload(VkDeviceSize(kTr) * kTr * 4, 16);
+        if (at.cpu) {
+            auto puff_density = [&](float cx, float cy, float seed) -> float {
+                // Domain-warped multi-octave turbulence + irregular cauliflower sub-lobes (never a smooth oval/hose)
+                float w1 = fbm(cx * 2.9f + seed * 3.1f, cy * 2.9f + seed * 1.7f) - 0.5f;
+                float w2 = fbm(cx * 2.9f - seed * 2.3f + 5.4f, cy * 2.9f + seed * 4.1f + 2.2f) - 0.5f;
+                float wx = cx + w1 * 0.62f;
+                float wy = cy + w2 * 0.62f;
+                float r = std::sqrt(wx * wx + wy * wy);
+                // 4 irregular torn sub-lobes per quadrant
+                float lobes = 0.0f;
+                for (int k = 0; k < 4; k++) {
+                    float a = seed * 2.1f + float(k) * 1.57f + 0.45f * std::sin(seed + float(k) * 2.3f);
+                    float ox = std::cos(a) * (0.20f + 0.14f * std::sin(seed * 3.0f + float(k)));
+                    float oy = std::sin(a) * (0.20f + 0.14f * std::cos(seed * 2.4f + float(k)));
+                    float lr = std::sqrt((wx - ox) * (wx - ox) + (wy - oy) * (wy - oy));
+                    lobes = std::max(lobes, std::clamp(1.0f - lr / (0.48f + 0.10f * float(k & 1)), 0.0f, 1.0f));
+                }
+                float macro = std::max(lobes, std::clamp(1.0f - r / 0.78f, 0.0f, 1.0f));
+                float billow = fbm(wx * 5.6f + seed * 7.2f, wy * 5.6f - seed * 5.1f);
+                float grit = fbm(cx * 14.0f - seed * 4.0f, cy * 14.0f + seed * 6.0f);
+                float ragged = (billow * 0.72f + grit * 0.38f) - 0.42f;
+                float d = macro * 1.15f + ragged * 0.68f - r * 0.44f;
+                float edge = std::clamp(1.0f - std::max(0.0f, (std::sqrt(cx * cx + cy * cy) - 0.68f) / 0.30f), 0.0f, 1.0f);
+                return std::clamp(d * edge, 0.0f, 1.0f);
+            };
+            for (uint32_t y = 0; y < kTr; y++) {
+                uint8_t* dst = at.cpu + size_t(y) * kTr * 4;
+                uint32_t qy = y / kCell;
+                float cy = (float(y % kCell) / float(kCell - 1)) * 2.0f - 1.0f;
+                for (uint32_t x = 0; x < kTr; x++) {
+                    uint32_t qx = x / kCell;
+                    float cx = (float(x % kCell) / float(kCell - 1)) * 2.0f - 1.0f;
+                    float seed = float(qy * 2 + qx) * 3.7f + 1.3f;
+                    float h0 = puff_density(cx, cy, seed);
+                    float hx = puff_density(cx + 0.025f, cy, seed) - h0;
+                    float hy = puff_density(cx, cy + 0.025f, seed) - h0;
+                    float nx = std::clamp(cx * 0.45f - hx * 3.4f, -0.95f, 0.95f);
+                    float ny = std::clamp(-cy * 0.45f + hy * 3.4f, -0.95f, 0.95f);
+                    // Crisp torn cloud alpha contrast so silhouettes look genuinely ragged and HD
+                    float alpha = std::clamp(std::pow(std::max(0.0f, (h0 - 0.06f) / 0.88f), 0.72f) * 1.12f, 0.0f, 1.0f);
+                    float depth = std::clamp(0.32f + h0 * 0.78f, 0.0f, 1.0f);
+                    dst[x * 4 + 0] = uint8_t(std::lround((nx * 0.5f + 0.5f) * 255.0f));
+                    dst[x * 4 + 1] = uint8_t(std::lround((ny * 0.5f + 0.5f) * 255.0f));
+                    dst[x * 4 + 2] = uint8_t(std::lround(depth * 255.0f));
+                    dst[x * 4 + 3] = uint8_t(std::lround(alpha * 255.0f));
+                }
+            }
+            EndRender();
+            Transition(debris_trail_tex_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+            VkBufferImageCopy c3{at.off, 0, 0, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {0, 0, 0}, {kTr, kTr, 1}};
+            vkCmdCopyBufferToImage(Cb(), at.buf, debris_trail_tex_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c3);
+            Transition(debris_trail_tex_, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        } else {
+            Destroy(debris_trail_tex_);
+        }
+    }
 }
 
 void VulkanBackend::DrawBlasts3D() {
@@ -3312,40 +3899,38 @@ void VulkanBackend::DrawBlasts3D() {
     if (!game::BuildBlastRenderData(scene_view_, blast_batch_)) return;
     if (!blast_tex_tried_) UploadBlastTex();
 
-    // Everything uploaded BEFORE BeginRender (a full ring calls Submit)
     struct SpriteVtx {
         float pos[3];
         float corner_size_rot[4];
-        float frame_alpha_add_pad[4];
-        float tint[3];
+        float frame_alpha_add_role[4];
+        float dir_preset[4];
+        float tint_seed[4];
     };
     struct DebrisVtx {
         float pos[3];
         float nrm[3];
         float shade_hot[4];
-        float lpos_alpha[4];
-    };
-    struct CraterVtx {
-        float pos[3];
-        float uv[2];
-        float meta[3];
+        float uv_kind_alpha[4];
     };
     struct BlastCbuf {
-        float row0[4], row1[4], row2[4], row3[4], camR[4], camU[4];
+        float row0[4], row1[4], row2[4], row3[4];
+        float camR[4], camU[4], camPos[4];
+        float sceneAmb[4], sunDir[4], sunCol[4], fogCol[4];
+        float ltPos[4][4], ltCol[4][4];
+        float invRow0[4], invRow1[4], invRow2[4], invRow3[4];
     };
 
-    const size_t n_craters = blast_batch_.craters.size();
     const size_t n_debris = blast_batch_.debris.size();
-    const size_t n_sprites = blast_tex_ ? blast_batch_.sprites.size() : 0;
-    if (!n_craters && !n_debris && !n_sprites) return;
+    const size_t n_sprites = (blast_tex_ || blast_aux_tex_ || debris_trail_tex_) ? blast_batch_.sprites.size() : 0;
+    const bool has_world_flash = !blast_batch_.lights.empty() && scene_ds_->img.view != VK_NULL_HANDLE;
+    if (!n_debris && !n_sprites && !has_world_flash) return;
 
     VkDeviceSize need = kUboRange + 1024;
-    if (n_craters) need += n_craters * (4 * sizeof(CraterVtx) + 6 * sizeof(uint16_t)) + 32;
     if (n_debris) need += n_debris * (24 * sizeof(DebrisVtx) + 36 * sizeof(uint16_t)) + 32;
     if (n_sprites) need += n_sprites * (4 * sizeof(SpriteVtx) + 6 * sizeof(uint16_t)) + 32;
     if (need < kUploadSize / 4 && CurrentFrame().used + need > kUploadSize) Submit(true, false);
 
-    float vp_mat[16], full[16];
+    float vp_mat[16], full[16], inv_full[16];
     MatMul(scene_view_, scene_proj_, vp_mat);
     float sx = float(scene_vp_.w) / scene_rt_->gw;
     float sy = float(scene_vp_.h) / scene_rt_->gh;
@@ -3353,6 +3938,7 @@ void VulkanBackend::DrawBlasts3D() {
     float oy = 1.0f - (2.0f * scene_vp_.y + scene_vp_.h) / scene_rt_->gh;
     float vpm[16] = {sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, scene_vp_.max_z - scene_vp_.min_z, 0, ox, oy, scene_vp_.min_z, 1};
     MatMul(vp_mat, vpm, full);
+    bool inv_ok = InvMat4(full, inv_full);
 
     float rx = scene_view_[0], ry = scene_view_[4], rz = scene_view_[8];
     float rl = std::sqrt(rx * rx + ry * ry + rz * rz);
@@ -3361,6 +3947,13 @@ void VulkanBackend::DrawBlasts3D() {
     float ul = std::sqrt(ux * ux + uy * uy + uz * uz);
     if (ul > 1e-4f) { ux /= ul; uy /= ul; uz /= ul; } else { ux = 0; uy = 1; uz = 0; }
 
+    // Camera world position from orthonormal view matrix (-R^T * T)
+    float tx = scene_view_[12], ty = scene_view_[13], tz = scene_view_[14];
+    float fx = scene_view_[2], fy = scene_view_[6], fz = scene_view_[10];
+    float cxPos = -(rx * tx + ux * ty + fx * tz);
+    float cyPos = -(ry * tx + uy * ty + fy * tz);
+    float czPos = -(rz * tx + uz * ty + fz * tz);
+
     BlastCbuf cb{};
     std::memcpy(cb.row0, full + 0, 16);
     std::memcpy(cb.row1, full + 4, 16);
@@ -3368,54 +3961,68 @@ void VulkanBackend::DrawBlasts3D() {
     std::memcpy(cb.row3, full + 12, 16);
     cb.camR[0] = rx; cb.camR[1] = ry; cb.camR[2] = rz;
     cb.camU[0] = ux; cb.camU[1] = uy; cb.camU[2] = uz;
+    cb.camPos[0] = cxPos; cb.camPos[1] = cyPos; cb.camPos[2] = czPos;
+    std::memcpy(cb.sceneAmb, scene_amb_, 16);
+    cb.sceneAmb[3] = (scene_world_tex_n_ > 0) ? 1.0f : 0.0f;
+    std::memcpy(cb.sunDir, scene_sun_dir_, 16);
+    std::memcpy(cb.sunCol, scene_sun_col_, 16);
+    std::memcpy(cb.fogCol, scene_fog_col_, 16);
+    for (size_t li = 0; li < blast_batch_.lights.size() && li < 4; li++) {
+        const game::BlastLight& bl = blast_batch_.lights[li];
+        cb.ltPos[li][0] = bl.pos[0]; cb.ltPos[li][1] = bl.pos[1]; cb.ltPos[li][2] = bl.pos[2];
+        cb.ltPos[li][3] = bl.radius;
+        cb.ltCol[li][0] = bl.color[0]; cb.ltCol[li][1] = bl.color[1]; cb.ltCol[li][2] = bl.color[2];
+        cb.ltCol[li][3] = bl.intensity;
+    }
+    if (inv_ok) {
+        std::memcpy(cb.invRow0, inv_full + 0, 16);
+        std::memcpy(cb.invRow1, inv_full + 4, 16);
+        std::memcpy(cb.invRow2, inv_full + 8, 16);
+        std::memcpy(cb.invRow3, inv_full + 12, 16);
+    }
     Alloc cbuf = Constants(&cb, sizeof(cb));
 
-    Alloc cr_vb{}, cr_ib{}, db_vb{}, db_ib{}, sp_vb{}, sp_ib{};
-    if (n_craters) {
-        cr_vb = Upload(n_craters * 4 * sizeof(CraterVtx), 16);
-        cr_ib = Upload(n_craters * 6 * sizeof(uint16_t), 4);
-        if (cr_vb.cpu && cr_ib.cpu) {
-            auto* v = reinterpret_cast<CraterVtx*>(cr_vb.cpu);
-            auto* idx = reinterpret_cast<uint16_t*>(cr_ib.cpu);
-            static const float kQuad[4][2] = {{-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 1.0f}};
-            for (size_t i = 0; i < n_craters; i++) {
-                const game::BlastCraterInstance& c = blast_batch_.craters[i];
-                for (int k = 0; k < 4; k++) {
-                    float lx = kQuad[k][0], ly = kQuad[k][1];
-                    CraterVtx& o = v[i * 4 + k];
-                    o.pos[0] = c.pos[0] + (c.right[0] * lx + c.up[0] * ly) * c.radius;
-                    o.pos[1] = c.pos[1] + (c.right[1] * lx + c.up[1] * ly) * c.radius;
-                    o.pos[2] = c.pos[2] + (c.right[2] * lx + c.up[2] * ly) * c.radius;
-                    o.uv[0] = lx;
-                    o.uv[1] = ly;
-                    o.meta[0] = c.age_sec;
-                    o.meta[1] = c.fade;
-                    o.meta[2] = c.seed;
-                }
-                uint16_t base = uint16_t(i * 4);
-                idx[i * 6 + 0] = base + 0; idx[i * 6 + 1] = base + 1; idx[i * 6 + 2] = base + 2;
-                idx[i * 6 + 3] = base + 0; idx[i * 6 + 4] = base + 2; idx[i * 6 + 5] = base + 3;
-            }
+    VkCommandBuffer cmd = Cb();
+    float sc = float(scene_rt_->w) / scene_rt_->gw;
+    int32_t sx0 = int32_t(scene_vp_.x * sc);
+    int32_t sy0 = int32_t(scene_vp_.y * sc);
+    int32_t sx1 = int32_t((scene_vp_.x + scene_vp_.w) * sc);
+    int32_t sy1 = int32_t((scene_vp_.y + scene_vp_.h) * sc);
+
+    // 1. Add dynamic explosion flash lighting onto existing Xbox world geometry via scene depth reconstruction
+    if (has_world_flash && inv_ok) {
+        VkPipeline wp = FullScreenPipeline(kBlastWorldLightHlsl, "psmain", scene_rt_->img.fmt, VK_FORMAT_UNDEFINED, true);
+        if (wp) {
+            Transition(scene_ds_->img, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            const VkImageView lviews[4] = {scene_ds_->img.view, dummy_[0].view, dummy_[0].view, dummy_[0].view};
+            const VkSampler lsamplers[4] = {linear_, point_, linear_, linear_};
+            VkDescriptorSet lset = Set(lviews, lsamplers);
+            BeginRender(&scene_rt_->img, nullptr);
+            scene_rt_->drawn = true;
+            SetViewport(0, 0, float(scene_rt_->w), float(scene_rt_->h));
+            SetScissor(sx0, sy0, sx1, sy1);
+            vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, wp);
+            BindSet(lset, cbuf.off, cbuf.off);
+            vkCmdDraw(cmd, 3, 1, 0, 0);
         }
     }
 
+    Alloc db_vb{}, db_ib{}, sp_vb{}, sp_ib{};
     if (n_debris) {
         db_vb = Upload(n_debris * 24 * sizeof(DebrisVtx), 16);
         db_ib = Upload(n_debris * 36 * sizeof(uint16_t), 4);
         if (db_vb.cpu && db_ib.cpu) {
             auto* v = reinterpret_cast<DebrisVtx*>(db_vb.cpu);
             auto* idx = reinterpret_cast<uint16_t*>(db_ib.cpu);
-            static const float kNrm[6][3] = {
-                {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}
+            static const int kFaces[6][4] = {
+                {1, 3, 7, 5},  // +X
+                {4, 6, 2, 0},  // -X
+                {2, 6, 7, 3},  // +Y
+                {4, 0, 1, 5},  // -Y
+                {4, 5, 7, 6},  // +Z
+                {1, 0, 2, 3},  // -Z
             };
-            static const float kFacePts[6][4][3] = {
-                {{1, -1, -1}, {1, 1, -1}, {1, 1, 1}, {1, -1, 1}},
-                {{-1, -1, 1}, {-1, 1, 1}, {-1, 1, -1}, {-1, -1, -1}},
-                {{-1, 1, -1}, {-1, 1, 1}, {1, 1, 1}, {1, 1, -1}},
-                {{-1, -1, 1}, {-1, -1, -1}, {1, -1, -1}, {1, -1, 1}},
-                {{-1, -1, 1}, {1, -1, 1}, {1, 1, 1}, {-1, 1, 1}},
-                {{1, -1, -1}, {-1, -1, -1}, {-1, 1, -1}, {1, 1, -1}},
-            };
+            static const float kQuadUV[4][2] = {{0.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, 0.0f}, {0.0f, 0.0f}};
             for (size_t i = 0; i < n_debris; i++) {
                 const game::BlastDebrisInstance& d = blast_batch_.debris[i];
                 float cx = std::cos(d.rot[0]), sxr = std::sin(d.rot[0]);
@@ -3430,30 +4037,62 @@ void VulkanBackend::DrawBlasts3D() {
                     out[1] = x2 * szr + y1 * cz;
                     out[2] = z2;
                 };
+
+                // Procedurally fracture/taper 8 corners so masonry is jagged instead of clean cubes
+                float corners[8][3];
+                for (int c = 0; c < 8; c++) {
+                    float lx = (c & 1) ? 1.0f : -1.0f;
+                    float ly = (c & 2) ? 1.0f : -1.0f;
+                    float lz = (c & 4) ? 1.0f : -1.0f;
+                    float h = std::fmod(std::fabs(std::sin(d.seed * 12.9898f + float(c) * 78.233f)) * 43758.5453f, 1.0f);
+                    float taper = (d.kind == 1) ? (0.85f + 0.15f * h)
+                                : (d.kind == 2) ? (0.62f + 0.52f * h)
+                                                : (0.68f + 0.48f * h);
+                    float loc[3] = {
+                        lx * d.half_ext[0] * taper,
+                        ly * d.half_ext[1] * (d.kind == 2 ? (0.7f + 0.7f * h) : (0.75f + 0.35f * h)),
+                        lz * d.half_ext[2] * (0.72f + 0.42f * std::fmod(h * 7.3f, 1.0f)),
+                    };
+                    if (d.kind == 2 && (c & 1)) loc[1] += d.half_ext[0] * 0.25f * (h - 0.5f);  // slight bend
+                    rot_vec(loc, corners[c]);
+                }
+
+                float uv_off_x = std::fmod(d.seed * 0.173f, 1.0f);
+                float uv_off_y = std::fmod(d.seed * 0.317f, 1.0f);
                 for (int f = 0; f < 6; f++) {
-                    float wn[3];
-                    rot_vec(kNrm[f], wn);
+                    const float* p0 = corners[kFaces[f][0]];
+                    const float* p1 = corners[kFaces[f][1]];
+                    const float* p2 = corners[kFaces[f][2]];
+                    float e1[3] = {p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]};
+                    float e2[3] = {p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]};
+                    float wn[3] = {
+                        e1[1] * e2[2] - e1[2] * e2[1],
+                        e1[2] * e2[0] - e1[0] * e2[2],
+                        e1[0] * e2[1] - e1[1] * e2[0],
+                    };
+                    float wl = std::sqrt(wn[0] * wn[0] + wn[1] * wn[1] + wn[2] * wn[2]);
+                    if (wl > 1e-5f) { wn[0] /= wl; wn[1] /= wl; wn[2] /= wl; }
+                    else { wn[0] = 0; wn[1] = 1; wn[2] = 0; }
+
                     for (int k = 0; k < 4; k++) {
-                        float loc[3] = {kFacePts[f][k][0] * d.half_ext[0],
-                                        kFacePts[f][k][1] * d.half_ext[1],
-                                        kFacePts[f][k][2] * d.half_ext[2]};
-                        float wr[3];
-                        rot_vec(loc, wr);
+                        const float* wp = corners[kFaces[f][k]];
                         size_t vi = i * 24 + size_t(f) * 4 + size_t(k);
                         DebrisVtx& o = v[vi];
-                        o.pos[0] = d.pos[0] + wr[0];
-                        o.pos[1] = d.pos[1] + wr[1];
-                        o.pos[2] = d.pos[2] + wr[2];
+                        o.pos[0] = d.pos[0] + wp[0];
+                        o.pos[1] = d.pos[1] + wp[1];
+                        o.pos[2] = d.pos[2] + wp[2];
                         o.nrm[0] = wn[0]; o.nrm[1] = wn[1]; o.nrm[2] = wn[2];
                         o.shade_hot[0] = d.shade[0]; o.shade_hot[1] = d.shade[1];
                         o.shade_hot[2] = d.shade[2]; o.shade_hot[3] = d.hot;
-                        o.lpos_alpha[0] = loc[0]; o.lpos_alpha[1] = loc[1];
-                        o.lpos_alpha[2] = loc[2]; o.lpos_alpha[3] = d.alpha;
+                        o.uv_kind_alpha[0] = uv_off_x + kQuadUV[k][0] * 0.55f;
+                        o.uv_kind_alpha[1] = uv_off_y + kQuadUV[k][1] * 0.55f;
+                        o.uv_kind_alpha[2] = float(d.kind);
+                        o.uv_kind_alpha[3] = d.alpha;
                     }
-                    uint16_t base = uint16_t(i * 24 + f * 4);
+                    uint16_t vbase = uint16_t(i * 24 + f * 4);
                     size_t ii = i * 36 + size_t(f) * 6;
-                    idx[ii + 0] = base + 0; idx[ii + 1] = base + 1; idx[ii + 2] = base + 2;
-                    idx[ii + 3] = base + 0; idx[ii + 4] = base + 2; idx[ii + 5] = base + 3;
+                    idx[ii + 0] = vbase + 0; idx[ii + 1] = vbase + 1; idx[ii + 2] = vbase + 2;
+                    idx[ii + 3] = vbase + 0; idx[ii + 4] = vbase + 2; idx[ii + 5] = vbase + 3;
                 }
             }
         }
@@ -3475,62 +4114,62 @@ void VulkanBackend::DrawBlasts3D() {
                     o.corner_size_rot[1] = kQuad[k][1];
                     o.corner_size_rot[2] = sp.size;
                     o.corner_size_rot[3] = sp.rot;
-                    o.frame_alpha_add_pad[0] = sp.frame;
-                    o.frame_alpha_add_pad[1] = sp.alpha;
-                    o.frame_alpha_add_pad[2] = sp.additive;
-                    o.frame_alpha_add_pad[3] = 0.0f;
-                    o.tint[0] = sp.tint[0]; o.tint[1] = sp.tint[1]; o.tint[2] = sp.tint[2];
+                    o.frame_alpha_add_role[0] = sp.frame;
+                    o.frame_alpha_add_role[1] = sp.alpha;
+                    o.frame_alpha_add_role[2] = sp.additive;
+                    o.frame_alpha_add_role[3] = sp.role;
+                    o.dir_preset[0] = sp.dir[0];
+                    o.dir_preset[1] = sp.dir[1];
+                    o.dir_preset[2] = sp.dir[2];
+                    o.dir_preset[3] = sp.preset;
+                    o.tint_seed[0] = sp.tint[0];
+                    o.tint_seed[1] = sp.tint[1];
+                    o.tint_seed[2] = sp.tint[2];
+                    o.tint_seed[3] = sp.seed;
                 }
-                uint16_t base = uint16_t(i * 4);
-                idx[i * 6 + 0] = base + 0; idx[i * 6 + 1] = base + 1; idx[i * 6 + 2] = base + 2;
-                idx[i * 6 + 3] = base + 0; idx[i * 6 + 4] = base + 2; idx[i * 6 + 5] = base + 3;
+                uint16_t vbase = uint16_t(i * 4);
+                idx[i * 6 + 0] = vbase + 0; idx[i * 6 + 1] = vbase + 1; idx[i * 6 + 2] = vbase + 2;
+                idx[i * 6 + 3] = vbase + 0; idx[i * 6 + 4] = vbase + 2; idx[i * 6 + 5] = vbase + 3;
             }
         }
     }
 
-    const VkImageView views[4] = {blast_tex_ ? blast_tex_.view : dummy_[0].view, VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE};
-    const VkSampler samplers[4] = {linear_, point_, point_, point_};
-    VkDescriptorSet set = Set(views, samplers);
+    if (!n_debris && !n_sprites) return;
+
+    VkImageView wtex0 = (scene_world_tex_n_ > 0 && scene_world_tex_[0]) ? scene_world_tex_[0] : dummy_[0].view;
+    VkImageView wtex1 = (scene_world_tex_n_ > 1 && scene_world_tex_[1]) ? scene_world_tex_[1] : wtex0;
+    const VkImageView debris_views[4] = {
+        blast_tex_ ? blast_tex_.view : dummy_[0].view,
+        blast_aux_tex_ ? blast_aux_tex_.view : dummy_[0].view,
+        wtex0,
+        wtex1,
+    };
+    const VkImageView sprite_views[4] = {
+        blast_tex_ ? blast_tex_.view : dummy_[0].view,
+        blast_aux_tex_ ? blast_aux_tex_.view : dummy_[0].view,
+        debris_trail_tex_ ? debris_trail_tex_.view : dummy_[0].view,
+        dummy_[0].view,
+    };
+    const VkSampler samplers[4] = {linear_, linear_, linear_, linear_};
 
     BeginRender(&scene_rt_->img, &scene_ds_->img);
     scene_rt_->drawn = true;
-    VkCommandBuffer cmd = Cb();
     SetViewport(0, 0, float(scene_rt_->w), float(scene_rt_->h));
-    float sc = float(scene_rt_->w) / scene_rt_->gw;
-    SetScissor(int32_t(scene_vp_.x * sc), int32_t(scene_vp_.y * sc),
-               int32_t((scene_vp_.x + scene_vp_.w) * sc), int32_t((scene_vp_.y + scene_vp_.h) * sc));
-
-    if (n_craters && cr_vb.cpu && cr_ib.cpu) {
-        static const VkVertexInputAttributeDescription attrs[] = {
-            {0, 0, VK_FORMAT_R32G32B32_SFLOAT, uint32_t(offsetof(CraterVtx, pos))},
-            {1, 0, VK_FORMAT_R32G32_SFLOAT, uint32_t(offsetof(CraterVtx, uv))},
-            {2, 0, VK_FORMAT_R32G32B32_SFLOAT, uint32_t(offsetof(CraterVtx, meta))},
-        };
-        VkPipeline p = Custom3DPipeline(kBlastCrater3DHlsl, uint32_t(sizeof(CraterVtx)), attrs, 3,
-                                        scene_rt_->img.fmt, scene_ds_->img.fmt, scene_zfunc_, false,
-                                        VK_CULL_MODE_NONE, 1, -24, -1.5f);
-        if (p) {
-            vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
-            BindSet(set, cbuf.off, cbuf.off);
-            vkCmdBindVertexBuffers(cmd, 0, 1, &cr_vb.buf, &cr_vb.off);
-            vkCmdBindIndexBuffer(cmd, cr_ib.buf, cr_ib.off, VK_INDEX_TYPE_UINT16);
-            vkCmdDrawIndexed(cmd, uint32_t(n_craters * 6), 1, 0, 0, 0);
-        }
-    }
+    SetScissor(sx0, sy0, sx1, sy1);
 
     if (n_debris && db_vb.cpu && db_ib.cpu) {
         static const VkVertexInputAttributeDescription attrs[] = {
             {0, 0, VK_FORMAT_R32G32B32_SFLOAT, uint32_t(offsetof(DebrisVtx, pos))},
             {1, 0, VK_FORMAT_R32G32B32_SFLOAT, uint32_t(offsetof(DebrisVtx, nrm))},
             {2, 0, VK_FORMAT_R32G32B32A32_SFLOAT, uint32_t(offsetof(DebrisVtx, shade_hot))},
-            {3, 0, VK_FORMAT_R32G32B32A32_SFLOAT, uint32_t(offsetof(DebrisVtx, lpos_alpha))},
+            {3, 0, VK_FORMAT_R32G32B32A32_SFLOAT, uint32_t(offsetof(DebrisVtx, uv_kind_alpha))},
         };
         VkPipeline p = Custom3DPipeline(kBlastDebris3DHlsl, uint32_t(sizeof(DebrisVtx)), attrs, 4,
                                         scene_rt_->img.fmt, scene_ds_->img.fmt, scene_zfunc_, true,
                                         VK_CULL_MODE_NONE, 2, 0, 0.0f);
         if (p) {
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
-            BindSet(set, cbuf.off, cbuf.off);
+            BindSet(Set(debris_views, samplers), cbuf.off, cbuf.off);
             vkCmdBindVertexBuffers(cmd, 0, 1, &db_vb.buf, &db_vb.off);
             vkCmdBindIndexBuffer(cmd, db_ib.buf, db_ib.off, VK_INDEX_TYPE_UINT16);
             vkCmdDrawIndexed(cmd, uint32_t(n_debris * 36), 1, 0, 0, 0);
@@ -3541,15 +4180,16 @@ void VulkanBackend::DrawBlasts3D() {
         static const VkVertexInputAttributeDescription attrs[] = {
             {0, 0, VK_FORMAT_R32G32B32_SFLOAT, uint32_t(offsetof(SpriteVtx, pos))},
             {1, 0, VK_FORMAT_R32G32B32A32_SFLOAT, uint32_t(offsetof(SpriteVtx, corner_size_rot))},
-            {2, 0, VK_FORMAT_R32G32B32A32_SFLOAT, uint32_t(offsetof(SpriteVtx, frame_alpha_add_pad))},
-            {3, 0, VK_FORMAT_R32G32B32_SFLOAT, uint32_t(offsetof(SpriteVtx, tint))},
+            {2, 0, VK_FORMAT_R32G32B32A32_SFLOAT, uint32_t(offsetof(SpriteVtx, frame_alpha_add_role))},
+            {3, 0, VK_FORMAT_R32G32B32A32_SFLOAT, uint32_t(offsetof(SpriteVtx, dir_preset))},
+            {4, 0, VK_FORMAT_R32G32B32A32_SFLOAT, uint32_t(offsetof(SpriteVtx, tint_seed))},
         };
-        VkPipeline p = Custom3DPipeline(kBlastSprite3DHlsl, uint32_t(sizeof(SpriteVtx)), attrs, 4,
+        VkPipeline p = Custom3DPipeline(kBlastSprite3DHlsl, uint32_t(sizeof(SpriteVtx)), attrs, 5,
                                         scene_rt_->img.fmt, scene_ds_->img.fmt, scene_zfunc_, false,
                                         VK_CULL_MODE_NONE, 1, 0, 0.0f);
         if (p) {
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
-            BindSet(set, cbuf.off, cbuf.off);
+            BindSet(Set(sprite_views, samplers), cbuf.off, cbuf.off);
             vkCmdBindVertexBuffers(cmd, 0, 1, &sp_vb.buf, &sp_vb.off);
             vkCmdBindIndexBuffer(cmd, sp_ib.buf, sp_ib.off, VK_INDEX_TYPE_UINT16);
             vkCmdDrawIndexed(cmd, uint32_t(n_sprites * 6), 1, 0, 0, 0);
@@ -3954,6 +4594,8 @@ void VulkanBackend::Present(const Surface& front) {
     scene_captured_ = false;
     blasts_drawn_ = false;
     scene_rt_ = scene_ds_ = nullptr;
+    scene_world_tex_[0] = scene_world_tex_[1] = VK_NULL_HANDLE;
+    scene_world_tex_n_ = 0;
     Submit(false, shown);
     present_value_[presents_ % (kFrames + 1)].store(value_);
     if (shown) {

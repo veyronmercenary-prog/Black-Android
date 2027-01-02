@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   FileCheck2,
+  Flame,
   Gamepad2,
   Monitor,
   RefreshCw,
@@ -16,6 +17,7 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
+import { BlastPreviewView } from './blast/BlastPreviewView';
 import {
   AA_NAMES,
   AA_VALUES,
@@ -72,7 +74,7 @@ import {
   type IsoCheckResult,
 } from './utils';
 
-type TabId = 'cheats' | 'weapons' | 'touch' | 'graphics' | 'general' | 'effects';
+type TabId = 'preview' | 'cheats' | 'weapons' | 'touch' | 'graphics' | 'general' | 'effects';
 
 const STORAGE_KEY = 'black_android_web_state_v2';
 
@@ -210,7 +212,7 @@ export default function App() {
   const [android, setAndroid] = useState<AndroidSettings>(initial.android);
   const [layout, setLayout] = useState<LayoutSettings>(initial.layout);
   const [weapons, setWeapons] = useState<WeaponState>(initial.weapons);
-  const [tab, setTab] = useState<TabId>('cheats');
+  const [tab, setTab] = useState<TabId>('preview');
   const [toast, setToast] = useState<string>('');
   const [selectedControl, setSelectedControl] = useState<string>('fire');
   const [isoResult, setIsoResult] = useState<IsoCheckResult | null>(null);
@@ -391,6 +393,7 @@ export default function App() {
   const effectQuality = getEffectQuality(options.effects_off);
 
   const tabs: Array<{ id: TabId; label: string; icon: typeof ShieldAlert }> = [
+    { id: 'preview', label: '3D PREVIEW', icon: Flame },
     { id: 'cheats', label: 'CHEATS', icon: ShieldAlert },
     { id: 'weapons', label: 'WEAPONS', icon: Crosshair },
     { id: 'touch', label: 'TOUCH', icon: Gamepad2 },
@@ -410,7 +413,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#090806] text-[#e6e0d6]">
-      <header className="sticky top-0 z-20 border-b border-[#251f16] bg-[#0d0b08]/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-[#251f16] bg-[#0d0b08]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-3">
             <img
@@ -470,7 +473,8 @@ export default function App() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto max-w-6xl px-4 py-4">
+        {tab === 'preview' && <BlastPreviewView blastSoundRand={options.blast_sound_rand} />}
         {tab === 'cheats' && (
           <div className="space-y-2">
             <div className="mb-4 flex items-center justify-between">

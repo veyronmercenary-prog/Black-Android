@@ -791,6 +791,25 @@ bool IsExplosiveWeapon(uint32_t weapon, bool& is_m203) {
     return false;
 }
 
+float WeaponClassDamage(uint32_t weapon, bool is_alt_fire) {
+    if (!weapon) return 24.0f;
+    std::string code = WeaponCode(weapon);
+    if (is_alt_fire && (code == "BNS" || HasAltMagazine(weapon))) return 225.0f;  // M203 HE grenade
+    if (code == "RPG") return 320.0f;
+    if (code == "GRL") return 220.0f;
+    if (code == "SNR" || code == "SN5" || code == "MGN" || code == "MG5") return 112.0f;
+    if (code == "SHG" || code == "SH5" || code == "RM1" || code == "RM5") return 88.0f;
+    if (code == "HVY" || code == "HV5") return 34.0f;
+    if (code == "AK1" || code == "AK5" || code == "ASR" || code == "AS5" ||
+        code == "M16" || code == "M45" || code == "BNS")
+        return 30.0f;
+    if (code == "P90" || code == "P95" || code == "MP1" || code == "MP5" ||
+        code == "SMG" || code == "SM5" || code == "SM3" || code == "MC5")
+        return 21.0f;
+    if (code == "PST" || code == "PS5" || code == "GK1" || code == "GK5") return 20.0f;
+    return 28.0f;
+}
+
 }  // namespace weapons
 
 // game thread, each menu and HUD tick (hooks.cpp MenuTick)

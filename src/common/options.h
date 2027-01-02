@@ -61,8 +61,8 @@ struct Options {
     uint32_t icbm_count = 20;   // cheat: ICBM rocket salvo count (10 to 60)
     uint32_t icbm_type = 1;     // cheat: ICBM explosion preset (0..6, default 1 = RPG)
     uint32_t realistic_physics = 0;  // cheat: ragdoll & physics tuning (0 off, 1 realistic, 2 cinematic)
-    bool realistic_destruction = false;  // cheat: amplified structural blast waves, shards, and chain reactions
-    bool explosive_construction = false;  // cheat: shooting buildings repeatedly triggers chained fuel-tank demolition
+    bool realistic_destruction = false;  // cheat: almost all buildings/walls/objects crumble into 3D rubble + dust (no mega-blast)
+    bool explosive_construction = false;  // cheat: buildings/walls crumble AND erupt with chained fuel-tank/truck explosions
     uint32_t spawner_item = 0;  // cheat: spawner item (0 barrel, 1 fuel tank, 2 car, 3 truck, 4 fuel, 5 rpg, 6 normal)
     uint32_t spawner_mode = 0;  // cheat: spawner mode (0 auto prop/blast, 1 prop only, 2 blast only)
     bool no_recoil = false;  // cheat: the player's shots do not kick the view

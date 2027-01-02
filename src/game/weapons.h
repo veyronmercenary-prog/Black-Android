@@ -28,5 +28,6 @@ bool IsExplosiveWeapon(uint32_t weapon, bool& is_m203);  // game thread: RPG, gr
 bool IsM203Weapon(uint32_t weapon);       // game thread: M16A2 + M203 or any weapon with an under-barrel alt magazine
 bool IsPistolWeapon(uint32_t weapon);     // game thread: level 1 pistol (PST / PS5)
 bool IsGlockWeapon(uint32_t weapon);      // game thread: Glock pistol (GK1 / GK5)
+float WeaponClassDamage(uint32_t weapon, bool is_alt_fire);  // game thread: per-hit damage for structural fuel/building HP
 
 }  // namespace weapons
