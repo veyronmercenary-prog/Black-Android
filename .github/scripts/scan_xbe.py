@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Targeted Xbox XBE analyzer for Black (USA) round 9.
+"""Targeted Xbox XBE analyzer for Black (USA) round 10.
 
-Disassembles the 4 exact functions that play Black's REAL explosion sounds:
-  1. 0x0013C600..0x0013C7A0  (EXP_CAR / EXP_TRUCK / EXP_BUILD player, xref 0x0013C69D)
-  2. 0x00143520..0x001436A0  (EXPLOWQ0 player, xref 0x0014359D)
-  3. 0x0014DE80..0x0014DFF0  (EXPBASS player, xref 0x0014DF2A)
-  4. 0x001E0970..0x001E0B70  (SpawnExplosion sound type/slot selection before 0x001E0B62)
-  5. xrefs to VGExplosions (0x0029062C) and "Explosion" (0x00290398)
-  6. .rdata around EXPBASS (0x0028A480..0x0028A520)
+Finishes mapping Black's REAL built-in explosion audio engine:
+  1. Full .rdata scan for real base-40 explosion sound IDs (EXP*, GREN*, FUEL*, TANK*,
+     DRUM*, BARR*, TRUCK*, BUILD*, CAR*, RPG*, BLAST*, BOMB*, etc.) + variation counts + xrefs.
+  2. Exact disassembly starting cleanly at 0x0013C690 (EXP_CAR / EXP_TRUCK / EXP_BUILD player).
+  3. Caller of 0x0013C690 (0x0014A022).
+  4. End of SpawnExplosion cue call (0x001E0B50..0x001E0BF0).
+  5. FindSoundEvent (0x000BC260) and PlaySound3D (0x000BD490) calling conventions.
+  6. Callers of EXPBASS (0x00150C44, 0x00150CC3, 0x00169566) and "Explosion" xref (0x0014314B).
 """
 
 from __future__ import annotations
 
 import os
+import re
 import struct
 import sys
 
@@ -21,12 +23,19 @@ from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 ALPHABET = " -/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_"
 
 RANGES = [
-    ("EXP_CAR/TRUCK/BUILD func (around 0x0013C69D)", 0x0013C5E0, 0x0013C7C0, 150),
-    ("EXPLOWQ0 func (around 0x0014359D)", 0x00143500, 0x001436C0, 140),
-    ("EXPBASS func (around 0x0014DF2A)", 0x0014DE70, 0x0014E000, 120),
-    ("SpawnExplosion sound select (0x001E0A80..0x001E0B70)", 0x001E0A80, 0x001E0B70, 90),
-    ("SpawnExplosion start (0x001E0970..0x001E0A80)", 0x001E0970, 0x001E0A80, 90),
+    ("EXP_CAR/TRUCK/BUILD func (0x0013C690..0x0013C820)", 0x0013C690, 0x0013C820, 160),
+    ("Caller of 0x0013C690 (0x00149FC0..0x0014A090)", 0x00149FC0, 0x0014A090, 80),
+    ("SpawnExplosion cue end (0x001E0B50..0x001E0BF0)", 0x001E0B50, 0x001E0BF0, 70),
+    ("FindSoundEvent (0x000BC260..0x000BC330)", 0x000BC260, 0x000BC330, 90),
+    ("PlaySound3D (0x000BD490..0x000BD540)", 0x000BD490, 0x000BD540, 80),
+    ("EXPBASS callers A (0x00150C10..0x00150CE0)", 0x00150C10, 0x00150CE0, 80),
+    ("EXPBASS caller B (0x00169530..0x00169590)", 0x00169530, 0x00169590, 45),
+    ("Explosion ValueDB xref (0x00143110..0x00143190)", 0x00143110, 0x00143190, 55),
 ]
+
+SOUND_ID_RE = re.compile(
+    r"(^EXP|^EX_|BLAST|BLST|BOOM|BOMB|GREN|FUEL|TANK|DRUM|BARR|TRUCK|BUILD|RPG|DETO|EXPL)"
+)
 
 
 def decode_b40(key: int) -> str | None:
@@ -38,6 +47,14 @@ def decode_b40(key: int) -> str | None:
         chars.append(ALPHABET[v % 40])
         v //= 40
     return "".join(reversed(chars)).rstrip(" ")
+
+
+def is_clean_b40(s: str | None) -> bool:
+    if not s or len(s) < 4:
+        return False
+    if " " in s or "-" in s or "/" in s:
+        return False
+    return all(c.isupper() or c.isdigit() or c == "_" for c in s)
 
 
 class Xbe:
@@ -104,25 +121,8 @@ class Xbe:
             idx += 1
         return callers
 
-    def find_func_start(self, va: int, max_back: int = 0x400) -> int:
-        sec = self.section_bytes(".text")
-        if not sec:
-            return va
-        tv, raw = sec
-        cur = va - tv
-        for i in range(cur, max(4, cur - max_back), -1):
-            if raw[i - 1] in (0xCC, 0x90) and raw[i] not in (0xCC, 0x90):
-                pad = 0
-                j = i - 1
-                while j >= 0 and raw[j] in (0xCC, 0x90):
-                    pad += 1
-                    j -= 1
-                if pad >= 2:
-                    return tv + i
-        return va
 
-
-def disasm(md, xbe: Xbe, s_va: int, e_va: int, limit: int = 120) -> list[str]:
+def disasm(md: Cs, xbe: Xbe, s_va: int, e_va: int, limit: int = 120) -> list[str]:
     code = xbe.read_va(s_va, e_va - s_va)
     if not code:
         return [f"  <unreadable 0x{s_va:08X}..0x{e_va:08X}>"]
@@ -143,46 +143,77 @@ def main() -> int:
     md = Cs(CS_ARCH_X86, CS_MODE_32)
     out: list[str] = []
 
-    out.append("=== ROUND 9: REAL EXPLOSION SOUND PLAYERS (CAR / TRUCK / BUILD / BASS / LOWQ) ===")
+    out.append("=== ROUND 10: COMPLETE EXPLOSION SOUND IDS + REAL PLAYERS ===")
 
-    # 1. Function starts + callers for the 3 sound xrefs
-    for lbl, xva in [
-        ("EXP_CAR/TRUCK/BUILD (0x0013C69D)", 0x0013C69D),
-        ("EXPLOWQ0 (0x0014359D)", 0x0014359D),
-        ("EXPBASS (0x0014DF2A)", 0x0014DF2A),
-    ]:
-        fs = xbe.find_func_start(xva)
-        cs = xbe.find_callers(fs)
-        out.append(f"  {lbl}: func_start=0x{fs:08X}, callers={len(cs)} -> " + ", ".join(f"0x{c:08X}" for c in cs[:16]))
+    # 1. Raw bytes immediately before 0x0013C690 to confirm exact prologue
+    pre = xbe.read_va(0x0013C680, 16)
+    if pre:
+        out.append("  bytes 0x0013C680..0x0013C68F: " + " ".join(f"{b:02X}" for b in pre))
 
-    # 2. Check xrefs to VGExplosions / Explosion / Tank / Drum / truck strings
-    out.append("\n=== XREFS TO SOUND VALUE-DB STRINGS ===")
-    for nm, va in [
-        ("VGExplosions", 0x0029062C),
-        ("Explosion", 0x00290398),
-        ("Tank", 0x00290406),
-        ("Drum", 0x00290488),
-        ("truck", 0x0028F160),
-    ]:
-        refs = xbe.find_imm32_refs(va)
-        out.append(f"  {nm} (0x{va:08X}): xrefs=" + (", ".join(f"0x{r:08X}" for r in refs[:12]) or "none"))
-
-    # 3. Dump .rdata around EXPBASS
-    out.append("\n=== .RDATA AROUND EXPBASS (0x0028A480..0x0028A520) ===")
-    for va in range(0x0028A480, 0x0028A520, 8):
-        b = xbe.read_va(va, 8)
-        if len(b) == 8:
-            lo, hi = struct.unpack("<II", b)
-            s = decode_b40(lo | (hi << 32)) or ""
+    # 2. Scan ALL of .rdata (8-byte aligned and +4 aligned) for explosion-related base-40 IDs
+    out.append("\n=== .RDATA BASE-40 EXPLOSION SOUND IDS ===")
+    rdata = xbe.section_bytes(".rdata")
+    found_ids: list[str] = []
+    seen_va: set[int] = set()
+    if rdata:
+        rv, rbytes = rdata
+        for off in range(0, len(rbytes) - 8, 4):
+            lo, hi = struct.unpack_from("<II", rbytes, off)
+            # Filter out obvious float pairs (high byte 0x3F..0x44) and zero
+            if hi == 0 or lo == 0:
+                continue
+            s = decode_b40(lo | (hi << 32))
+            if not is_clean_b40(s):
+                continue
+            if not SOUND_ID_RE.search(s):
+                continue
+            va = rv + off
+            if va in seen_va:
+                continue
+            seen_va.add(va)
             refs = xbe.find_imm32_refs(va)
+            extra = ""
+            if off + 12 <= len(rbytes):
+                nxt = struct.unpack_from("<I", rbytes, off + 8)[0]
+                if 1 <= nxt <= 32:
+                    extra = f" next_u32={nxt}"
             rstr = ", ".join(f"0x{r:08X}" for r in refs[:6]) if refs else "-"
-            out.append(f"  0x{va:08X}: lo=0x{lo:08X} hi=0x{hi:08X} b40='{s}' xrefs=[{rstr}]")
+            # Skip unreferenced random false positives unless near known sound tables or contains '_'
+            if not refs and "_" not in s and not s.startswith(("EXP", "GREN", "FUEL", "TANK", "TRUCK", "BUILD")):
+                continue
+            found_ids.append(f"  0x{va:08X}: '{s}' lo=0x{lo:08X} hi=0x{hi:08X}{extra} xrefs=[{rstr}]")
+    out.extend(found_ids[:140])
+    if len(found_ids) > 140:
+        out.append(f"  ... ({len(found_ids) - 140} more)")
 
-    # 4. Also find function-table xrefs to 0x0028A7A0/B0/C0 in ALL sections
-    out.append("\n=== FLOAT CONSTANTS IN SPAWNEXPLOSION SOUND (0x00289F0C) ===")
-    f = xbe.read_va(0x00289F0C, 4)
-    if len(f) == 4:
-        out.append(f"  0x00289F0C = {struct.unpack('<f', f)[0]:.4f}")
+    # 3. Also print raw table at 0x0028A788..0x0028A820 (around EXP_CAR / EXP_TRUCK / EXP_BUILD)
+    out.append("\n=== .RDATA AROUND EXP_CAR/TRUCK/BUILD TABLE (0x0028A788..0x0028A820) ===")
+    for va in range(0x0028A788, 0x0028A820, 4):
+        b = xbe.read_va(va, 4)
+        if len(b) == 4:
+            u = struct.unpack("<I", b)[0]
+            s = ""
+            if va % 8 == 0:
+                b8 = xbe.read_va(va, 8)
+                if len(b8) == 8:
+                    lo, hi = struct.unpack("<II", b8)
+                    cand = decode_b40(lo | (hi << 32))
+                    if cand and is_clean_b40(cand):
+                        s = f" b40='{cand}'"
+            refs = xbe.find_imm32_refs(va)
+            rstr = f" xrefs=[{', '.join(f'0x{r:08X}' for r in refs[:4])}]" if refs else ""
+            out.append(f"  0x{va:08X}: 0x{u:08X} ({u}){s}{rstr}")
+
+    # 4. Also check callers of FindSoundEvent / PlaySound3D counts
+    out.append("\n=== SOUND ENGINE CALLER COUNTS ===")
+    for nm, va in [
+        ("sub_000BC260 (FindSoundEvent)", 0x000BC260),
+        ("sub_000BD490 (PlaySound3D)", 0x000BD490),
+        ("sub_0013C690 (EXP_CAR/TRUCK/BUILD)", 0x0013C690),
+        ("sub_0014DF10 (EXPBASS)", 0x0014DF10),
+    ]:
+        cs = xbe.find_callers(va)
+        out.append(f"  {nm}: callers={len(cs)} sample=" + ", ".join(f"0x{c:08X}" for c in cs[:8]))
 
     # 5. Dump targeted disassembly
     out.append("\n=== TARGETED DISASSEMBLY ===")
