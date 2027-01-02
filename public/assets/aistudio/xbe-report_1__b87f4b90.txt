@@ -1,0 +1,512 @@
+=== ROUND 8: NATIVE EXPLOSION SOUND SYSTEM & HASHES ===
+
+Callers of 0x0013C920 (PlaySoundByHash): 12 -> 0x0013C9CF, 0x0013CA2E, 0x0013EC8E, 0x00144017, 0x0014A0C4, 0x0014A0FF, 0x0014A223, 0x0014A256, 0x0014A493, 0x001E4376, 0x001E4475, 0x001E4503
+
+=== SOUND HASHES PASSED TO 0x0013C920 ===
+  @0x0013C9CF: <dynamic/indirect hash>
+  @0x0013CA2E: <dynamic/indirect hash>
+  @0x0013EC8E: <dynamic/indirect hash>
+  @0x00144017: <dynamic/indirect hash>
+  @0x0014A0C4: 'EXPLOSION' (hi=0x684BBB04 lo=0x84A09400)
+  @0x0014A0FF: 'DESTSTREAM' (hi=0x5FB8CAB6 lo=0x04A05E40)
+  @0x0014A223: 'DESTSTREAM' (hi=0x5FB8CAB6 lo=0x04A05E40)
+  @0x0014A256: 'EXPLOSION' (hi=0x684BBB04 lo=0x84A09400)
+  @0x0014A493: 'EXPLOSION' (hi=0x684BBB04 lo=0x84A09400)
+  @0x001E4376: 'ENEMYRPG' (hi=0x66CCFC6D lo=0xDB243000)
+  @0x001E4475: 'EXPLOSION' (hi=0x684BBB04 lo=0x84A09400)
+  @0x001E4503: 'ENEMYRPG' (hi=0x66CCFC6D lo=0xDB243000)
+
+=== .RDATA SOUND HASH TABLE (0x0028A740..0x0028A840) ===
+  0x0028A740: lo=0x24048C00 hi=0x9B61608E b40='NORMAL_03' xrefs=[-]
+  0x0028A748: lo=0x24058600 hi=0x9B61608E b40='NORMAL_04' xrefs=[-]
+  0x0028A750: lo=0x24068000 hi=0x9B61608E b40='NORMAL_05' xrefs=[-]
+  0x0028A758: lo=0x24077A00 hi=0x9B61608E b40='NORMAL_06' xrefs=[-]
+  0x0028A760: lo=0x24087400 hi=0x9B61608E b40='NORMAL_07' xrefs=[-]
+  0x0028A768: lo=0x24096E00 hi=0x9B61608E b40='NORMAL_08' xrefs=[-]
+  0x0028A770: lo=0x240A6800 hi=0x9B61608E b40='NORMAL_09' xrefs=[-]
+  0x0028A778: lo=0xC1600000 hi=0x966F9E11 b40='MUSIC' xrefs=[-]
+  0x0028A780: lo=0x77385000 hi=0x5661E472 b40='BULLETBY' xrefs=[-]
+  0x0028A788: lo=0xBF800000 hi=0x3F666666 b40='7WO7BWK6GCO5' xrefs=[0x0013CB97]
+  0x0028A790: lo=0x8241B000 hi=0x684BBB08 b40='EXPLOWQ0' xrefs=[0x0014359D]
+  0x0028A798: lo=0x3F800000 hi=0x3E19999A b40='7NQXPV-HDML' xrefs=[-]
+  0x0028A7A0: lo=0xFE416F96 hi=0x684C1291 b40='EXP_CARZZZZZ' xrefs=[0x0013C69D]
+  0x0028A7A8: lo=0x00000004 hi=0x00000000 b40='           1' xrefs=[0x0013C6C5]
+  0x0028A7B0: lo=0xC303D996 hi=0x684C152A b40='EXP_TRUCKZZZ' xrefs=[-]
+  0x0028A7B8: lo=0x00000004 hi=0x00000000 b40='           1' xrefs=[-]
+  0x0028A7C0: lo=0xB24A9396 hi=0x684C127E b40='EXP_BUILDZZZ' xrefs=[-]
+  0x0028A7C8: lo=0x00000008 hi=0x00000000 b40='           5' xrefs=[-]
+  0x0028A7D0: lo=0x3E800000 hi=0x3EAAAAAB b40='7RMO8GCJ8CO5' xrefs=[0x0013C6B3]
+  0x0028A7D8: lo=0x3F800000 hi=0x00000000 b40='      7D32RD' xrefs=[-]
+  0x0028A7E0: lo=0x2A353000 hi=0x79477F8A b40='HUD_WRD0' xrefs=[-]
+  0x0028A7E8: lo=0x2A5C4000 hi=0x79477F8A b40='HUD_WRD1' xrefs=[-]
+  0x0028A7F0: lo=0x2A835000 hi=0x79477F8A b40='HUD_WRD2' xrefs=[-]
+  0x0028A7F8: lo=0x2AAA6000 hi=0x79477F8A b40='HUD_WRD3' xrefs=[-]
+  0x0028A800: lo=0xC8AD72C0 hi=0x79477C8C b40='HUD_COUNT0' xrefs=[-]
+  0x0028A808: lo=0xC8AD7900 hi=0x79477C8C b40='HUD_COUNT1' xrefs=[-]
+  0x0028A810: lo=0x3F800000 hi=0x3E99999A b40='7R4B84/CYZ05' xrefs=[-]
+  0x0028A818: lo=0x3E99999A hi=0x3E19999A b40='7NQXPV-BHPDN' xrefs=[-]
+  0x0028A820: lo=0x40600000 hi=0x40000000 b40='7_T4EO170F6L' xrefs=[-]
+  0x0028A828: lo=0x3F800000 hi=0x3F000000 b40='7TY9A-/A8F6L' xrefs=[-]
+  0x0028A830: lo=0x3F000000 hi=0x3F800000 b40='7XBQWB02IOUL' xrefs=[-]
+  0x0028A838: lo=0x3E800000 hi=0x3F800000 b40='7XBQWB0/7LZD' xrefs=[-]
+
+=== XREFS TO KNOWN EXPLOSION SOUND HASHES ===
+  EXPBASS (0x0028A4B8): xrefs=0x0014DF2A
+  EXPLOWQ0 (0x0028A790): xrefs=0x0014359D
+  EXP_CARZZZZZ (0x0028A7A0): xrefs=0x0013C69D
+  EXP_TRUCKZZZ (0x0028A7B0): xrefs=none
+  EXP_BUILDZZZ (0x0028A7C0): xrefs=none
+
+=== BASE-40 SOUND/FX NAMES ===
+  [.text:push] 0x0014A0B6: 'EXPLOSION' (hi=0x684BBB04 lo=0x84A09400)
+  [.text:push] 0x0014C7D9: 'GRDLNCHR' (hi=0x730544C7 lo=0xB701E000)
+  [.text:push] 0x00150261: 'GRDPIN' (hi=0x73055BEA lo=0x7DC80000)
+  [.text:push] 0x0015269A: 'GRDPINLF' (hi=0x73055BEB lo=0x13032000)
+  [.text:push] 0x001527C5: 'GRDLNCHRLF' (hi=0x730544C7 lo=0xB719C080)
+  [.text:push] 0x00169520: 'EX_G_WIN' (hi=0x6855DD9F lo=0x6B702000)
+  [.text:push] 0x001DD16D: 'SM_A_GRD_M4' (hi=0xB83991CC lo=0x58BEB358)
+  [.text:push] 0x001E15E3: 'EX_G_GRD' (hi=0x6855DD90 lo=0x5E980000)
+  [.text:push] 0x001E4368: 'ENEMYRPG' (hi=0x66CCFC6D lo=0xDB243000)
+  [.text:push] 0x002066B1: 'EX_G_RPG' (hi=0x6855DD9A lo=0xD0643000)
+  [DSOUND    ] 0x0021D080: 'EX_MSMRG_VGG' (hi=0x68560028 lo=0x310C1D8B)
+  [DSOUND    ] 0x0021D0C8: 'EX__4FKTVFO0' (hi=0x68565000 lo=0x224D28BB)
+  [WMADEC    ] 0x002253F4: 'EX_S-OJK3O68' (hi=0x68561F74 lo=0xC63BF633)
+  [WMADEC    ] 0x0023117C: 'N1VA0B-_VEX_' (hi=0x980C0014 lo=0x94079407)
+  [D3D       ] 0x0026AEAC: 'J_8IUT7FLEX_' (hi=0x85C62BC7 lo=0x8B000007)
+  [XPP       ] 0x0027E74C: 'EX_MRTT27YRD' (hi=0x68560008 lo=0xC25E0000)
+  [.rdata    ] 0x0028A4B8: 'EXPBASS' (hi=0x684B7D53 lo=0xE4B18000)
+  [.rdata    ] 0x0028A790: 'EXPLOWQ0' (hi=0x684BBB08 lo=0x8241B000)
+  [.rdata    ] 0x0028A7A0: 'EXP_CARZZZZZ' (hi=0x684C1291 lo=0xFE416F96)
+  [.rdata    ] 0x0028A7B0: 'EXP_TRUCKZZZ' (hi=0x684C152A lo=0xC303D996)
+  [.rdata    ] 0x0028A7C0: 'EXP_BUILDZZZ' (hi=0x684C127E lo=0xB24A9396)
+  [.rdata    ] 0x0028E498: 'H 177S_EXPUN' (hi=0x746E496B lo=0x63616C42)
+  [.data     ] 0x002AC920: 'O5FPESEX_U32' (hi=0x9E6495A3 lo=0xE963A535)
+
+=== ASCII EXPLOSION/PROP NAMES (.rdata/.data) ===
+  [.rdata    ] 0x00287354: frexp
+  [.rdata    ] 0x00287374: ldexp
+  [.rdata    ] 0x00287C04: unexpected
+  [.rdata    ] 0x0028DC40: Barry
+  [.rdata    ] 0x0028F160: truck
+  [.rdata    ] 0x0028F246: /Export/ValueDB/Controls/Controls_XBox
+  [.rdata    ] 0x002902B2: /Export/ValueDB/Sound/xbox/DSP
+  [.rdata    ] 0x00290398: Explosion
+  [.rdata    ] 0x00290406: Tank
+  [.rdata    ] 0x00290488: Drum
+  [.rdata    ] 0x002904E6: /Export/ValueDB/Sound/xbox/Streams
+  [.rdata    ] 0x00290512: /Export/ValueDB/Sound/xbox/Surround
+  [.rdata    ] 0x00290576: /Export/ValueDB/Sound/xbox/DMMODE
+  [.rdata    ] 0x0029062C: VGExplosions
+  [.rdata    ] 0x00290A6E: /Export/ValueDB/Sound/xbox/AIWeapon
+  [.rdata    ] 0x00290B4E: /Export/ValueDB/Sound/Collision
+  [.rdata    ] 0x00290C2E: /Export/ValueDB/Sound/xbox/Collision
+  [.rdata    ] 0x00290CCE: /Export/ValueDB/Sound/xbox/BaseMix
+  [.rdata    ] 0x0029348C: Export
+
+=== TARGETED DISASSEMBLY ===
+
+--- Sound bank lookup sub_0013C920 (0x0013C920..0x0013CA60) ---
+  0013C920: push     ebx
+  0013C921: push     esi
+  0013C922: mov      esi, dword ptr [esp + 0x10]
+  0013C926: push     edi
+  0013C927: mov      edi, dword ptr [esp + 0x10]
+  0013C92B: xor      al, al
+  0013C92D: mov      dword ptr [edx], 0
+  0013C933: mov      ecx, dword ptr [edx]
+  0013C935: cmp      ecx, 0x11
+  0013C938: jge      0x13c957
+  0013C93A: mov      ebx, dword ptr [ecx*8 + 0x28a700]
+  0013C941: cmp      ebx, edi
+  0013C943: jne      0x13c950
+  0013C945: mov      ebx, dword ptr [ecx*8 + 0x28a704]
+  0013C94C: cmp      ebx, esi
+  0013C94E: je       0x13c955
+  0013C950: inc      ecx
+  0013C951: mov      dword ptr [edx], ecx
+  0013C953: jmp      0x13c933
+  0013C955: mov      al, 1
+  0013C957: pop      edi
+  0013C958: pop      esi
+  0013C959: pop      ebx
+  0013C95A: ret      8
+  0013C95D: int3     
+  0013C95E: int3     
+  0013C95F: int3     
+  0013C960: push     ebx
+  0013C961: mov      ebx, dword ptr [esi + 0x98]
+  0013C967: push     ebp
+  0013C968: mov      ebp, dword ptr [esp + 0x10]
+  0013C96C: push     edi
+  0013C96D: xor      ecx, ecx
+  0013C96F: mov      edi, 0x2da255
+  0013C974: cmp      ecx, ebx
+  0013C976: je       0x13c998
+  0013C978: mov      edx, dword ptr [esi + 0x90]
+  0013C97E: mov      eax, 1
+  0013C983: shl      eax, cl
+  0013C985: test     eax, edx
+  0013C987: je       0x13c998
+  0013C989: cmp      byte ptr [edi], 1
+  0013C98C: jne      0x13c998
+  0013C98E: not      eax
+  0013C990: and      eax, edx
+  0013C992: mov      dword ptr [esi + 0x90], eax
+  0013C998: add      edi, 0x140
+  0013C99E: inc      ecx
+  0013C99F: cmp      edi, 0x2db795
+  0013C9A5: jl       0x13c974
+  0013C9A7: mov      dword ptr [esp + 0x14], ecx
+  0013C9AB: mov      ecx, dword ptr [esp + 0x10]
+  0013C9AF: mov      eax, dword ptr [ebp + ecx*8 + 0x60]
+  0013C9B3: cmp      eax, 0x35800000
+  0013C9B8: mov      ecx, dword ptr [ebp + ecx*8 + 0x64]
+  0013C9BC: pop      edi
+  0013C9BD: pop      ebp
+  0013C9BE: pop      ebx
+  0013C9BF: jne      0x13c9c9
+  0013C9C1: cmp      ecx, 0x9b61608d
+  0013C9C7: je       0x13ca0e
+  0013C9C9: push     ecx
+  0013C9CA: push     eax
+  0013C9CB: lea      edx, [esp + 0x10]
+  0013C9CF: call     0x13c920
+  0013C9D4: test     al, al
+  0013C9D6: je       0x13ca0e
+  0013C9D8: mov      ecx, dword ptr [esp + 8]
+  0013C9DC: mov      edx, dword ptr [esi + 0x90]
+  0013C9E2: movss    xmm0, dword ptr [0x295cc4]
+  0013C9EA: mov      eax, 1
+  0013C9EF: shl      eax, cl
+  0013C9F1: or       edx, eax
+  0013C9F3: lea      eax, [ecx + ecx*4]
+  0013C9F6: shl      eax, 6
+  0013C9F9: mov      dword ptr [esi + 0x90], edx
+  0013C9FF: mov      byte ptr [eax + 0x2da255], 1
+  0013CA06: movss    dword ptr [eax + 0x2da250], xmm0
+  0013CA0E: ret      8
+  0013CA11: int3     
+  0013CA12: int3     
+  0013CA13: int3     
+  0013CA14: int3     
+  0013CA15: int3     
+  0013CA16: int3     
+  0013CA17: int3     
+  0013CA18: int3     
+  0013CA19: int3     
+  0013CA1A: int3     
+  0013CA1B: int3     
+  0013CA1C: int3     
+  0013CA1D: int3     
+  0013CA1E: int3     
+  0013CA1F: int3     
+  0013CA20: mov      eax, dword ptr [esp + 8]
+  0013CA24: mov      ecx, dword ptr [esp + 4]
+  0013CA28: push     eax
+  0013CA29: push     ecx
+  0013CA2A: lea      edx, [esp + 0xc]
+  0013CA2E: call     0x13c920
+  0013CA33: test     al, al
+  0013CA35: je       0x13ca8f
+  0013CA37: mov      al, byte ptr [esp + 0xc]
+  0013CA3B: test     al, al
+  0013CA3D: mov      ecx, dword ptr [esp + 4]
+  0013CA41: je       0x13ca78
+  0013CA43: mov      eax, dword ptr [esi + 0x90]
+  0013CA49: movss    xmm0, dword ptr [0x295cc4]
+  0013CA51: mov      edx, 1
+  0013CA56: shl      edx, cl
+  ... (truncated)
+
+--- SpawnExplosion sound section (0x001E0B60..0x001E0D40) (0x001E0B60..0x001E0D40) ---
+  001E0B60: add      byte ptr [eax], al
+  001E0B62: mov      edi, dword ptr [edx + 0x2c]
+  001E0B65: mov      ebx, dword ptr [edi + 8]
+  001E0B68: mov      ecx, dword ptr [edi + 0x10]
+  001E0B6B: cmp      ebx, ecx
+  001E0B6D: jne      0x1e0b77
+  001E0B6F: cmp      byte ptr [edi + 0x14], 1
+  001E0B73: je       0x1e0bc1
+  001E0B75: jmp      0x1e0b88
+  001E0B77: test     ecx, ecx
+  001E0B79: je       0x1e0b88
+  001E0B7B: cmp      dword ptr [ecx + 0x1c], 2
+  001E0B7F: jle      0x1e0b88
+  001E0B81: mov      eax, dword ptr [ecx + 4]
+  001E0B84: test     eax, eax
+  001E0B86: jne      0x1e0bc1
+  001E0B88: test     ecx, ecx
+  001E0B8A: mov      byte ptr [edi + 0x14], 1
+  001E0B8E: je       0x1e0ba2
+  001E0B90: movss    xmm0, dword ptr [ecx + 8]
+  001E0B95: mov      eax, dword ptr [ecx]
+  001E0B97: movss    dword ptr [esp + 0x14], xmm0
+  001E0B9D: call     dword ptr [eax + 0xc]
+  001E0BA0: jmp      0x1e0bb0
+  001E0BA2: movss    xmm0, dword ptr [0x289f0c]
+  001E0BAA: movss    dword ptr [esp + 0x14], xmm0
+  001E0BB0: mov      eax, dword ptr [esp + 0x14]
+  001E0BB4: push     1
+  001E0BB6: mov      dword ptr [edi + 0x10], ebx
+  001E0BB9: mov      edx, dword ptr [ebx]
+  001E0BBB: push     eax
+  001E0BBC: mov      ecx, ebx
+  001E0BBE: call     dword ptr [edx + 4]
+  001E0BC1: mov      ebx, dword ptr [ebp + 0x18]
+  001E0BC4: mov      ecx, dword ptr [ebp + 0x1c]
+  001E0BC7: mov      edx, ebx
+  001E0BC9: or       edx, ecx
+  001E0BCB: je       0x1e0c2a
+  001E0BCD: mov      eax, dword ptr [ebp + 0x20]
+  001E0BD0: test     eax, eax
+  001E0BD2: je       0x1e0bee
+  001E0BD4: mov      esi, dword ptr [0x2d1990]
+  001E0BDA: push     8
+  001E0BDC: push     1
+  001E0BDE: push     eax
+  001E0BDF: push     ecx
+  001E0BE0: push     ebx
+  001E0BE1: add      esi, 0x65690
+  001E0BE7: call     0x169960
+  001E0BEC: jmp      0x1e0c2a
+  001E0BEE: mov      eax, dword ptr [ebp + 0x10]
+  001E0BF1: push     esi
+  001E0BF2: lea      esi, [esp + 0x74]
+  001E0BF6: call     0x15fb40
+  001E0BFB: mov      edi, dword ptr [0x2d1990]
+  001E0C01: mov      eax, dword ptr [ebp + 0x1c]
+  001E0C04: mov      ecx, dword ptr [edi + 0x82b00]
+  001E0C0A: mov      ecx, dword ptr [ecx + 8]
+  001E0C0D: add      esp, 4
+  001E0C10: add      edi, 0x68af0
+  001E0C16: push     eax
+  001E0C17: push     ebx
+  001E0C18: call     0x17fc0
+  001E0C1D: push     eax
+  001E0C1E: mov      edx, 1
+  001E0C23: mov      eax, edi
+  001E0C25: call     0x15f180
+  001E0C2A: mov      al, byte ptr [ebp + 0x24]
+  001E0C2D: test     al, al
+  001E0C2F: je       0x1e0c4e
+  001E0C31: mov      edi, dword ptr [ebp + 8]
+  001E0C34: lea      edx, [esp + 0x30]
+  001E0C38: push     edx
+  001E0C39: push     0x1cda10
+  001E0C3E: lea      eax, [esp + 0x28]
+  001E0C42: push     eax
+  001E0C43: add      edi, 0x4960
+  001E0C49: call     0xcc1f0
+  001E0C4E: pop      edi
+  001E0C4F: pop      esi
+  001E0C50: pop      ebx
+  001E0C51: mov      esp, ebp
+  001E0C53: pop      ebp
+  001E0C54: ret      0x24
+  001E0C57: int3     
+  001E0C58: int3     
+  001E0C59: int3     
+  001E0C5A: int3     
+  001E0C5B: int3     
+  001E0C5C: int3     
+  001E0C5D: int3     
+  001E0C5E: int3     
+  001E0C5F: int3     
+  001E0C60: push     ebp
+  001E0C61: mov      ebp, esp
+  001E0C63: and      esp, 0xfffffff0
+  001E0C66: sub      esp, 0xfc
+  001E0C6C: mov      edx, dword ptr [ecx + 0x5af0]
+  001E0C72: xor      eax, eax
+  001E0C74: push     edi
+  001E0C75: add      ecx, 0x49d0
+  001E0C7B: jmp      0x1e0c80
+  001E0C7D: lea      ecx, [ecx]
+  001E0C80: cmp      dword ptr [ecx + 8], edx
+  001E0C83: je       0x1e0c93
+  001E0C85: inc      eax
+  001E0C86: add      ecx, 0x880
+  001E0C8C: cmp      eax, 2
+  001E0C8F: jl       0x1e0c80
+  001E0C91: xor      ecx, ecx
+  001E0C93: mov      eax, dword ptr [ecx + 0xc]
+  001E0C96: mov      edi, dword ptr [eax + 8]
+  001E0C99: movss    xmm0, dword ptr [0x295d8c]
+  001E0CA1: movaps   xmm1, xmmword ptr [esi + 0x30]
+  001E0CA5: movaps   xmm2, xmmword ptr [esi + 0x20]
+  001E0CA9: movss    dword ptr [esp + 0x2c], xmm0
+  001E0CAF: lea      ecx, [esp + 0x2c]
+  001E0CB3: movss    xmm0, dword ptr [ecx]
+  001E0CB7: lea      edx, [esp + 0x90]
+  001E0CBE: shufps   xmm0, xmm0, 0
+  001E0CC2: push     edx
+  001E0CC3: lea      eax, [esp + 0x74]
+  001E0CC7: mulps    xmm2, xmm0
+  001E0CCA: addps    xmm2, xmm1
+  001E0CCD: push     eax
+  001E0CCE: movaps   xmmword ptr [esp + 0x78], xmm1
+  001E0CD3: movaps   xmmword ptr [esp + 0x88], xmm2
+  001E0CDB: call     0xd2bf0
+  001E0CE0: cmp      eax, 1
+  001E0CE3: jne      0x1e0df0
+  001E0CE9: movss    xmm0, dword ptr [esp + 0x90]
+  001E0CF2: movss    dword ptr [esp + 0x30], xmm0
+  001E0CF8: movss    xmm0, dword ptr [esp + 0x94]
+  001E0D01: movss    dword ptr [esp + 0x34], xmm0
+  001E0D07: movss    xmm0, dword ptr [esp + 0x98]
+  001E0D10: movss    dword ptr [esp + 0x38], xmm0
+  001E0D16: movss    xmm0, dword ptr [0x295c74]
+  001E0D1E: movss    dword ptr [esp + 0x10], xmm0
+  001E0D24: xorps    xmm0, xmm0
+  001E0D27: lea      edx, [esp + 0x10]
+  ... (truncated)
+
+--- Destructible sound caller 0x0014A080..0x0014A180 (0x0014A080..0x0014A180) ---
+  0014A080: sub      dword ptr [esp + 0x54], eax
+  0014A084: call     0x142780
+  0014A089: pop      edi
+  0014A08A: pop      esi
+  0014A08B: pop      ebx
+  0014A08C: mov      esp, ebp
+  0014A08E: pop      ebp
+  0014A08F: ret      8
+  0014A092: int3     
+  0014A093: int3     
+  0014A094: int3     
+  0014A095: int3     
+  0014A096: int3     
+  0014A097: int3     
+  0014A098: int3     
+  0014A099: int3     
+  0014A09A: int3     
+  0014A09B: int3     
+  0014A09C: int3     
+  0014A09D: int3     
+  0014A09E: int3     
+  0014A09F: int3     
+  0014A0A0: sub      esp, 0xc
+  0014A0A3: push     ebx
+  0014A0A4: push     ebp
+  0014A0A5: mov      ebp, dword ptr [0x2d0d60]
+  0014A0AB: mov      eax, dword ptr [ebp + 0xd3c8]
+  0014A0B1: push     esi
+  0014A0B2: mov      esi, dword ptr [eax + 8]
+  0014A0B5: push     edi
+  0014A0B6: push     0x684bbb04
+  0014A0BB: push     0x84a09400
+  0014A0C0: lea      edx, [esp + 0x18]
+  0014A0C4: call     0x13c920
+  0014A0C9: test     al, al
+  0014A0CB: je       0x14a0e8
+  0014A0CD: mov      ecx, dword ptr [esp + 0x10]
+  0014A0D1: mov      eax, dword ptr [esi + 0x90]
+  0014A0D7: mov      edx, 1
+  0014A0DC: shl      edx, cl
+  0014A0DE: not      edx
+  0014A0E0: and      eax, edx
+  0014A0E2: mov      dword ptr [esi + 0x90], eax
+  0014A0E8: mov      eax, dword ptr [ebp + 0xd3c8]
+  0014A0EE: mov      esi, dword ptr [eax + 8]
+  0014A0F1: push     0x5fb8cab6
+  0014A0F6: push     0x4a05e40
+  0014A0FB: lea      edx, [esp + 0x18]
+  0014A0FF: call     0x13c920
+  0014A104: test     al, al
+  0014A106: je       0x14a123
+  0014A108: mov      ecx, dword ptr [esp + 0x10]
+  0014A10C: mov      eax, dword ptr [esi + 0x90]
+  0014A112: mov      edx, 1
+  0014A117: shl      edx, cl
+  0014A119: not      edx
+  0014A11B: and      eax, edx
+  0014A11D: mov      dword ptr [esi + 0x90], eax
+  0014A123: mov      edx, dword ptr [esp + 0x20]
+  0014A127: mov      eax, dword ptr [edx + 0x1e28]
+  0014A12D: movss    xmm1, dword ptr [0x295cc4]
+  0014A135: xor      ebx, ebx
+  0014A137: cmp      eax, ebx
+  0014A139: mov      dword ptr [esp + 0x10], ebx
+  0014A13D: jle      0x14a2aa
+  0014A143: lea      edi, [edx + 0x20]
+  0014A146: cmp      dword ptr [edi + 8], 1
+  0014A14A: jne      0x14a28c
+  0014A150: mov      ecx, dword ptr [edi - 4]
+  0014A153: movzx    eax, word ptr [ecx + 0x62]
+  0014A157: shl      eax, 0xb
+  0014A15A: cdq      
+  0014A15B: idiv     dword ptr [ecx + 0x48]
+  0014A15E: mov      esi, dword ptr [ecx + 0x30]
+  0014A161: mov      ecx, eax
+  0014A163: mov      eax, dword ptr [esi]
+  0014A165: imul     ecx, dword ptr [eax + 0xe0]
+  0014A16C: imul     ecx, dword ptr [esi + 0x24]
+  0014A170: mov      esi, eax
+  0014A172: mov      edx, dword ptr [esi + 0xb4]
+  0014A178: xor      eax, eax
+  0014A17A: cmp      edx, 6
+  0014A17D: je       0x14a18e
+
+--- Destructible sound caller 0x0014A210..0x0014A310 (0x0014A210..0x0014A310) ---
+  0014A210: add      byte ptr [eax], al
+  0014A212: mov      esi, dword ptr [ecx + 8]
+  0014A215: push     0x5fb8cab6
+  0014A21A: push     0x4a05e40
+  0014A21F: lea      edx, [esp + 0x1c]
+  0014A223: call     0x13c920
+  0014A228: test     al, al
+  0014A22A: je       0x14a28c
+  0014A22C: mov      ecx, dword ptr [esp + 0x14]
+  0014A230: jmp      0x14a263
+  0014A232: movss    xmm2, dword ptr [0x2ab4cc]
+  0014A23A: comiss   xmm2, xmm0
+  0014A23D: jbe      0x14a28c
+  0014A23F: mov      eax, dword ptr [ebp + 0xd3c8]
+  0014A245: mov      esi, dword ptr [eax + 8]
+  0014A248: push     0x684bbb04
+  0014A24D: push     0x84a09400
+  0014A252: lea      edx, [esp + 0x20]
+  0014A256: call     0x13c920
+  0014A25B: test     al, al
+  0014A25D: je       0x14a28c
+  0014A25F: mov      ecx, dword ptr [esp + 0x18]
+  0014A263: mov      eax, dword ptr [esi + 0x90]
+  0014A269: mov      edx, 1
+  0014A26E: shl      edx, cl
+  0014A270: or       eax, edx
+  0014A272: mov      dword ptr [esi + 0x90], eax
+  0014A278: lea      eax, [ecx + ecx*4]
+  0014A27B: shl      eax, 6
+  0014A27E: mov      byte ptr [eax + 0x2da255], bl
+  0014A284: movss    dword ptr [eax + 0x2da250], xmm1
+  0014A28C: mov      eax, dword ptr [esp + 0x10]
+  0014A290: mov      edx, dword ptr [esp + 0x20]
+  0014A294: mov      ecx, dword ptr [edx + 0x1e28]
+  0014A29A: inc      eax
+  0014A29B: add      edi, 0x40
+  0014A29E: cmp      eax, ecx
+  0014A2A0: mov      dword ptr [esp + 0x10], eax
+  0014A2A4: jl       0x14a146
+  0014A2AA: cmp      byte ptr [edx + 0x1e55], 1
+  0014A2B1: jne      0x14a325
+  0014A2B3: mov      eax, dword ptr [ebp + 0xd3c8]
+  0014A2B9: mov      eax, dword ptr [eax + 8]
+  0014A2BC: xor      ecx, ecx
+  0014A2BE: mov      edi, 0x84a09400
+  0014A2C3: mov      esi, 0x684bbb04
+  0014A2C8: cmp      ecx, 0x11
+  0014A2CB: jge      0x14a30b
+  0014A2CD: cmp      dword ptr [ecx*8 + 0x28a700], edi
+  0014A2D4: jne      0x14a2df
+  0014A2D6: cmp      dword ptr [ecx*8 + 0x28a704], esi
+  0014A2DD: je       0x14a2e2
+  0014A2DF: inc      ecx
+  0014A2E0: jmp      0x14a2c8
+  0014A2E2: mov      edi, dword ptr [eax + 0x90]
+  0014A2E8: mov      esi, 1
+  0014A2ED: shl      esi, cl
+  0014A2EF: or       edi, esi
+  0014A2F1: mov      dword ptr [eax + 0x90], edi
+  0014A2F7: lea      eax, [ecx + ecx*4]
+  0014A2FA: shl      eax, 6
+  0014A2FD: mov      byte ptr [eax + 0x2da255], bl
+  0014A303: movss    dword ptr [eax + 0x2da250], xmm1

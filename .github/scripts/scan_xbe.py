@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
-"""Targeted Xbox XBE analyzer for Black (USA) round 8.
+"""Targeted Xbox XBE analyzer for Black (USA) round 9.
 
-Maps Black's REAL built-in explosion sound system so cheats trigger the game's
-own authentic explosion audio (Fuel, Tank, Truck, Car, Barrel, Building, RPG)
-instead of synthesized audio, and fixes repetitive rapid explosion sounds:
-  1. sub_0013C920 (sound bank hash lookup/player used for 'EXPLOSION' at 0x0014A493)
-  2. All callers of sub_0013C920 and neighboring .rdata sound hashes around 0x0028A480..0x0028A840
-  3. All .text references to EXPBASS / EXPLOWQ0 / EXP_CAR / EXP_TRUCK / EXP_BUILD
-  4. All ASCII & base-40 explosion/fuel/tank/truck/car/barrel sound names across all sections
-  5. Sound-slot code inside sub_001E0970 (SpawnExplosion) and sub_0014A080..0x0014A2B0
+Disassembles the 4 exact functions that play Black's REAL explosion sounds:
+  1. 0x0013C600..0x0013C7A0  (EXP_CAR / EXP_TRUCK / EXP_BUILD player, xref 0x0013C69D)
+  2. 0x00143520..0x001436A0  (EXPLOWQ0 player, xref 0x0014359D)
+  3. 0x0014DE80..0x0014DFF0  (EXPBASS player, xref 0x0014DF2A)
+  4. 0x001E0970..0x001E0B70  (SpawnExplosion sound type/slot selection before 0x001E0B62)
+  5. xrefs to VGExplosions (0x0029062C) and "Explosion" (0x00290398)
+  6. .rdata around EXPBASS (0x0028A480..0x0028A520)
 """
 
 from __future__ import annotations
 
 import os
-import re
 import struct
 import sys
 
@@ -23,17 +21,12 @@ from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 ALPHABET = " -/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_"
 
 RANGES = [
-    ("Sound bank lookup sub_0013C920", 0x0013C920, 0x0013CA60, 110),
-    ("SpawnExplosion sound section (0x001E0B60..0x001E0D40)", 0x001E0B60, 0x001E0D40, 140),
-    ("Destructible sound caller 0x0014A080..0x0014A180", 0x0014A080, 0x0014A180, 90),
-    ("Destructible sound caller 0x0014A210..0x0014A310", 0x0014A210, 0x0014A310, 90),
+    ("EXP_CAR/TRUCK/BUILD func (around 0x0013C69D)", 0x0013C5E0, 0x0013C7C0, 150),
+    ("EXPLOWQ0 func (around 0x0014359D)", 0x00143500, 0x001436C0, 140),
+    ("EXPBASS func (around 0x0014DF2A)", 0x0014DE70, 0x0014E000, 120),
+    ("SpawnExplosion sound select (0x001E0A80..0x001E0B70)", 0x001E0A80, 0x001E0B70, 90),
+    ("SpawnExplosion start (0x001E0970..0x001E0A80)", 0x001E0970, 0x001E0A80, 90),
 ]
-
-SOUND_KEYWORDS = (
-    "EXP", "EX_", "BLAST", "BOOM", "FUEL", "TANK", "TNK",
-    "TRUCK", "TRK", "CAR", "BARR", "BRL", "DRUM", "OIL",
-    "GAS", "RPG", "GRN", "GRD", "BLD", "BUILD", "BOMB",
-)
 
 
 def decode_b40(key: int) -> str | None:
@@ -45,12 +38,6 @@ def decode_b40(key: int) -> str | None:
         chars.append(ALPHABET[v % 40])
         v //= 40
     return "".join(reversed(chars)).rstrip(" ")
-
-
-def is_clean_b40(s: str | None) -> bool:
-    if not s or len(s) < 3:
-        return False
-    return all(c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_ -" for c in s) and s[0].isalpha()
 
 
 class Xbe:
@@ -84,6 +71,22 @@ class Xbe:
                 return vaddr, self.data[raddr : raddr + rsize]
         return None
 
+    def find_imm32_refs(self, val: int, sec_name: str = ".text") -> list[int]:
+        sec = self.section_bytes(sec_name)
+        if not sec:
+            return []
+        vaddr, raw = sec
+        needle = struct.pack("<I", val & 0xFFFFFFFF)
+        hits = []
+        idx = 0
+        while True:
+            idx = raw.find(needle, idx)
+            if idx == -1:
+                break
+            hits.append(vaddr + idx)
+            idx += 1
+        return hits
+
     def find_callers(self, target_va: int) -> list[int]:
         sec = self.section_bytes(".text")
         if not sec:
@@ -101,66 +104,22 @@ class Xbe:
             idx += 1
         return callers
 
-    def find_imm32_refs(self, val: int, sec_name: str = ".text") -> list[int]:
-        sec = self.section_bytes(sec_name)
+    def find_func_start(self, va: int, max_back: int = 0x400) -> int:
+        sec = self.section_bytes(".text")
         if not sec:
-            return []
-        vaddr, raw = sec
-        needle = struct.pack("<I", val & 0xFFFFFFFF)
-        hits = []
-        idx = 0
-        while True:
-            idx = raw.find(needle, idx)
-            if idx == -1:
-                break
-            hits.append(vaddr + idx)
-            idx += 1
-        return hits
-
-    def scan_ascii_sounds(self) -> list[tuple[str, int, str]]:
-        pat = re.compile(rb"[A-Za-z0-9_/\-]{4,48}")
-        seen = set()
-        hits = []
-        for name, _, vaddr, _, raddr, rsize in self.sections:
-            if name.lower() in (".text", "dsound", "wmadec", "xpp"):
-                continue
-            raw = self.data[raddr : raddr + rsize]
-            for m in pat.finditer(raw):
-                s = m.group(0).decode("ascii", errors="ignore")
-                u = s.upper()
-                if any(k in u for k in ("EXP", "FUEL", "TANK", "TRUCK", "CAR_", "_CAR", "BARR", "DRUM", "BLAST", "BOOM")):
-                    if u not in seen:
-                        seen.add(u)
-                        hits.append((name, vaddr + m.start(), s))
-        return hits
-
-    def scan_b40_sounds(self) -> list[tuple[str, int, int, str]]:
-        seen = set()
-        hits = []
-        for name, _, vaddr, _, raddr, rsize in self.sections:
-            raw = self.data[raddr : raddr + rsize]
-            if name.lower() == ".text":
-                # push hi; push lo pairs passed to sub_0013C920 / FX helpers
-                for i in range(len(raw) - 10):
-                    if raw[i] == 0x68 and raw[i + 5] == 0x68:
-                        hi = struct.unpack_from("<I", raw, i + 1)[0]
-                        lo = struct.unpack_from("<I", raw, i + 6)[0]
-                        val = lo | (hi << 32)
-                        s = decode_b40(val)
-                        if is_clean_b40(s) and any(s.startswith(k) or k in s for k in SOUND_KEYWORDS):
-                            if (s, val) not in seen:
-                                seen.add((s, val))
-                                hits.append((name + ":push", vaddr + i, val, s))
-            else:
-                for off in range(0, len(raw) - 8, 4):
-                    val = struct.unpack_from("<Q", raw, off)[0]
-                    if 0x5E00000000000000 <= val <= 0xB800000000000000:
-                        s = decode_b40(val)
-                        if is_clean_b40(s) and any(s.startswith(k) or ("_" in s and k in s) for k in ("EXP", "EX_", "FUEL", "TANK", "TRUCK", "BARR")):
-                            if (s, val) not in seen:
-                                seen.add((s, val))
-                                hits.append((name, vaddr + off, val, s))
-        return hits
+            return va
+        tv, raw = sec
+        cur = va - tv
+        for i in range(cur, max(4, cur - max_back), -1):
+            if raw[i - 1] in (0xCC, 0x90) and raw[i] not in (0xCC, 0x90):
+                pad = 0
+                j = i - 1
+                while j >= 0 and raw[j] in (0xCC, 0x90):
+                    pad += 1
+                    j -= 1
+                if pad >= 2:
+                    return tv + i
+        return va
 
 
 def disasm(md, xbe: Xbe, s_va: int, e_va: int, limit: int = 120) -> list[str]:
@@ -184,32 +143,33 @@ def main() -> int:
     md = Cs(CS_ARCH_X86, CS_MODE_32)
     out: list[str] = []
 
-    out.append("=== ROUND 8: NATIVE EXPLOSION SOUND SYSTEM & HASHES ===")
+    out.append("=== ROUND 9: REAL EXPLOSION SOUND PLAYERS (CAR / TRUCK / BUILD / BASS / LOWQ) ===")
 
-    # 1. Dump callers of sub_0013C920 (sound hash player)
-    cs = xbe.find_callers(0x0013C920)
-    out.append(f"\nCallers of 0x0013C920 (PlaySoundByHash): {len(cs)} -> " + ", ".join(f"0x{c:08X}" for c in cs[:40]))
+    # 1. Function starts + callers for the 3 sound xrefs
+    for lbl, xva in [
+        ("EXP_CAR/TRUCK/BUILD (0x0013C69D)", 0x0013C69D),
+        ("EXPLOWQ0 (0x0014359D)", 0x0014359D),
+        ("EXPBASS (0x0014DF2A)", 0x0014DF2A),
+    ]:
+        fs = xbe.find_func_start(xva)
+        cs = xbe.find_callers(fs)
+        out.append(f"  {lbl}: func_start=0x{fs:08X}, callers={len(cs)} -> " + ", ".join(f"0x{c:08X}" for c in cs[:16]))
 
-    # 2. Show immediate push hi/lo right before each caller of 0x0013C920
-    out.append("\n=== SOUND HASHES PASSED TO 0x0013C920 ===")
-    for c in cs[:40]:
-        ctx_code = xbe.read_va(c - 0x20, 0x20)
-        found = []
-        for i in range(len(ctx_code) - 9):
-            if ctx_code[i] == 0x68 and ctx_code[i + 5] == 0x68:
-                hi = struct.unpack_from("<I", ctx_code, i + 1)[0]
-                lo = struct.unpack_from("<I", ctx_code, i + 6)[0]
-                s = decode_b40(lo | (hi << 32))
-                if is_clean_b40(s):
-                    found.append(f"'{s}' (hi=0x{hi:08X} lo=0x{lo:08X})")
-        if found:
-            out.append(f"  @0x{c:08X}: " + ", ".join(found))
-        else:
-            out.append(f"  @0x{c:08X}: <dynamic/indirect hash>")
+    # 2. Check xrefs to VGExplosions / Explosion / Tank / Drum / truck strings
+    out.append("\n=== XREFS TO SOUND VALUE-DB STRINGS ===")
+    for nm, va in [
+        ("VGExplosions", 0x0029062C),
+        ("Explosion", 0x00290398),
+        ("Tank", 0x00290406),
+        ("Drum", 0x00290488),
+        ("truck", 0x0028F160),
+    ]:
+        refs = xbe.find_imm32_refs(va)
+        out.append(f"  {nm} (0x{va:08X}): xrefs=" + (", ".join(f"0x{r:08X}" for r in refs[:12]) or "none"))
 
-    # 3. Dump .rdata region around EXPBASS / EXPLOWQ0 / EXP_CAR / EXP_TRUCK / EXP_BUILD
-    out.append("\n=== .RDATA SOUND HASH TABLE (0x0028A740..0x0028A840) ===")
-    for va in range(0x0028A740, 0x0028A840, 8):
+    # 3. Dump .rdata around EXPBASS
+    out.append("\n=== .RDATA AROUND EXPBASS (0x0028A480..0x0028A520) ===")
+    for va in range(0x0028A480, 0x0028A520, 8):
         b = xbe.read_va(va, 8)
         if len(b) == 8:
             lo, hi = struct.unpack("<II", b)
@@ -218,28 +178,13 @@ def main() -> int:
             rstr = ", ".join(f"0x{r:08X}" for r in refs[:6]) if refs else "-"
             out.append(f"  0x{va:08X}: lo=0x{lo:08X} hi=0x{hi:08X} b40='{s}' xrefs=[{rstr}]")
 
-    # 4. Direct xrefs to known .rdata sound hashes
-    out.append("\n=== XREFS TO KNOWN EXPLOSION SOUND HASHES ===")
-    for nm, va in [
-        ("EXPBASS", 0x0028A4B8),
-        ("EXPLOWQ0", 0x0028A790),
-        ("EXP_CARZZZZZ", 0x0028A7A0),
-        ("EXP_TRUCKZZZ", 0x0028A7B0),
-        ("EXP_BUILDZZZ", 0x0028A7C0),
-    ]:
-        refs = xbe.find_imm32_refs(va)
-        out.append(f"  {nm} (0x{va:08X}): xrefs=" + (", ".join(f"0x{r:08X}" for r in refs[:12]) or "none"))
+    # 4. Also find function-table xrefs to 0x0028A7A0/B0/C0 in ALL sections
+    out.append("\n=== FLOAT CONSTANTS IN SPAWNEXPLOSION SOUND (0x00289F0C) ===")
+    f = xbe.read_va(0x00289F0C, 4)
+    if len(f) == 4:
+        out.append(f"  0x00289F0C = {struct.unpack('<f', f)[0]:.4f}")
 
-    # 5. Scan ASCII & base-40 explosion sound names
-    out.append("\n=== BASE-40 SOUND/FX NAMES ===")
-    for sec, va, val, s in xbe.scan_b40_sounds()[:120]:
-        out.append(f"  [{sec:10s}] 0x{va:08X}: '{s}' (hi=0x{val >> 32:08X} lo=0x{val & 0xFFFFFFFF:08X})")
-
-    out.append("\n=== ASCII EXPLOSION/PROP NAMES (.rdata/.data) ===")
-    for sec, va, s in xbe.scan_ascii_sounds()[:120]:
-        out.append(f"  [{sec:10s}] 0x{va:08X}: {s}")
-
-    # 6. Targeted disassembly
+    # 5. Dump targeted disassembly
     out.append("\n=== TARGETED DISASSEMBLY ===")
     for lbl, s_va, e_va, lim in RANGES:
         out.append(f"\n--- {lbl} (0x{s_va:08X}..0x{e_va:08X}) ---")
