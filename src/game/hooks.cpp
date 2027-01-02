@@ -33,7 +33,7 @@ void EspCamera();             // esp.cpp
 void EspTick(X86Context& ctx);  // esp.cpp: the enemy health bars, a frame
 bool GrenadeHeld();           // cheats.cpp: LT / throw grenade button is held
 bool AltFireRecent();         // defined below: M203 under-barrel fire was active recently
-void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me);  // cheats.cpp: real explosion on bullet ray
+void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me, bool allow_bullet_cheats = true);  // cheats.cpp
 }
 
 namespace {
@@ -546,9 +546,12 @@ X86_FUNC(sub_001EEFD0) {
         g_last_alt_fire = now;
     RestoreAmmo(weapon, kept);
     uint32_t me = R32(weapon + kWeaponOwner);
-    // real explosions on wall, ground, building, prop, and enemy hits for normal bullet weapons
-    if (me == Player() && main_shot && !is_exp_weapon && !is_m203) {
-        game::OnPlayerBulletShot(ctx, R32(kWorld), me);
+    // real explosions on wall/building/prop hits for normal bullet weapons, plus building wall
+    // detection for Explosive Construction across any weapon shot (including RPG and M203)
+    bool normal_bullet = main_shot && !is_exp_weapon && !is_m203;
+    bool exp_shot_for_const = game::Opt().explosive_construction && (main_shot || (is_m203 && alt_shot));
+    if (me == Player() && (normal_bullet || exp_shot_for_const)) {
+        game::OnPlayerBulletShot(ctx, R32(kWorld), me, normal_bullet);
     }
     bool exp_fired = is_explosive && (is_m203 ? alt_shot : main_shot);
     bool state_fired = is_explosive && exp_trigger && state_after != 0 && !IsSuppressorAnim(state_after) &&

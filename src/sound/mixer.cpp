@@ -1,6 +1,7 @@
 // decoding, levels and the mix
 #include <chrono>
 
+#include "game/blast_audio.h"
 #include "sound/sound.h"
 
 namespace sound {
@@ -445,6 +446,7 @@ void Render(float* out, uint32_t frames) {
         if (v.paused || v.sync || (!v.stream && !v.playing)) continue;
         MixVoice(v, out, send.data(), frames);
     }
+    game::RenderCustomBlastAudio(out, send.data(), frames);
     g_reverb.Run(send.data(), out, frames);
 }
 

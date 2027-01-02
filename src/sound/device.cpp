@@ -1,4 +1,5 @@
 // IDirectSound: listener, effects image, work pump
+#include "game/blast_audio.h"
 #include "sound/sound.h"
 #include "xbe/xbe.h"
 #include "xdk/layout.h"
@@ -139,6 +140,7 @@ HLE_STDCALL(IDirectSound_SetI3DL2Listener, 3) {
 HLE_STDCALL(IDirectSound_SetPosition, 5) {
     std::lock_guard<std::recursive_mutex> lock(g_lock);
     for (int i = 0; i < 3; i++) g_listener[i] = F32(a[1 + i]);
+    game::SyncBlastListener(g_listener, g_front, g_top);
     return 0;
 }
 HLE_STDCALL(IDirectSound_SetOrientation, 8) {
@@ -147,6 +149,7 @@ HLE_STDCALL(IDirectSound_SetOrientation, 8) {
         g_front[i] = F32(a[1 + i]);
         g_top[i] = F32(a[4 + i]);
     }
+    game::SyncBlastListener(g_listener, g_front, g_top);
     return 0;
 }
 HLE_STDCALL(DirectSoundDoWork, 0) {

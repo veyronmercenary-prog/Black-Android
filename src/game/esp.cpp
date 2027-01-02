@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "common/options.h"
-#include "game/blast_fx.h"
 #include "game/layout.h"
 #include "xdk/hle.h"
 #include "xdk/layout.h"
@@ -278,7 +277,6 @@ void EspCamera() {
     uint32_t transforms = SYM(D3D_Device) + XDK_CDevice_Transforms;
     std::memcpy(g_view, HostPtr(transforms), sizeof(g_view));
     std::memcpy(g_projection, HostPtr(transforms + 64), sizeof(g_projection));
-    game::UpdateBlastCamera(g_view, g_projection);
     g_camera = true;
     g_camera_frame++;
 }

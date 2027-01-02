@@ -27,7 +27,7 @@ void EnemyHit(uint32_t victim, uint32_t attacker, float health_before, bool enem
 float RayHitAlong(X86Context& ctx, uint32_t world, const float* eye, const float* to);  // esp.cpp
 std::vector<uint32_t> EnemiesNear(const float center[3], float radius, uint32_t exclude);  // esp.cpp
 bool AltFireRecent();  // hooks.cpp: M203 under-barrel fire was active recently
-void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me);  // called from hooks.cpp on bullet fire
+void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me, bool allow_bullet_cheats = true);  // hooks.cpp
 void RequestSpawn();  // menu.cpp: queues one spawn in front of the player
 }  // namespace game
 
@@ -688,33 +688,73 @@ void ApplyDirectBlastDamage(uint32_t owner, const float center[3], float radius,
     LOGI("blast: r=%.1fm max=%.0f near=%zu (direct backup)", radius, max_damage, near.size());
 }
 
+void ProbeGroundAndWall(X86Context& ctx, uint32_t world, const float center[3],
+                        float& out_ground_y, float out_wall_pt[3], float out_wall_n[3], bool& out_has_wall) {
+    float g_from[3] = {center[0], center[1] + 1.5f, center[2]};
+    float g_to[3] = {center[0], center[1] - 24.0f, center[2]};
+    float g_along = game::RayHitAlong(ctx, world, g_from, g_to);
+    out_ground_y = (g_along < 0.999f) ? (g_from[1] + (g_to[1] - g_from[1]) * g_along) : (center[1] - 0.5f);
+
+    out_has_wall = false;
+    static const float kDirs[4][2] = {{1.0f, 0.0f}, {-1.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, -1.0f}};
+    float best_along = 0.999f;
+    for (int d = 0; d < 4; d++) {
+        float w_from[3] = {center[0], center[1] + 0.65f, center[2]};
+        float w_to[3] = {center[0] + kDirs[d][0] * 5.2f, center[1] + 0.65f, center[2] + kDirs[d][1] * 5.2f};
+        float a = game::RayHitAlong(ctx, world, w_from, w_to);
+        if (a > 0.04f && a < best_along) {
+            best_along = a;
+            out_wall_pt[0] = w_from[0] + (w_to[0] - w_from[0]) * a;
+            out_wall_pt[1] = w_from[1];
+            out_wall_pt[2] = w_from[2] + (w_to[2] - w_from[2]) * a;
+            out_wall_n[0] = -kDirs[d][0];
+            out_wall_n[1] = 0.0f;
+            out_wall_n[2] = -kDirs[d][1];
+            out_has_wall = true;
+        }
+    }
+}
+
 void SpawnPresetExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const float center[3],
                           uint32_t preset_idx, float radius_mult = 1.0f, bool force_heavy = false,
                           const float* wall_normal = nullptr) {
     if (!world || g_spawning_explosion) return;
     uint32_t idx = std::min(preset_idx, kBlastPresetCount - 1);
-    bool destruct = game::Opt().realistic_destruction || force_heavy;
+    bool real_destruct = game::Opt().realistic_destruction;
+    bool destruct = real_destruct || force_heavy;
     float base_radius =
-        float(std::clamp(game::Opt().explosive_radius, 2u, 12u)) * (destruct ? 1.45f : 1.0f) * radius_mult;
-    float dmg_scale = destruct ? 2.2f : 1.2f;
+        float(std::clamp(game::Opt().explosive_radius, 2u, 12u)) * (destruct ? 1.55f : 1.0f) * radius_mult;
+    float dmg_scale = destruct ? 2.6f : 1.2f;
     const BlastPreset& p = kBlastPresets[idx];
     const BlastSub& primary = p.subs[0];
     float blast_r = base_radius * primary.radius_scale;
     float blast_d = primary.damage * dmg_scale;
 
-    // 0: NORMAL keeps 100% pure native Black grenade explosion untouched
-    // 1..6: keep 1 clean native explosion (audio, damage, physics, original FX) + custom volumetric Vulkan VFX
-    uint32_t fx_lo = 0, fx_hi = 0;
-    ResolveLevelFx(world, idx, primary.heavy_fx, fx_lo, fx_hi);
-    SpawnRealExplosion(ctx, world, owner, center, primary.type, blast_r, blast_d, fx_lo, fx_hi, 0);
+    float ground_y = center[1] - 0.5f;
+    float near_wall_pt[3] = {}, near_wall_n[3] = {};
+    bool has_near_wall = false;
+    ProbeGroundAndWall(ctx, world, center, ground_y, near_wall_pt, near_wall_n, has_near_wall);
 
-    // Layer Black's genuine per-type explosion sound banks (EXPBASS, EXP_CAR, EXP_TRUCK, EXP_BUILD, EXPLOWQ0)
-    PlayRealPresetSound(ctx, world, center, idx, force_heavy);
+    if (idx == 0) {
+        // 0: NORMAL keeps 100% pure native Black grenade VFX & native audio untouched
+        uint32_t fx_lo = 0, fx_hi = 0;
+        ResolveLevelFx(world, 0, primary.heavy_fx, fx_lo, fx_hi);
+        SpawnRealExplosion(ctx, world, owner, center, primary.type, blast_r, blast_d, fx_lo, fx_hi, 0);
+    } else {
+        // 1..6: pure custom 3D sprite-sheet + pyrotechnic jet VFX and blasts.adp audio (ZERO native Black VFX/sound)
+        SpawnRealExplosion(ctx, world, owner, center, primary.type, blast_r, blast_d, 0, 0, 0);
+        float intensity = destruct ? 1.28f : 1.0f;
+        if (idx == 3 || idx == 4) intensity *= 1.18f;
+        game::PlayCustomBlastSound(center, idx, intensity);
+        game::SpawnBlastFx(world, center, blast_r, idx, intensity,
+                           wall_normal ? wall_normal : (has_near_wall ? near_wall_n : nullptr), ground_y);
+    }
 
-    if (idx != 0) {
-        float intensity = destruct ? 1.25f : 1.0f;
-        if (idx == 3 || idx == 4) intensity *= 1.18f;  // Fuel Tank & Truck punchier bloom/flash
-        game::SpawnBlastFx(world, center, blast_r, idx, intensity, wall_normal);
+    if (real_destruct) {
+        static const float kUpN[3] = {0.0f, 1.0f, 0.0f};
+        const float* br_pos = wall_normal ? center : (has_near_wall ? near_wall_pt : center);
+        const float* br_nrm = wall_normal ? wall_normal : (has_near_wall ? near_wall_n : kUpN);
+        game::SpawnBuildingBreach(world, br_pos, br_nrm, blast_r * 1.15f, 16, ground_y, true);
     }
 
     // reliable backup enemy HP damage in case engine spatial callback skips custom explosions
@@ -821,25 +861,24 @@ bool IsInsideDestroyedBuilding(const float pos[3]) {
     return false;
 }
 
-// Probe around a bullet hit to estimate the surface normal and confirm it is a large vertical building wall
-// (rejecting floors, ground, ceilings, ramps, thin poles, fences, and small props).
+// Probe around a bullet hit to estimate the surface normal and confirm it is a vertical building wall
+// (tolerates windows/bevels/columns while rejecting floors, ground, ceilings, and tiny props).
 bool DetectBuildingWall(X86Context& ctx, uint32_t world, const float eye[3],
                         float dx, float dy, float dz, const float hit[3], float out_normal[3]) {
-    constexpr float kProbeOff = 0.25f;
-    constexpr float kRayPad = 3.5f;
+    constexpr float kProbeOff = 0.24f;
+    constexpr float kRayPad = 5.0f;
     float base_dist = std::sqrt((hit[0] - eye[0]) * (hit[0] - eye[0]) +
                                 (hit[1] - eye[1]) * (hit[1] - eye[1]) +
                                 (hit[2] - eye[2]) * (hit[2] - eye[2]));
-    if (!(base_dist > 0.6f) || base_dist > 130.0f) return false;
+    if (!(base_dist > 0.5f) || base_dist > 135.0f) return false;
+    if (std::fabs(dy) > 0.85f) return false;
 
-    // horizontal right vector perpendicular to ray
     float rx = -dz, rz = dx;
     float rlen = std::sqrt(rx * rx + rz * rz);
-    if (!(rlen > 0.1f)) return false;  // looking straight up/down -> ceiling or floor
+    if (!(rlen > 0.1f)) return false;
     rx /= rlen;
     rz /= rlen;
 
-    // orthogonal up vector in the camera plane
     float ux = dy * rz;
     float uy = dz * rx - dx * rz;
     float uz = -dy * rx;
@@ -868,30 +907,37 @@ bool DetectBuildingWall(X86Context& ctx, uint32_t world, const float eye[3],
         return true;
     };
 
+    float nx = -dx / rlen, nz = -dz / rlen;
     float pr[3] = {}, pu[3] = {};
-    if (!probe_pt(kProbeOff, 0.0f, pr) || !probe_pt(0.0f, kProbeOff, pu)) return false;
-
-    float vr[3] = {pr[0] - hit[0], pr[1] - hit[1], pr[2] - hit[2]};
-    float vu[3] = {pu[0] - hit[0], pu[1] - hit[1], pu[2] - hit[2]};
-    // cross(vu, vr)
-    float nx = vu[1] * vr[2] - vu[2] * vr[1];
-    float ny = vu[2] * vr[0] - vu[0] * vr[2];
-    float nz = vu[0] * vr[1] - vu[1] * vr[0];
-    float nlen = std::sqrt(nx * nx + ny * ny + nz * nz);
-    if (!(nlen > 0.0001f)) return false;
-    nx /= nlen;
-    ny /= nlen;
-    nz /= nlen;
-    // orient normal toward player eye
-    if (nx * dx + ny * dy + nz * dz > 0.0f) {
-        nx = -nx;
-        ny = -ny;
-        nz = -nz;
+    if (probe_pt(kProbeOff, 0.0f, pr) && probe_pt(0.0f, kProbeOff, pu)) {
+        float vr[3] = {pr[0] - hit[0], pr[1] - hit[1], pr[2] - hit[2]};
+        float vu[3] = {pu[0] - hit[0], pu[1] - hit[1], pu[2] - hit[2]};
+        float cx = vu[1] * vr[2] - vu[2] * vr[1];
+        float cy = vu[2] * vr[0] - vu[0] * vr[2];
+        float cz = vu[0] * vr[1] - vu[1] * vr[0];
+        float clen = std::sqrt(cx * cx + cy * cy + cz * cz);
+        if (clen > 0.0005f) {
+            cx /= clen;
+            cy /= clen;
+            cz /= clen;
+            if (cx * dx + cy * dy + cz * dz > 0.0f) {
+                cx = -cx;
+                cy = -cy;
+                cz = -cz;
+            }
+            // Reject ground, flat floors, and ceilings
+            if (std::fabs(cy) > 0.58f) return false;
+            float hlen = std::sqrt(cx * cx + cz * cz);
+            if (hlen > 0.1f) {
+                nx = cx / hlen;
+                nz = cz / hlen;
+            }
+        }
+    } else if (std::fabs(dy) > 0.55f) {
+        // Steep downward/upward shot without wall cross-probe: likely ground/roof
+        return false;
     }
-    // reject ground, floors, ramps, and ceilings (must be nearly vertical wall)
-    if (std::abs(ny) > 0.35f) return false;
 
-    // require continuous wall expanse (horizontal +/-2.0m and +1.8m vertically) to reject small props/poles/fences
     float tx = -nz, tz = nx;
     float tlen = std::sqrt(tx * tx + tz * tz);
     if (!(tlen > 0.1f)) return false;
@@ -899,17 +945,16 @@ bool DetectBuildingWall(X86Context& ctx, uint32_t world, const float eye[3],
     tz /= tlen;
     auto wall_solid = [&](float span_t, float span_y) -> bool {
         float target[3] = {hit[0] + tx * span_t, hit[1] + span_y, hit[2] + tz * span_t};
-        float start[3] = {target[0] + nx * 1.4f, target[1], target[2] + nz * 1.4f};
-        float end[3] = {target[0] - nx * 1.2f, target[1], target[2] - nz * 1.2f};
+        float start[3] = {target[0] + nx * 1.6f, target[1], target[2] + nz * 1.6f};
+        float end[3] = {target[0] - nx * 1.4f, target[1], target[2] - nz * 1.4f};
         float along = game::RayHitAlong(ctx, world, start, end);
-        return along > 0.12f && along < 0.88f;
+        return along > 0.05f && along < 0.95f;
     };
     int solid_checks = 0;
-    if (wall_solid(-2.0f, 0.2f)) solid_checks++;
-    if (wall_solid(2.0f, 0.2f)) solid_checks++;
-    if (wall_solid(0.0f, 1.8f)) solid_checks++;
-    if (wall_solid(0.0f, 3.2f)) solid_checks++;
-    if (solid_checks < 3) return false;
+    if (wall_solid(-0.95f, 0.25f)) solid_checks++;
+    if (wall_solid(0.95f, 0.25f)) solid_checks++;
+    if (wall_solid(0.0f, 1.05f)) solid_checks++;
+    if (solid_checks < 1) return false;
 
     out_normal[0] = nx;
     out_normal[1] = 0.0f;
@@ -931,47 +976,60 @@ void QueueConstructionBlast(X86Context& ctx, uint32_t world, uint32_t owner, con
     }
     nx /= nlen;
     nz /= nlen;
-    // tangent strictly along the building facade
     float tx = -nz, tz = nx;
     float n3[3] = {nx, 0.0f, nz};
 
     // mark this building zone permanently destroyed until level reload
-    g_destroyed_buildings.push_back({{hit[0], hit[1], hit[2]}, 14.0f * 14.0f});
+    g_destroyed_buildings.push_back({{hit[0], hit[1], hit[2]}, 12.0f * 12.0f});
 
-    // collect only points that actually lie ON the building facade (+0.38m outward toward player so always visible)
+    // Find floor level beneath the wall for rubble bounce
+    float g_from[3] = {hit[0] + nx * 1.2f, hit[1] + 1.5f, hit[2] + nz * 1.2f};
+    float g_to[3] = {hit[0] + nx * 1.2f, hit[1] - 24.0f, hit[2] + nz * 1.2f};
+    float g_along = game::RayHitAlong(ctx, world, g_from, g_to);
+    float ground_y = (g_along < 0.999f) ? (g_from[1] + (g_to[1] - g_from[1]) * g_along) : (hit[1] - 2.0f);
+
+    // Collect facade demolition points (always starting with main point + left/right/upper wall hits)
     struct WallPoint {
         float pos[3];
     };
     std::vector<WallPoint> spots;
-    spots.reserve(14);
-    spots.push_back({{hit[0] + nx * 0.38f, hit[1] + 0.1f, hit[2] + nz * 0.38f}});
-    for (int attempt = 0; attempt < 36 && spots.size() < 14; attempt++) {
-        float spread = (Rand01() * 2.0f - 1.0f) * 6.5f;
-        float height = (Rand01() * 1.15f - 0.15f) * 5.8f;
+    spots.reserve(10);
+    spots.push_back({{hit[0] + nx * 0.42f, hit[1] + 0.1f, hit[2] + nz * 0.42f}});
+    for (int attempt = 0; attempt < 28 && spots.size() < 8; attempt++) {
+        float spread = (Rand01() * 2.0f - 1.0f) * 6.0f;
+        float height = (Rand01() * 1.15f - 0.15f) * 5.2f;
         float cand[3] = {hit[0] + tx * spread, hit[1] + height, hit[2] + tz * spread};
         float start[3] = {cand[0] + nx * 1.5f, cand[1], cand[2] + nz * 1.5f};
         float end[3] = {cand[0] - nx * 1.2f, cand[1], cand[2] - nz * 1.2f};
         float along = game::RayHitAlong(ctx, world, start, end);
-        if (along > 0.08f && along < 0.92f) {
-            float sx = start[0] + (end[0] - start[0]) * along + nx * 0.38f;
+        if (along > 0.06f && along < 0.94f) {
+            float sx = start[0] + (end[0] - start[0]) * along + nx * 0.42f;
             float sy = start[1] + (end[1] - start[1]) * along;
-            float sz = start[2] + (end[2] - start[2]) * along + nz * 0.38f;
+            float sz = start[2] + (end[2] - start[2]) * along + nz * 0.42f;
             spots.push_back({{sx, sy, sz}});
         }
     }
 
-    constexpr uint32_t kFuelTankPreset = 3;  // Nazran Foundry horizontal fuel tank eruption
+    // Immediate massive breach crater + flying 3D concrete rubble slabs across the facade
+    game::SpawnBuildingBreach(world, spots[0].pos, n3, 10.5f, 24, ground_y, true);
+    float left_pt[3] = {hit[0] - tx * 2.6f + nx * 0.25f, hit[1] + 0.6f, hit[2] - tz * 2.6f + nz * 0.25f};
+    float right_pt[3] = {hit[0] + tx * 2.6f + nx * 0.25f, hit[1] + 1.1f, hit[2] + tz * 2.6f + nz * 0.25f};
+    game::SpawnBuildingBreach(world, left_pt, n3, 8.2f, 14, ground_y, true);
+    game::SpawnBuildingBreach(world, right_pt, n3, 8.2f, 14, ground_y, true);
+
+    constexpr uint32_t kFuelTankPreset = 3;
+    constexpr uint32_t kTruckPreset = 4;
     SpawnPresetExplosion(ctx, world, owner, spots[0].pos, kFuelTankPreset, 1.55f, true, n3);
     for (size_t i = 1; i < spots.size(); i++) {
         if (g_airstrike_queue.size() >= kMaxAirstrikeQueue) break;
         AirstrikeBomb b;
-        b.at = now + std::chrono::milliseconds(int(i) * 125 + int(Rand01() * 55.0f));
+        b.at = now + std::chrono::milliseconds(int(i) * 145 + int(Rand01() * 55.0f));
         b.world = world;
-        b.preset = kFuelTankPreset;
+        b.preset = (i & 1) ? kTruckPreset : kFuelTankPreset;
         b.pos[0] = spots[i].pos[0];
         b.pos[1] = spots[i].pos[1];
         b.pos[2] = spots[i].pos[2];
-        b.radius_mult = 1.45f;
+        b.radius_mult = 1.40f;
         b.force_heavy = true;
         b.snap_ground = false;
         b.has_normal = true;
@@ -980,18 +1038,22 @@ void QueueConstructionBlast(X86Context& ctx, uint32_t world, uint32_t owner, con
         b.normal[2] = nz;
         g_airstrike_queue.push_back(b);
     }
-    LOGI("construction: destroyed building facade with %zu chained fuel-tank blasts at (%.1f, %.1f, %.1f)",
+    LOGI("construction: demolished building facade (%zu blasts + 52 3D slabs) at (%.1f, %.1f, %.1f)",
          spots.size(), hit[0], hit[1], hit[2]);
 }
 
 void RegisterConstructionHit(X86Context& ctx, uint32_t world, uint32_t owner, const float eye[3],
-                             float dx, float dy, float dz, const float hit[3]) {
+                             float dx, float dy, float dz, const float hit[3], bool instant_breach) {
     if (IsInsideDestroyedBuilding(hit)) return;
     float normal[3] = {};
     if (!DetectBuildingWall(ctx, world, eye, dx, dy, dz, hit, normal)) return;
 
+    if (instant_breach) {
+        QueueConstructionBlast(ctx, world, owner, hit, normal);
+        return;
+    }
+
     auto now = Clock::now();
-    // prune stale spots
     for (size_t i = 0; i < g_construction_spots.size();) {
         if (now - g_construction_spots[i].last > std::chrono::seconds(8)) {
             g_construction_spots.erase(g_construction_spots.begin() + long(i));
@@ -1006,7 +1068,7 @@ void RegisterConstructionHit(X86Context& ctx, uint32_t world, uint32_t owner, co
         if (sx * sx + sy * sy + sz * sz <= kClusterR2) {
             s.hits++;
             s.last = now;
-            if (s.hits >= 5) {
+            if (s.hits >= 2) {
                 float at[3] = {s.pos[0], s.pos[1], s.pos[2]};
                 g_construction_spots.erase(g_construction_spots.begin() + long(i));
                 QueueConstructionBlast(ctx, world, owner, at, normal);
@@ -1350,12 +1412,12 @@ bool GrenadeHeld() { return g_grenade_held.load(std::memory_order_relaxed); }
 
 // Called from hooks.cpp when the player fires a normal bullet round: triggers real SpawnExplosion at wall,
 // ground, building, prop, or enemy impact point along the aim ray
-void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me) {
+void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me, bool allow_bullet_cheats) {
     if (!world || !me || g_spawning_explosion) return;
-    bool do_icbm = game::Opt().icbm && HoldingGlock(me);
-    bool do_bomber = !do_icbm && game::Opt().bomber && HoldingPistol(me);
-    bool do_airstrike = !do_icbm && !do_bomber && game::Opt().airstrike && HoldingPistol(me);
-    bool do_exp = game::Opt().explosive_bullets;
+    bool do_icbm = allow_bullet_cheats && game::Opt().icbm && HoldingGlock(me);
+    bool do_bomber = allow_bullet_cheats && !do_icbm && game::Opt().bomber && HoldingPistol(me);
+    bool do_airstrike = allow_bullet_cheats && !do_icbm && !do_bomber && game::Opt().airstrike && HoldingPistol(me);
+    bool do_exp = allow_bullet_cheats && game::Opt().explosive_bullets;
     bool do_const = game::Opt().explosive_construction;
     if (!do_icbm && !do_bomber && !do_airstrike && !do_exp && !do_const) return;
     const float* eye = &G<float>(me + kPlayerEye);
@@ -1369,7 +1431,10 @@ void OnPlayerBulletShot(X86Context& ctx, uint32_t world, uint32_t me) {
     if (along >= 0.999f) return;  // nothing solid within 140m (sky shot)
     float dist = std::max(0.5f, along * kMaxRange - 0.15f);
     float hit[3] = {eye[0] + dx * dist, eye[1] + dy * dist, eye[2] + dz * dist};
-    if (do_const) RegisterConstructionHit(ctx, world, me, eye, dx, dy, dz, hit);
+    if (do_const) {
+        bool instant = !allow_bullet_cheats || do_exp || game::Opt().realistic_destruction;
+        RegisterConstructionHit(ctx, world, me, eye, dx, dy, dz, hit, instant);
+    }
     if (!do_icbm && !do_bomber && !do_airstrike && !do_exp) return;
     g_last_bullet_blast = Clock::now();
     if (do_icbm) QueueIcbm(world, hit);
@@ -1523,14 +1588,46 @@ X86_FUNC(sub_001E8830) {
     }
 }
 
-// Intercept native SpawnExplosion (0x001E0970) so Black's real explosion sounds get anti-repeat pitch/gain jitter
-// even during rapid repeated blasts without altering damage, physics, or replacing native audio.
+// Intercept native SpawnExplosion (0x001E0970) so Black's real explosion sounds get anti-repeat pitch/gain jitter,
+// and when Realistic Destruction is active amplify native grenades/RPGs/barrels and breach nearby walls with 3D rubble.
 X86_EXTERN_FUNC(__imp__sub_001E0970);
 X86_FUNC(sub_001E0970) {
     if (!g_spawning_explosion) {
+        uint32_t world = R32(ctx.esp + 0x04);
+        uint32_t pos_va = R32(ctx.esp + 0x08);
+        auto valid_ptr = [](uint32_t va) {
+            return (va >= 0x00010000u && va < 0x20000000u) || (va >= 0x80000000u && va < 0x83FFFF00u);
+        };
+        bool destruct = game::Opt().realistic_destruction && valid_ptr(world) && valid_ptr(pos_va);
+        float radius = ctx.xmm[2].f[0];
+        float dmg = G<float>(ctx.esp + 0x10);
+        float bpos[3] = {};
+        if (destruct) {
+            std::memcpy(bpos, HostPtr(pos_va), sizeof(bpos));
+            if (std::isfinite(bpos[0]) && std::isfinite(bpos[1]) && std::isfinite(bpos[2])) {
+                radius = std::clamp(radius * 1.85f, 3.0f, 38.0f);
+                ctx.xmm[2].f[0] = radius;
+                if (std::isfinite(dmg) && dmg > 0.0f) {
+                    dmg *= 3.0f;
+                    G<float>(ctx.esp + 0x10) = dmg;
+                }
+            } else {
+                destruct = false;
+            }
+        }
         game::SetInNativeBlastCall(true);
         __imp__sub_001E0970(ctx, base);
         game::SetInNativeBlastCall(false);
+        if (destruct) {
+            float ground_y = bpos[1] - 0.5f;
+            float wall_pt[3] = {}, wall_n[3] = {};
+            bool has_wall = false;
+            ProbeGroundAndWall(ctx, world, bpos, ground_y, wall_pt, wall_n, has_wall);
+            static const float kUpN[3] = {0.0f, 1.0f, 0.0f};
+            game::SpawnBuildingBreach(world, has_wall ? wall_pt : bpos, has_wall ? wall_n : kUpN,
+                                      radius * 1.15f, 18, ground_y, true);
+            ApplyDirectBlastDamage(Player(), bpos, radius * 1.35f, std::max(dmg, 240.0f));
+        }
         return;
     }
     __imp__sub_001E0970(ctx, base);

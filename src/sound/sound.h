@@ -183,5 +183,6 @@ void ReadFormat(Voice& v, uint32_t wfx);
 void SetBins(Voice& v, uint32_t mixbins);
 void SetBinVolumes(Voice& v, uint32_t mixbins);
 float DefaultHeadroom(uint32_t flags);
+void DecodeBlock(const uint8_t* b, int ch, int16_t* out);
 
 }  // namespace sound

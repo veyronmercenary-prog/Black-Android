@@ -74,7 +74,7 @@ BUFFER(Play, 4) {
     v.looping = a[3] & 1;
     if (a[3] & 2) v.pos = 0;
     v.sync = a[3] & 4;
-    game::NativeBlastJitter(v.pitch_jitter, v.gain_jitter, v.is3d && !v.looping);
+    game::NativeBlastJitter(v.pitch_jitter, v.gain_jitter, v.is3d, !v.looping, v.data, FramesOf(v, v.play_len));
     return 0;
 }
 BUFFER(Stop, 1) {
