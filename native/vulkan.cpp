@@ -1380,7 +1380,7 @@ private:
     Target* scene_ds_ = nullptr;
     float scene_view_[16] = {};
     float scene_proj_[16] = {};
-    State::Viewport scene_vp_{};
+    Viewport scene_vp_{};
     uint32_t scene_zfunc_ = 0x203;
     game::BlastDrawBatch blast_batch_;
     uint32_t guest_w_ = 640, guest_h_ = 480;
@@ -3494,7 +3494,7 @@ void VulkanBackend::DrawBlasts3D() {
 
     BeginRender(&scene_rt_->img, &scene_ds_->img);
     scene_rt_->drawn = true;
-    VkCommandBuffer cb = Cb();
+    VkCommandBuffer cmd = Cb();
     SetViewport(0, 0, float(scene_rt_->w), float(scene_rt_->h));
     float sc = float(scene_rt_->w) / scene_rt_->gw;
     SetScissor(int32_t(scene_vp_.x * sc), int32_t(scene_vp_.y * sc),
@@ -3510,11 +3510,11 @@ void VulkanBackend::DrawBlasts3D() {
                                         scene_rt_->img.fmt, scene_ds_->img.fmt, scene_zfunc_, false,
                                         VK_CULL_MODE_NONE, 1, -24, -1.5f);
         if (p) {
-            vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
+            vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
             BindSet(set, cbuf.off, cbuf.off);
-            vkCmdBindVertexBuffers(cb, 0, 1, &cr_vb.buf, &cr_vb.off);
-            vkCmdBindIndexBuffer(cb, cr_ib.buf, cr_ib.off, VK_INDEX_TYPE_UINT16);
-            vkCmdDrawIndexed(cb, uint32_t(n_craters * 6), 1, 0, 0, 0);
+            vkCmdBindVertexBuffers(cmd, 0, 1, &cr_vb.buf, &cr_vb.off);
+            vkCmdBindIndexBuffer(cmd, cr_ib.buf, cr_ib.off, VK_INDEX_TYPE_UINT16);
+            vkCmdDrawIndexed(cmd, uint32_t(n_craters * 6), 1, 0, 0, 0);
         }
     }
 
@@ -3529,11 +3529,11 @@ void VulkanBackend::DrawBlasts3D() {
                                         scene_rt_->img.fmt, scene_ds_->img.fmt, scene_zfunc_, true,
                                         VK_CULL_MODE_NONE, 2, 0, 0.0f);
         if (p) {
-            vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
+            vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
             BindSet(set, cbuf.off, cbuf.off);
-            vkCmdBindVertexBuffers(cb, 0, 1, &db_vb.buf, &db_vb.off);
-            vkCmdBindIndexBuffer(cb, db_ib.buf, db_ib.off, VK_INDEX_TYPE_UINT16);
-            vkCmdDrawIndexed(cb, uint32_t(n_debris * 36), 1, 0, 0, 0);
+            vkCmdBindVertexBuffers(cmd, 0, 1, &db_vb.buf, &db_vb.off);
+            vkCmdBindIndexBuffer(cmd, db_ib.buf, db_ib.off, VK_INDEX_TYPE_UINT16);
+            vkCmdDrawIndexed(cmd, uint32_t(n_debris * 36), 1, 0, 0, 0);
         }
     }
 
@@ -3548,11 +3548,11 @@ void VulkanBackend::DrawBlasts3D() {
                                         scene_rt_->img.fmt, scene_ds_->img.fmt, scene_zfunc_, false,
                                         VK_CULL_MODE_NONE, 1, 0, 0.0f);
         if (p) {
-            vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
+            vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
             BindSet(set, cbuf.off, cbuf.off);
-            vkCmdBindVertexBuffers(cb, 0, 1, &sp_vb.buf, &sp_vb.off);
-            vkCmdBindIndexBuffer(cb, sp_ib.buf, sp_ib.off, VK_INDEX_TYPE_UINT16);
-            vkCmdDrawIndexed(cb, uint32_t(n_sprites * 6), 1, 0, 0, 0);
+            vkCmdBindVertexBuffers(cmd, 0, 1, &sp_vb.buf, &sp_vb.off);
+            vkCmdBindIndexBuffer(cmd, sp_ib.buf, sp_ib.off, VK_INDEX_TYPE_UINT16);
+            vkCmdDrawIndexed(cmd, uint32_t(n_sprites * 6), 1, 0, 0, 0);
         }
     }
 }

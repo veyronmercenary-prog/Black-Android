@@ -1,0 +1,1090 @@
+2027-01-02T07:10:55.4234388Z Current runner version: '2.338.2'
+2027-01-02T07:10:55.4272522Z ##[group]Runner Image Provisioner
+2027-01-02T07:10:55.4273924Z Hosted Compute Agent
+2027-01-02T07:10:55.4274793Z Version: 20261207.648
+2027-01-02T07:10:55.4276198Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2027-01-02T07:10:55.4277284Z Build Date: 2026-12-07T12:11:09Z
+2027-01-02T07:10:55.4278268Z Worker ID: {adc61ab7-1796-4d8b-9c31-1e82c2a77f10}
+2027-01-02T07:10:55.4279372Z Region: northcentralus
+2027-01-02T07:10:55.4280189Z Cloud: Azure
+2027-01-02T07:10:55.4281008Z ##[endgroup]
+2027-01-02T07:10:55.4283020Z ##[group]Operating System
+2027-01-02T07:10:55.4283927Z Microsoft Windows Server 2025
+2027-01-02T07:10:55.4284867Z 10.0.26100
+2027-01-02T07:10:55.4285599Z Datacenter
+2027-01-02T07:10:55.4286460Z ##[endgroup]
+2027-01-02T07:10:55.4287246Z ##[group]Runner Image
+2027-01-02T07:10:55.4288027Z Image: windows-2025-vs2026
+2027-01-02T07:10:55.4288850Z Version: 20261213.340.1
+2027-01-02T07:10:55.4291417Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261213.340/images/windows/Windows2025-VS2026-Readme.md
+2027-01-02T07:10:55.4293216Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261213.340
+2027-01-02T07:10:55.4294418Z ##[endgroup]
+2027-01-02T07:10:55.4295763Z ##[group]GITHUB_TOKEN Permissions
+2027-01-02T07:10:55.4298615Z Contents: write
+2027-01-02T07:10:55.4299301Z Metadata: read
+2027-01-02T07:10:55.4299806Z ##[endgroup]
+2027-01-02T07:10:55.4302119Z Secret source: Actions
+2027-01-02T07:10:55.4303013Z Cache mode: write
+2027-01-02T07:10:55.4303724Z Prepare workflow directory
+2027-01-02T07:10:55.4775708Z Prepare all required actions
+2027-01-02T07:10:55.4824986Z Getting action download info
+2027-01-02T07:10:55.8412807Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+2027-01-02T07:10:55.9739380Z Download action repository 'actions/setup-java@v5' (SHA:b6effb05e454b25005698d916606bdc6ffcbf961)
+2027-01-02T07:10:56.3637701Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+2027-01-02T07:10:56.5032212Z Download action repository 'actions/upload-artifact@v5' (SHA:330a01c490aca151604b8cf639adc76d48f6c5d4)
+2027-01-02T07:10:56.7070882Z Download action repository 'softprops/action-gh-release@v2' (SHA:3bb12739c298aeb8a4eeaf626c5b8d85266b0e65)
+2027-01-02T07:10:57.0712432Z Complete job name: build
+2027-01-02T07:10:57.2578941Z ##[group]Run actions/checkout@v5
+2027-01-02T07:10:57.2580501Z with:
+2027-01-02T07:10:57.2581331Z   repository: veyronmercenary-prog/Black-Android
+2027-01-02T07:10:57.2587953Z   token: ***
+2027-01-02T07:10:57.2588674Z   ssh-strict: true
+2027-01-02T07:10:57.2589414Z   ssh-user: git
+2027-01-02T07:10:57.2590149Z   persist-credentials: true
+2027-01-02T07:10:57.2590963Z   clean: true
+2027-01-02T07:10:57.2591725Z   sparse-checkout-cone-mode: true
+2027-01-02T07:10:57.2592605Z   fetch-depth: 1
+2027-01-02T07:10:57.2593300Z   fetch-tags: false
+2027-01-02T07:10:57.2594082Z   show-progress: true
+2027-01-02T07:10:57.2595055Z   lfs: false
+2027-01-02T07:10:57.2595734Z   submodules: false
+2027-01-02T07:10:57.2596472Z   set-safe-directory: true
+2027-01-02T07:10:57.2597478Z   allow-unsafe-pr-checkout: false
+2027-01-02T07:10:57.2598600Z env:
+2027-01-02T07:10:57.2599285Z   NDK_VERSION: 28.2.13676358
+2027-01-02T07:10:57.2600086Z   CMAKE_VERSION: 3.31.6
+2027-01-02T07:10:57.2600884Z ##[endgroup]
+2027-01-02T07:10:57.4128530Z Syncing repository: veyronmercenary-prog/Black-Android
+2027-01-02T07:10:57.4131134Z ##[group]Getting Git version info
+2027-01-02T07:10:57.4132222Z Working directory is 'D:\a\Black-Android\Black-Android'
+2027-01-02T07:10:57.5016005Z [command]"C:\Program Files\Git\bin\git.exe" version
+2027-01-02T07:10:57.8818833Z git version 2.56.1.windows.2
+2027-01-02T07:10:57.8880139Z ##[endgroup]
+2027-01-02T07:10:57.8900097Z Temporarily overriding HOME='D:\a\_temp\bc5865e4-eb35-4e7b-b2b0-3e10acad6bb8' before making global git config changes
+2027-01-02T07:10:57.8911880Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-02T07:10:57.8914179Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Black-Android\Black-Android
+2027-01-02T07:10:57.9621907Z Deleting the contents of 'D:\a\Black-Android\Black-Android'
+2027-01-02T07:10:57.9629545Z ##[group]Initializing the repository
+2027-01-02T07:10:57.9638904Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\Black-Android\Black-Android
+2027-01-02T07:10:58.0479337Z Initialized empty Git repository in D:/a/Black-Android/Black-Android/.git/
+2027-01-02T07:10:58.0533295Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/veyronmercenary-prog/Black-Android
+2027-01-02T07:10:58.1387216Z ##[endgroup]
+2027-01-02T07:10:58.1389127Z ##[group]Disabling automatic garbage collection
+2027-01-02T07:10:58.1399072Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2027-01-02T07:10:58.1811947Z ##[endgroup]
+2027-01-02T07:10:58.1813633Z ##[group]Setting up auth
+2027-01-02T07:10:58.1825996Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2027-01-02T07:10:58.2219652Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2027-01-02T07:10:59.7925657Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-02T07:10:59.8372622Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2027-01-02T07:11:00.4296410Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-02T07:11:00.4731989Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2027-01-02T07:11:01.0695356Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2027-01-02T07:11:01.1103645Z ##[endgroup]
+2027-01-02T07:11:01.1104469Z ##[group]Fetching the repository
+2027-01-02T07:11:01.1124045Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +43ace8267f8ee340801846580c4c6b65bef2ce42:refs/remotes/origin/main
+2027-01-02T07:11:03.1178774Z From https://github.com/veyronmercenary-prog/Black-Android
+2027-01-02T07:11:03.1179843Z  * [new ref]         43ace8267f8ee340801846580c4c6b65bef2ce42 -> origin/main
+2027-01-02T07:11:03.1230017Z ##[endgroup]
+2027-01-02T07:11:03.1230758Z ##[group]Determining the checkout info
+2027-01-02T07:11:03.1232953Z ##[endgroup]
+2027-01-02T07:11:03.1243946Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2027-01-02T07:11:03.1794063Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2027-01-02T07:11:03.2180830Z ##[group]Checking out the ref
+2027-01-02T07:11:03.2191404Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B main refs/remotes/origin/main
+2027-01-02T07:11:03.4539250Z Switched to a new branch 'main'
+2027-01-02T07:11:03.4604631Z branch 'main' set up to track 'origin/main'.
+2027-01-02T07:11:03.4681585Z ##[endgroup]
+2027-01-02T07:11:03.5169130Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2027-01-02T07:11:03.5507388Z 43ace8267f8ee340801846580c4c6b65bef2ce42
+2027-01-02T07:11:03.6081933Z ##[group]Run actions/setup-java@v5
+2027-01-02T07:11:03.6082322Z with:
+2027-01-02T07:11:03.6082528Z   distribution: temurin
+2027-01-02T07:11:03.6082776Z   java-version: 17
+2027-01-02T07:11:03.6082977Z   cache: gradle
+2027-01-02T07:11:03.6083174Z   java-package: jdk
+2027-01-02T07:11:03.6084115Z   check-latest: false
+2027-01-02T07:11:03.6084340Z   set-default: true
+2027-01-02T07:11:03.6084593Z   verify-signature: false
+2027-01-02T07:11:03.6084812Z   server-id: github
+2027-01-02T07:11:03.6085018Z   server-username: GITHUB_ACTOR
+2027-01-02T07:11:03.6085261Z   server-password: GITHUB_TOKEN
+2027-01-02T07:11:03.6085514Z   overwrite-settings: true
+2027-01-02T07:11:03.6085735Z   job-status: success
+2027-01-02T07:11:03.6088029Z   token: ***
+2027-01-02T07:11:03.6088255Z   show-download-progress: false
+2027-01-02T07:11:03.6088494Z env:
+2027-01-02T07:11:03.6088685Z   NDK_VERSION: 28.2.13676358
+2027-01-02T07:11:03.6088917Z   CMAKE_VERSION: 3.31.6
+2027-01-02T07:11:03.6089168Z ##[endgroup]
+2027-01-02T07:11:03.7975394Z ##[group]Installed distributions
+2027-01-02T07:11:03.8235751Z Resolved Java 17.0.21+100000002 from tool-cache
+2027-01-02T07:11:03.8236212Z Setting Java 17.0.21+100000002 as the default
+2027-01-02T07:11:03.8259473Z Creating toolchains.xml for JDK version 17 from temurin
+2027-01-02T07:11:03.8347184Z Writing to C:\Users\runneradmin\.m2\toolchains.xml
+2027-01-02T07:11:03.8352515Z 
+2027-01-02T07:11:03.8352933Z Java configuration:
+2027-01-02T07:11:03.8353330Z   Distribution: temurin
+2027-01-02T07:11:03.8353684Z   Version: 17.0.21+100000002
+2027-01-02T07:11:03.8354288Z   Path: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:11:03.8354849Z 
+2027-01-02T07:11:03.8355385Z ##[endgroup]
+2027-01-02T07:11:03.8393221Z Creating settings.xml with server-id: github
+2027-01-02T07:11:03.8393865Z Writing to C:\Users\runneradmin\.m2\settings.xml
+2027-01-02T07:11:03.8395090Z Configured MAVEN_ARGS to include -ntp to suppress Maven transfer progress logs. Set 'show-download-progress: true' to keep the download progress output.
+2027-01-02T07:11:04.1655196Z gradle cache is not found
+2027-01-02T07:11:04.3889454Z Cache hit for: setup-java-Windows-x64-gradle-wrapper-27c183cbac348d4a77629605a81b36640bff75d293cd26ad1a76594dd2f025ea
+2027-01-02T07:11:05.4154293Z Received 133227032 of 133227032 (100.0%), 143.6 MBs/sec
+2027-01-02T07:11:05.4156699Z Cache Size: ~127 MB (133227032 B)
+2027-01-02T07:11:05.4264792Z [command]"C:\Program Files\Git\usr\bin\tar.exe" -xf D:/a/_temp/73642b89-29f1-4826-a2de-b368321aec7e/cache.tzst -P -C D:/a/Black-Android/Black-Android --force-local --use-compress-program "zstd -d"
+2027-01-02T07:11:06.3785924Z Cache restored successfully
+2027-01-02T07:11:06.3850877Z gradle-wrapper cache restored from key: setup-java-Windows-x64-gradle-wrapper-27c183cbac348d4a77629605a81b36640bff75d293cd26ad1a76594dd2f025ea
+2027-01-02T07:11:06.4256272Z ##[group]Run call "%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat" --install "platforms;android-34" "ndk;%NDK_VERSION%" "cmake;%CMAKE_VERSION%" >nul
+2027-01-02T07:11:06.4257483Z [36;1mcall "%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat" --install "platforms;android-34" "ndk;%NDK_VERSION%" "cmake;%CMAKE_VERSION%" >nul[0m
+2027-01-02T07:11:06.4297240Z shell: C:\Windows\system32\cmd.EXE /D /E:ON /V:OFF /S /C "CALL "{0}""
+2027-01-02T07:11:06.4297636Z env:
+2027-01-02T07:11:06.4297835Z   NDK_VERSION: 28.2.13676358
+2027-01-02T07:11:06.4298080Z   CMAKE_VERSION: 3.31.6
+2027-01-02T07:11:06.4298442Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:11:06.4299011Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:11:06.4299435Z   MAVEN_ARGS: -ntp
+2027-01-02T07:11:06.4299636Z ##[endgroup]
+2027-01-02T07:11:57.6191947Z ##[group]Run set -euo pipefail
+2027-01-02T07:11:57.6192418Z [36;1mset -euo pipefail[0m
+2027-01-02T07:11:57.6192674Z [36;1mmkdir -p assets[0m
+2027-01-02T07:11:57.6192952Z [36;1mif [ -n "${INPUT_XBE_URL:-}" ]; then[0m
+2027-01-02T07:11:57.6193249Z [36;1m  XBE_URL="$INPUT_XBE_URL"[0m
+2027-01-02T07:11:57.6193496Z [36;1mfi[0m
+2027-01-02T07:11:57.6193771Z [36;1mif [ -n "$XBE_KEY" ] && [ -z "${INPUT_XBE_URL:-}" ]; then[0m
+2027-01-02T07:11:57.6194399Z [36;1m  echo "Decrypting ci/default.xbe.enc with XBE_KEY..."[0m
+2027-01-02T07:11:57.6194746Z [36;1m  key="$RUNNER_TEMP/xbe.key"[0m
+2027-01-02T07:11:57.6195029Z [36;1m  printf '%s' "$XBE_KEY" > "$key"[0m
+2027-01-02T07:11:57.6195373Z [36;1m  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \[0m
+2027-01-02T07:11:57.6195847Z [36;1m    -in ci/default.xbe.enc -out assets/default.xbe -pass "file:$key"[0m
+2027-01-02T07:11:57.6196231Z [36;1m  rm -f "$key"[0m
+2027-01-02T07:11:57.6196518Z [36;1melif [ -n "$XBE_URL" ]; then[0m
+2027-01-02T07:11:57.6196834Z [36;1m  echo "Downloading default.xbe from XBE_URL..."[0m
+2027-01-02T07:11:57.6197401Z [36;1m  ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"[0m
+2027-01-02T07:11:57.6197940Z [36;1m  cookies="$RUNNER_TEMP/xbe.cookies"[0m
+2027-01-02T07:11:57.6198269Z [36;1m  page="$RUNNER_TEMP/xbe.html"[0m
+2027-01-02T07:11:57.6198541Z [36;1m  url="$XBE_URL"[0m
+2027-01-02T07:11:57.6198932Z [36;1m  # Normalize tmpfiles.org share links to direct /dl/ endpoint automatically[0m
+2027-01-02T07:11:57.6199336Z [36;1m  case "$url" in[0m
+2027-01-02T07:11:57.6199669Z [36;1m    https://tmpfiles.org/dl/*|http://tmpfiles.org/dl/*) ;;[0m
+2027-01-02T07:11:57.6200194Z [36;1m    https://tmpfiles.org/*) url="https://tmpfiles.org/dl/${url#https://tmpfiles.org/}" ;;[0m
+2027-01-02T07:11:57.6200783Z [36;1m    http://tmpfiles.org/*) url="https://tmpfiles.org/dl/${url#http://tmpfiles.org/}" ;;[0m
+2027-01-02T07:11:57.6201204Z [36;1m  esac[0m
+2027-01-02T07:11:57.6201499Z [36;1m  http_info=$(curl -sSL -A "$ua" -c "$cookies" -b "$cookies" \[0m
+2027-01-02T07:11:57.6201991Z [36;1m    -w "%{http_code}|%{content_type}" "$url" -o assets/default.xbe || echo "curl_err|")[0m
+2027-01-02T07:11:57.6202451Z [36;1m  echo "Download response: $http_info"[0m
+2027-01-02T07:11:57.6202882Z [36;1m  magic=$(head -c 4 assets/default.xbe 2>/dev/null | tr -c '[:print:]' '.' || true)[0m
+2027-01-02T07:11:57.6203557Z [36;1m  # If the server sent an HTML page (or rejected direct /dl/), fetch the original page with cookies and follow its /dl/ link[0m
+2027-01-02T07:11:57.6204293Z [36;1m  if [ "$magic" != "XBEH" ] && { [ ! -s assets/default.xbe ] || printf '%s' "$magic" | grep -q '^<'; }; then[0m
+2027-01-02T07:11:57.6204863Z [36;1m    echo "Response is not raw XBE; checking HTML page with session cookies..."[0m
+2027-01-02T07:11:57.6205385Z [36;1m    curl -sSL -A "$ua" -c "$cookies" -b "$cookies" "$XBE_URL" -o "$page" || true[0m
+2027-01-02T07:11:57.6206040Z [36;1m    dl_link=$(grep -oE 'https?://tmpfiles\.org/dl/[^"'\'' <>]+' "$page" | head -n 1 || true)[0m
+2027-01-02T07:11:57.6206505Z [36;1m    if [ -z "$dl_link" ]; then[0m
+2027-01-02T07:11:57.6206937Z [36;1m      rel_link=$(grep -oE 'href="(/dl/[^"]+)"' "$page" | head -n 1 | sed -E 's/^href="([^"]+)"$/\1/' || true)[0m
+2027-01-02T07:11:57.6207432Z [36;1m      if [ -n "$rel_link" ]; then[0m
+2027-01-02T07:11:57.6207812Z [36;1m        origin=$(printf '%s' "$XBE_URL" | sed -E 's|^(https?://[^/]+).*|\1|')[0m
+2027-01-02T07:11:57.6208193Z [36;1m        dl_link="${origin}${rel_link}"[0m
+2027-01-02T07:11:57.6208467Z [36;1m      fi[0m
+2027-01-02T07:11:57.6208674Z [36;1m    fi[0m
+2027-01-02T07:11:57.6208883Z [36;1m    if [ -n "$dl_link" ]; then[0m
+2027-01-02T07:11:57.6209280Z [36;1m      echo "Found direct link in HTML page; retrying with Referer and cookies..."[0m
+2027-01-02T07:11:57.6211122Z [36;1m      http_info=$(curl -sSL -A "$ua" -e "$XBE_URL" -c "$cookies" -b "$cookies" \[0m
+2027-01-02T07:11:57.6212090Z [36;1m        -w "%{http_code}|%{content_type}" "$dl_link" -o assets/default.xbe || echo "curl_err|")[0m
+2027-01-02T07:11:57.6212561Z [36;1m      echo "Retry response: $http_info"[0m
+2027-01-02T07:11:57.6212850Z [36;1m    else[0m
+2027-01-02T07:11:57.6213118Z [36;1m      cp "$page" assets/default.xbe 2>/dev/null || true[0m
+2027-01-02T07:11:57.6213437Z [36;1m    fi[0m
+2027-01-02T07:11:57.6213637Z [36;1m  fi[0m
+2027-01-02T07:11:57.6214061Z [36;1m  # If a ZIP archive was downloaded, extract default.xbe from it[0m
+2027-01-02T07:11:57.6214528Z [36;1m  if [ "$(head -c 2 assets/default.xbe 2>/dev/null || true)" = "PK" ]; then[0m
+2027-01-02T07:11:57.6214992Z [36;1m    echo "Detected ZIP archive; extracting default.xbe..."[0m
+2027-01-02T07:11:57.6215376Z [36;1m    mv assets/default.xbe "$RUNNER_TEMP/xbe.zip"[0m
+2027-01-02T07:11:57.6215688Z [36;1m    python -c '[0m
+2027-01-02T07:11:57.6215932Z [36;1mimport os, sys, zipfile[0m
+2027-01-02T07:11:57.6216218Z [36;1mwith zipfile.ZipFile(sys.argv[1]) as z:[0m
+2027-01-02T07:11:57.6216518Z [36;1m    for name in z.namelist():[0m
+2027-01-02T07:11:57.6216854Z [36;1m        if os.path.basename(name).lower() == "default.xbe":[0m
+2027-01-02T07:11:57.6217291Z [36;1m            with z.open(name) as src, open("assets/default.xbe", "wb") as dst:[0m
+2027-01-02T07:11:57.6217678Z [36;1m                dst.write(src.read())[0m
+2027-01-02T07:11:57.6217960Z [36;1m            sys.exit(0)[0m
+2027-01-02T07:11:57.6218211Z [36;1msys.exit(1)[0m
+2027-01-02T07:11:57.6218451Z [36;1m' "$RUNNER_TEMP/xbe.zip" || true[0m
+2027-01-02T07:11:57.6218753Z [36;1m    rm -f "$RUNNER_TEMP/xbe.zip"[0m
+2027-01-02T07:11:57.6219020Z [36;1m  fi[0m
+2027-01-02T07:11:57.6219228Z [36;1m  rm -f "$cookies" "$page"[0m
+2027-01-02T07:11:57.6219506Z [36;1melif [ -n "$XBE_BASE64" ]; then[0m
+2027-01-02T07:11:57.6219827Z [36;1m  echo "Decoding default.xbe from XBE_BASE64..."[0m
+2027-01-02T07:11:57.6220254Z [36;1m  printf '%s' "$XBE_BASE64" | tr -d '\r\n' | base64 -d > assets/default.xbe[0m
+2027-01-02T07:11:57.6220625Z [36;1melse[0m
+2027-01-02T07:11:57.6221007Z [36;1m  echo "::error::Missing default.xbe source. Set one secret: XBE_KEY, XBE_URL, or XBE_BASE64."[0m
+2027-01-02T07:11:57.6221631Z [36;1m  exit 1[0m
+2027-01-02T07:11:57.6222091Z [36;1mfi[0m
+2027-01-02T07:11:57.6222484Z [36;1msize=$(stat -c %s assets/default.xbe 2>/dev/null || echo 0)[0m
+2027-01-02T07:11:57.6223011Z [36;1mmagic=$(head -c 4 assets/default.xbe 2>/dev/null | tr -c '[:print:]' '.' || true)[0m
+2027-01-02T07:11:57.6223487Z [36;1mecho "default.xbe size: $size bytes, magic: $magic"[0m
+2027-01-02T07:11:57.6223831Z [36;1mif [ "$magic" != "XBEH" ]; then[0m
+2027-01-02T07:11:57.6224168Z [36;1m  if printf '%s' "$magic" | grep -q '^<'; then[0m
+2027-01-02T07:11:57.6224658Z [36;1m    title=$(tr '\r\n' ' ' < assets/default.xbe | grep -oiE '<title>[^<]*</title>' | head -n 1 || true)[0m
+2027-01-02T07:11:57.6225226Z [36;1m    echo "HTML title: ${title:-<none>}"[0m
+2027-01-02T07:11:57.6226227Z [36;1m    echo "Hint: XBE_URL likely expired or returned a webpage instead of the file. Update secret XBE_URL, pass a fresh xbe_url input, or set secret XBE_KEY (ci/default.xbe.enc is already in the repo)."[0m
+2027-01-02T07:11:57.6226971Z [36;1m  fi[0m
+2027-01-02T07:11:57.6227418Z [36;1m  echo "::error::assets/default.xbe is not a valid XBE (expected header 'XBEH', got '$magic', size $size bytes)."[0m
+2027-01-02T07:11:57.6227911Z [36;1m  exit 1[0m
+2027-01-02T07:11:57.6228108Z [36;1mfi[0m
+2027-01-02T07:11:57.6228394Z [36;1msha=$(sha1sum assets/default.xbe | cut -d' ' -f1)[0m
+2027-01-02T07:11:57.6228826Z [36;1mecho "sha1=$sha" >> "$GITHUB_OUTPUT"[0m
+2027-01-02T07:11:57.6229275Z [36;1mecho "default.xbe SHA-1: $sha"[0m
+2027-01-02T07:11:57.6249983Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2027-01-02T07:11:57.6250385Z env:
+2027-01-02T07:11:57.6250597Z   NDK_VERSION: 28.2.13676358
+2027-01-02T07:11:57.6251583Z   CMAKE_VERSION: 3.31.6
+2027-01-02T07:11:57.6251968Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:11:57.6252555Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:11:57.6252988Z   MAVEN_ARGS: -ntp
+2027-01-02T07:11:57.6253301Z   INPUT_XBE_URL: https://tmpfiles.org/wNelfhJ8EdK8/default.xbe
+2027-01-02T07:11:57.6253664Z   XBE_KEY: 
+2027-01-02T07:11:57.6254700Z   XBE_URL: ***
+2027-01-02T07:11:57.6254916Z   XBE_BASE64: 
+2027-01-02T07:11:57.6255114Z ##[endgroup]
+2027-01-02T07:11:58.9277826Z Downloading default.xbe from XBE_URL...
+2027-01-02T07:12:00.7318817Z Download response: 200|text/html; charset=utf-8
+2027-01-02T07:12:02.0862015Z Response is not raw XBE; checking HTML page with session cookies...
+2027-01-02T07:12:02.4601784Z Found direct link in HTML page; retrying with Referer and cookies...
+2027-01-02T07:12:03.8037267Z Retry response: 200|audio/x-xbox-executable
+2027-01-02T07:12:03.9874622Z default.xbe size: 2813952 bytes, magic: XBEH
+2027-01-02T07:12:04.0509768Z default.xbe SHA-1: c5bfed25449c8212d7a976f15246e87ead57713f
+2027-01-02T07:12:04.0759480Z ##[group]Run set -euo pipefail
+2027-01-02T07:12:04.0759909Z [36;1mset -euo pipefail[0m
+2027-01-02T07:12:04.0760193Z [36;1mif [ -z "$KEYSTORE_BASE64" ]; then[0m
+2027-01-02T07:12:04.0760654Z [36;1m  echo "::warning::No release keystore configured; APK will use a debug signature."[0m
+2027-01-02T07:12:04.0761093Z [36;1m  exit 0[0m
+2027-01-02T07:12:04.0761291Z [36;1mfi[0m
+2027-01-02T07:12:04.0761773Z [36;1mprintf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/release.jks"[0m
+2027-01-02T07:12:04.0762230Z [36;1m{[0m
+2027-01-02T07:12:04.0762484Z [36;1m  echo "BLACK_KEYSTORE=$RUNNER_TEMP/release.jks"[0m
+2027-01-02T07:12:04.0762861Z [36;1m  echo "BLACK_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"[0m
+2027-01-02T07:12:04.0763189Z [36;1m  echo "BLACK_KEY_ALIAS=$KEY_ALIAS"[0m
+2027-01-02T07:12:04.0763498Z [36;1m  echo "BLACK_KEY_PASSWORD=$KEY_PASSWORD"[0m
+2027-01-02T07:12:04.0763802Z [36;1m} >> "$GITHUB_ENV"[0m
+2027-01-02T07:12:04.0778768Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2027-01-02T07:12:04.0779414Z env:
+2027-01-02T07:12:04.0779724Z   NDK_VERSION: 28.2.13676358
+2027-01-02T07:12:04.0780100Z   CMAKE_VERSION: 3.31.6
+2027-01-02T07:12:04.0780672Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:12:04.0781642Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:12:04.0782368Z   MAVEN_ARGS: -ntp
+2027-01-02T07:12:04.0782693Z   KEYSTORE_BASE64: 
+2027-01-02T07:12:04.0783016Z   KEYSTORE_PASSWORD: 
+2027-01-02T07:12:04.0783362Z   KEY_ALIAS: 
+2027-01-02T07:12:04.0783658Z   KEY_PASSWORD: 
+2027-01-02T07:12:04.0783965Z ##[endgroup]
+2027-01-02T07:12:04.1223804Z ##[warning]No release keystore configured; APK will use a debug signature.
+2027-01-02T07:12:04.1442895Z ##[group]Run set -euo pipefail
+2027-01-02T07:12:04.1443306Z [36;1mset -euo pipefail[0m
+2027-01-02T07:12:04.1443578Z [36;1mname="${INPUT_VERSION#v}"[0m
+2027-01-02T07:12:04.1443930Z [36;1mname=$(printf '%s' "$name" | tr -cd 'A-Za-z0-9._-')[0m
+2027-01-02T07:12:04.1444308Z [36;1mif [ -z "$name" ]; then name="1.8.2-mod"; fi[0m
+2027-01-02T07:12:04.1444638Z [36;1mecho "name=$name" >> "$GITHUB_OUTPUT"[0m
+2027-01-02T07:12:04.1445072Z [36;1mecho "GRADLE_ARGS=-PversionCode=11 -PversionName=$name" >> "$GITHUB_ENV"[0m
+2027-01-02T07:12:04.1459370Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2027-01-02T07:12:04.1459778Z env:
+2027-01-02T07:12:04.1459977Z   NDK_VERSION: 28.2.13676358
+2027-01-02T07:12:04.1460228Z   CMAKE_VERSION: 3.31.6
+2027-01-02T07:12:04.1460595Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:12:04.1461218Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:12:04.1461639Z   MAVEN_ARGS: -ntp
+2027-01-02T07:12:04.1461859Z   INPUT_VERSION: 1.8.5-mod
+2027-01-02T07:12:04.1462095Z ##[endgroup]
+2027-01-02T07:12:04.3817286Z ##[group]Run actions/cache@v4
+2027-01-02T07:12:04.3817661Z with:
+2027-01-02T07:12:04.3817883Z   path: third_party/SDL
+2027-01-02T07:12:04.3818251Z   key: sdl3-e279a1d048132b825efc61906a3ffe57f923819b15b217518cb2e66a2c17c3e9
+2027-01-02T07:12:04.3818665Z   enableCrossOsArchive: false
+2027-01-02T07:12:04.3819167Z   fail-on-cache-miss: false
+2027-01-02T07:12:04.3819409Z   lookup-only: false
+2027-01-02T07:12:04.3819630Z   save-always: false
+2027-01-02T07:12:04.3819839Z env:
+2027-01-02T07:12:04.3820029Z   NDK_VERSION: 28.2.13676358
+2027-01-02T07:12:04.3820264Z   CMAKE_VERSION: 3.31.6
+2027-01-02T07:12:04.3820642Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:12:04.3821194Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:12:04.3821614Z   MAVEN_ARGS: -ntp
+2027-01-02T07:12:04.3821904Z   GRADLE_ARGS: -PversionCode=11 -PversionName=1.8.5-mod
+2027-01-02T07:12:04.3822258Z ##[endgroup]
+2027-01-02T07:12:04.5275176Z (node:1284) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2027-01-02T07:12:04.5275928Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2027-01-02T07:12:04.7630844Z Cache hit for: sdl3-e279a1d048132b825efc61906a3ffe57f923819b15b217518cb2e66a2c17c3e9
+2027-01-02T07:12:04.7751680Z (node:1284) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2027-01-02T07:12:05.2662121Z Received 32051171 of 32051171 (100.0%), 75.8 MBs/sec
+2027-01-02T07:12:05.2663994Z Cache Size: ~31 MB (32051171 B)
+2027-01-02T07:12:05.2687928Z [command]"C:\Program Files\Git\usr\bin\tar.exe" -xf D:/a/_temp/a02f359d-95da-4b8a-b970-f2c5c15ea6bd/cache.tzst -P -C D:/a/Black-Android/Black-Android --force-local --use-compress-program "zstd -d"
+2027-01-02T07:12:06.4994745Z Cache restored successfully
+2027-01-02T07:12:06.5142553Z Cache restored from key: sdl3-e279a1d048132b825efc61906a3ffe57f923819b15b217518cb2e66a2c17c3e9
+2027-01-02T07:12:06.6715478Z ##[group]Run actions/cache@v4
+2027-01-02T07:12:06.6715835Z with:
+2027-01-02T07:12:06.6716047Z   path: generated/game
+2027-01-02T07:12:06.6716690Z   key: xbe-gen-Windows-93c782ae5e3e5d8d9ed30ce63fe0b6b2cda41ff46279407c752a0ca11a7af076-c5bfed25449c8212d7a976f15246e87ead57713f
+2027-01-02T07:12:06.6717350Z   enableCrossOsArchive: false
+2027-01-02T07:12:06.6717611Z   fail-on-cache-miss: false
+2027-01-02T07:12:06.6717854Z   lookup-only: false
+2027-01-02T07:12:06.6718068Z   save-always: false
+2027-01-02T07:12:06.6718279Z env:
+2027-01-02T07:12:06.6718460Z   NDK_VERSION: 28.2.13676358
+2027-01-02T07:12:06.6718702Z   CMAKE_VERSION: 3.31.6
+2027-01-02T07:12:06.6719091Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:12:06.6719661Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:12:06.6720083Z   MAVEN_ARGS: -ntp
+2027-01-02T07:12:06.6720406Z   GRADLE_ARGS: -PversionCode=11 -PversionName=1.8.5-mod
+2027-01-02T07:12:06.6720725Z ##[endgroup]
+2027-01-02T07:12:06.8522501Z (node:5788) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2027-01-02T07:12:06.8523295Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2027-01-02T07:12:07.0643798Z Cache hit for: xbe-gen-Windows-93c782ae5e3e5d8d9ed30ce63fe0b6b2cda41ff46279407c752a0ca11a7af076-c5bfed25449c8212d7a976f15246e87ead57713f
+2027-01-02T07:12:07.0770847Z (node:5788) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2027-01-02T07:12:07.4876277Z Received 7938854 of 7938854 (100.0%), 24.3 MBs/sec
+2027-01-02T07:12:07.4881690Z Cache Size: ~8 MB (7938854 B)
+2027-01-02T07:12:07.4925639Z [command]"C:\Program Files\Git\usr\bin\tar.exe" -xf D:/a/_temp/faa95f54-c246-4e95-8952-371ce19e381c/cache.tzst -P -C D:/a/Black-Android/Black-Android --force-local --use-compress-program "zstd -d"
+2027-01-02T07:12:07.8588418Z Cache restored successfully
+2027-01-02T07:12:07.8736325Z Cache restored from key: xbe-gen-Windows-93c782ae5e3e5d8d9ed30ce63fe0b6b2cda41ff46279407c752a0ca11a7af076-c5bfed25449c8212d7a976f15246e87ead57713f
+2027-01-02T07:12:07.9154166Z ##[group]Run if not exist local.properties echo sdk.dir=%ANDROID_HOME:\=/%> local.properties
+2027-01-02T07:12:07.9156475Z [36;1mif not exist local.properties echo sdk.dir=%ANDROID_HOME:\=/%> local.properties[0m
+2027-01-02T07:12:07.9157830Z [36;1mcall gradlew.bat assembleRelease %GRADLE_ARGS%[0m
+2027-01-02T07:12:07.9186681Z shell: C:\Windows\system32\cmd.EXE /D /E:ON /V:OFF /S /C "CALL "{0}""
+2027-01-02T07:12:07.9187062Z env:
+2027-01-02T07:12:07.9187267Z   NDK_VERSION: 28.2.13676358
+2027-01-02T07:12:07.9187512Z   CMAKE_VERSION: 3.31.6
+2027-01-02T07:12:07.9187891Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:12:07.9188471Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T07:12:07.9188917Z   MAVEN_ARGS: -ntp
+2027-01-02T07:12:07.9189216Z   GRADLE_ARGS: -PversionCode=11 -PversionName=1.8.5-mod
+2027-01-02T07:12:07.9189542Z ##[endgroup]
+2027-01-02T07:12:10.1988144Z 
+2027-01-02T07:12:10.2001014Z Welcome to Gradle 8.7!
+2027-01-02T07:12:10.2001381Z 
+2027-01-02T07:12:10.2001587Z Here are the highlights of this release:
+2027-01-02T07:12:10.2002207Z  - Compiling and testing with Java 22
+2027-01-02T07:12:10.2002700Z  - Cacheable Groovy script compilation
+2027-01-02T07:12:10.2003213Z  - New methods in lazy collection properties
+2027-01-02T07:12:10.2003564Z 
+2027-01-02T07:12:10.2003902Z For more details see https://docs.gradle.org/8.7/release-notes.html
+2027-01-02T07:12:10.2004386Z 
+2027-01-02T07:12:10.4982548Z Starting a Gradle Daemon (subsequent builds will be faster)
+2027-01-02T07:12:43.3128392Z > Task :app:fetchSDL SKIPPED
+2027-01-02T07:12:43.3138054Z > Task :app:preBuild UP-TO-DATE
+2027-01-02T07:12:43.3163411Z > Task :app:preReleaseBuild UP-TO-DATE
+2027-01-02T07:12:43.5011428Z > Task :app:javaPreCompileRelease
+2027-01-02T07:12:43.5012172Z > Task :app:checkReleaseAarMetadata
+2027-01-02T07:12:43.5012879Z > Task :app:generateReleaseResValues
+2027-01-02T07:12:43.5013538Z > Task :app:mapReleaseSourceSetPaths
+2027-01-02T07:12:43.5014067Z > Task :app:generateReleaseResources
+2027-01-02T07:12:44.1975708Z > Task :app:packageReleaseResources
+2027-01-02T07:12:44.3986411Z > Task :app:mergeReleaseResources
+2027-01-02T07:12:47.4058808Z > Task :app:createReleaseCompatibleScreenManifests
+2027-01-02T07:12:47.4066998Z > Task :app:extractDeepLinksRelease
+2027-01-02T07:12:47.5018777Z > Task :app:parseReleaseLocalResources
+2027-01-02T07:12:47.6013701Z 
+2027-01-02T07:12:47.6014682Z > Task :app:processReleaseMainManifest
+2027-01-02T07:12:47.6015624Z D:\a\Black-Android\Black-Android\app\src\main\AndroidManifest.xml:30:9-42 Warning:
+2027-01-02T07:12:47.6017178Z 	android:extractNativeLibs should not be specified in this source AndroidManifest.xml file. See https://d.android.com/guide/topics/manifest/application-element#extractNativeLibs for more information.
+2027-01-02T07:12:47.6021875Z The AGP Upgrade Assistant can remove the attribute from the AndroidManifest.xml file and update the build file accordingly. See https://d.android.com/studio/build/agp-upgrade-assistant for more information.
+2027-01-02T07:12:47.9985792Z 
+2027-01-02T07:12:47.9987891Z > Task :app:processReleaseManifest
+2027-01-02T07:12:47.9988568Z > Task :app:extractProguardFiles
+2027-01-02T07:13:17.9992146Z > Task :app:processReleaseManifestForPackage
+2027-01-02T07:13:17.9993139Z > Task :app:configureCMakeRelWithDebInfo[arm64-v8a]
+2027-01-02T07:14:05.0152966Z 
+2027-01-02T07:14:05.0493605Z > Task :app:buildCMakeRelWithDebInfo[arm64-v8a]
+2027-01-02T07:14:05.0672470Z C/C++: ninja: Entering directory `D:\a\Black-Android\Black-Android\app\.cxx\RelWithDebInfo\1m2l1xh6\arm64-v8a'
+2027-01-02T07:14:05.0744435Z C/C++: D:/a/Black-Android/Black-Android/third_party/SDL/src/sensor/android/SDL_androidsensor.c:140:26: warning: 'ASensorManager_getInstance' is deprecated: first deprecated in Android 26 - Use ASensorManager_getInstanceForPackage instead [-Wdeprecated-declarations]
+2027-01-02T07:14:05.0749844Z C/C++:   140 |     SDL_sensor_manager = ASensorManager_getInstance();
+2027-01-02T07:14:05.0914709Z C/C++:       |                          ^
+2027-01-02T07:14:05.1125689Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/android/sensor.h:751:17: note: 'ASensorManager_getInstance' has been explicitly marked deprecated here
+2027-01-02T07:14:05.1524711Z C/C++:   751 | ASensorManager* ASensorManager_getInstance()
+2027-01-02T07:14:05.1625770Z C/C++:       |                 ^
+2027-01-02T07:14:05.1757371Z C/C++: 1 warning generated.
+2027-01-02T07:15:42.0332982Z C/C++: C:\Android\android-sdk\ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang++.exe --target=aarch64-none-linux-android29 --sysroot=C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot -Dmain_EXPORTS -ID:/a/Black-Android/Black-Android/native/compat -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/xbe_sdk-src/harness/compat -ID:/a/Black-Android/Black-Android/native -ID:/a/Black-Android/Black-Android/src -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/xbe_sdk-src/runtime -ID:/a/Black-Android/Black-Android/generated/game -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/glslang-src -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/SDL/include-revision -ID:/a/Black-Android/Black-Android/third_party/SDL/include -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/glslang-src/glslang/.. -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/include -isystem D:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/imgui-src -isystem D:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/tomlplusplus-src/include -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -O2 -g -DNDEBUG -std=gnu++20 -fPIC -fno-strict-aliasing -fsigned-char -pthread -include D:/a/Black-Android/Black-Android/native/compat/crt.h -MD -MT CMakeFiles/main.dir/native/vulkan.cpp.o -MF CMakeFiles\main.dir\native\vulkan.cpp.o.d -o CMakeFiles/main.dir/native/vulkan.cpp.o -c D:/a/Black-Android/Black-Android/native/vulkan.cpp
+2027-01-02T07:15:42.0589633Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:1383:5: error: no type named 'Viewport' in 'gpu::State'; did you mean simply 'Viewport'?
+2027-01-02T07:15:42.0686640Z C/C++:  1383 |     State::Viewport scene_vp_{};
+2027-01-02T07:15:42.0992858Z C/C++:       |     ^~~~~~~~~~~~~~~
+2027-01-02T07:15:42.1022499Z C/C++:       |     Viewport
+2027-01-02T07:15:42.1320853Z C/C++: D:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/xbe_sdk-src/runtime/gpu/state.h:150:8: note: 'Viewport' declared here
+2027-01-02T07:15:42.1552713Z C/C++:   150 | struct Viewport {
+2027-01-02T07:15:42.1675842Z C/C++:       |        ^
+2027-01-02T07:15:42.1892523Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3497:21: error: redefinition of 'cb' with a different type: 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') vs 'BlastCbuf'
+2027-01-02T07:15:42.2000617Z C/C++:  3497 |     VkCommandBuffer cb = Cb();
+2027-01-02T07:15:42.2226730Z C/C++:       |                     ^
+2027-01-02T07:15:42.2320948Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3364:15: note: previous definition is here
+2027-01-02T07:15:42.2548135Z C/C++:  3364 |     BlastCbuf cb{};
+2027-01-02T07:15:42.2658774Z C/C++:       |               ^
+2027-01-02T07:15:42.2917057Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3513:13: error: no matching function for call to 'vkCmdBindPipeline'
+2027-01-02T07:15:42.2993597Z C/C++:  3513 |             vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
+2027-01-02T07:15:42.3254660Z C/C++:       |             ^~~~~~~~~~~~~~~~~
+2027-01-02T07:15:42.3319317Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4554:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:42.3584433Z C/C++:  4554 | VKAPI_ATTR void VKAPI_CALL vkCmdBindPipeline(
+2027-01-02T07:15:42.3650067Z C/C++:       |                            ^
+2027-01-02T07:15:42.3919874Z C/C++:  4555 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:42.3982607Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:42.4239811Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3515:13: error: no matching function for call to 'vkCmdBindVertexBuffers'
+2027-01-02T07:15:42.4302177Z C/C++:  3515 |             vkCmdBindVertexBuffers(cb, 0, 1, &cr_vb.buf, &cr_vb.off);
+2027-01-02T07:15:42.4576716Z C/C++:       |             ^~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:42.4623014Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4621:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:42.4914746Z C/C++:  4621 | VKAPI_ATTR void VKAPI_CALL vkCmdBindVertexBuffers(
+2027-01-02T07:15:42.4952620Z C/C++:       |                            ^
+2027-01-02T07:15:42.5289533Z C/C++:  4622 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:42.5592719Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:42.5767098Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3516:13: error: no matching function for call to 'vkCmdBindIndexBuffer'
+2027-01-02T07:15:42.5926348Z C/C++:  3516 |             vkCmdBindIndexBuffer(cb, cr_ib.buf, cr_ib.off, VK_INDEX_TYPE_UINT16);
+2027-01-02T07:15:42.6090944Z C/C++:       |             ^~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:42.6247151Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4615:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:42.6410698Z C/C++:  4615 | VKAPI_ATTR void VKAPI_CALL vkCmdBindIndexBuffer(
+2027-01-02T07:15:42.6580253Z C/C++:       |                            ^
+2027-01-02T07:15:42.6741066Z C/C++:  4616 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:42.6900496Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:42.7067202Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3517:13: error: no matching function for call to 'vkCmdDrawIndexed'
+2027-01-02T07:15:42.7263899Z C/C++:  3517 |             vkCmdDrawIndexed(cb, uint32_t(n_craters * 6), 1, 0, 0, 0);
+2027-01-02T07:15:42.7404966Z C/C++:       |             ^~~~~~~~~~~~~~~~
+2027-01-02T07:15:42.7584827Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4635:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:42.7722958Z C/C++:  4635 | VKAPI_ATTR void VKAPI_CALL vkCmdDrawIndexed(
+2027-01-02T07:15:42.7923264Z C/C++:       |                            ^
+2027-01-02T07:15:42.8045815Z C/C++:  4636 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:42.8260608Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:42.8534982Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3532:13: error: no matching function for call to 'vkCmdBindPipeline'
+2027-01-02T07:15:42.8595843Z C/C++:  3532 |             vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
+2027-01-02T07:15:42.8854128Z C/C++:       |             ^~~~~~~~~~~~~~~~~
+2027-01-02T07:15:42.9033047Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4554:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:42.9192259Z C/C++:  4554 | VKAPI_ATTR void VKAPI_CALL vkCmdBindPipeline(
+2027-01-02T07:15:42.9351455Z C/C++:       |                            ^
+2027-01-02T07:15:42.9527756Z C/C++:  4555 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:42.9683723Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:42.9865643Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3534:13: error: no matching function for call to 'vkCmdBindVertexBuffers'
+2027-01-02T07:15:43.0023380Z C/C++:  3534 |             vkCmdBindVertexBuffers(cb, 0, 1, &db_vb.buf, &db_vb.off);
+2027-01-02T07:15:43.0202369Z C/C++:       |             ^~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.0204225Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4621:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:43.0535911Z C/C++:  4621 | VKAPI_ATTR void VKAPI_CALL vkCmdBindVertexBuffers(
+2027-01-02T07:15:43.0853988Z C/C++:       |                            ^
+2027-01-02T07:15:43.1158795Z C/C++:  4622 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:43.1206862Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.1505997Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3535:13: error: no matching function for call to 'vkCmdBindIndexBuffer'
+2027-01-02T07:15:43.1543837Z C/C++:  3535 |             vkCmdBindIndexBuffer(cb, db_ib.buf, db_ib.off, VK_INDEX_TYPE_UINT16);
+2027-01-02T07:15:43.1843639Z C/C++:       |             ^~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.2127732Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4615:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:43.2180556Z C/C++:  4615 | VKAPI_ATTR void VKAPI_CALL vkCmdBindIndexBuffer(
+2027-01-02T07:15:43.2464295Z C/C++:       |                            ^
+2027-01-02T07:15:43.2516709Z C/C++:  4616 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:43.2806391Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.2846735Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3536:13: error: no matching function for call to 'vkCmdDrawIndexed'
+2027-01-02T07:15:43.2847918Z C/C++:  3536 |             vkCmdDrawIndexed(cb, uint32_t(n_debris * 36), 1, 0, 0, 0);
+2027-01-02T07:15:43.3166916Z C/C++:       |             ^~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.3168879Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4635:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:43.3170785Z C/C++:  4635 | VKAPI_ATTR void VKAPI_CALL vkCmdDrawIndexed(
+2027-01-02T07:15:43.3171331Z C/C++:       |                            ^
+2027-01-02T07:15:43.3171925Z C/C++:  4636 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:43.3172577Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.3174692Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3551:13: error: no matching function for call to 'vkCmdBindPipeline'
+2027-01-02T07:15:43.3175901Z C/C++:  3551 |             vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
+2027-01-02T07:15:43.3176572Z C/C++:       |             ^~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.3178374Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4554:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:43.3180279Z C/C++:  4554 | VKAPI_ATTR void VKAPI_CALL vkCmdBindPipeline(
+2027-01-02T07:15:43.3180826Z C/C++:       |                            ^
+2027-01-02T07:15:43.3181425Z C/C++:  4555 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:43.3182128Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.3183187Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3553:13: error: no matching function for call to 'vkCmdBindVertexBuffers'
+2027-01-02T07:15:43.3184311Z C/C++:  3553 |             vkCmdBindVertexBuffers(cb, 0, 1, &sp_vb.buf, &sp_vb.off);
+2027-01-02T07:15:43.3185324Z C/C++:       |             ^~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.3186995Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4621:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:43.3188762Z C/C++:  4621 | VKAPI_ATTR void VKAPI_CALL vkCmdBindVertexBuffers(
+2027-01-02T07:15:43.3189312Z C/C++:       |                            ^
+2027-01-02T07:15:43.3189858Z C/C++:  4622 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:43.3190524Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.3191818Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3554:13: error: no matching function for call to 'vkCmdBindIndexBuffer'
+2027-01-02T07:15:43.3503799Z C/C++:  3554 |             vkCmdBindIndexBuffer(cb, sp_ib.buf, sp_ib.off, VK_INDEX_TYPE_UINT16);
+2027-01-02T07:15:43.3784750Z C/C++:       |             ^~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.3844322Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4615:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:43.3846401Z C/C++:  4615 | VKAPI_ATTR void VKAPI_CALL vkCmdBindIndexBuffer(
+2027-01-02T07:15:43.4143791Z C/C++:       |                            ^
+2027-01-02T07:15:43.4180686Z C/C++:  4616 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:43.4759022Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.4800645Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:3555:13: error: no matching function for call to 'vkCmdDrawIndexed'
+2027-01-02T07:15:43.5096723Z C/C++:  3555 |             vkCmdDrawIndexed(cb, uint32_t(n_sprites * 6), 1, 0, 0, 0);
+2027-01-02T07:15:43.5125306Z C/C++:       |             ^~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.5419694Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4635:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:43.5454184Z C/C++:  4635 | VKAPI_ATTR void VKAPI_CALL vkCmdDrawIndexed(
+2027-01-02T07:15:43.5754920Z C/C++:       |                            ^
+2027-01-02T07:15:43.5782359Z C/C++:  4636 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:43.6105778Z C/C++:       |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:43.9308640Z C/C++: D:/a/Black-Android/Black-Android/native/vulkan.cpp:4001:12: error: no viable conversion from returned value of type 'unique_ptr<gpu::(anonymous namespace)::VulkanBackend>' to function return type 'unique_ptr<Backend>'
+2027-01-02T07:15:43.9362853Z C/C++:  4001 |     return backend;
+2027-01-02T07:15:43.9368256Z C/C++:       |            ^~~~~~~
+2027-01-02T07:15:43.9464830Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/c++/v1/__memory/unique_ptr.h:126:59: note: candidate constructor (the implicit copy constructor) not viable: no known conversion from 'typename __unique_if<VulkanBackend>::__unique_single' (aka 'unique_ptr<gpu::(anonymous namespace)::VulkanBackend>') to 'const unique_ptr<Backend> &' for 1st argument
+2027-01-02T07:15:43.9638095Z C/C++:   126 | class _LIBCPP_UNIQUE_PTR_TRIVIAL_ABI _LIBCPP_TEMPLATE_VIS unique_ptr {
+2027-01-02T07:15:43.9696825Z C/C++:       |                                                           ^~~~~~~~~~
+2027-01-02T07:15:43.9700059Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/c++/v1/__memory/unique_ptr.h:183:43: note: candidate constructor template not viable: no known conversion from 'typename __unique_if<VulkanBackend>::__unique_single' (aka 'unique_ptr<gpu::(anonymous namespace)::VulkanBackend>') to 'nullptr_t' (aka 'std::nullptr_t') for 1st argument
+2027-01-02T07:15:43.9817007Z C/C++:   183 |   _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR unique_ptr(nullptr_t) _NOEXCEPT
+2027-01-02T07:15:43.9976279Z C/C++:       |                                           ^          ~~~~~~~~~
+2027-01-02T07:15:44.0019616Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/c++/v1/__memory/unique_ptr.h:203:55: note: candidate constructor not viable: no known conversion from 'typename __unique_if<VulkanBackend>::__unique_single' (aka 'unique_ptr<gpu::(anonymous namespace)::VulkanBackend>') to 'unique_ptr<Backend> &&' for 1st argument
+2027-01-02T07:15:44.0037893Z C/C++:   203 |   _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unique_ptr(unique_ptr&& __u) _NOEXCEPT
+2027-01-02T07:15:44.0135502Z C/C++:       |                                                       ^          ~~~~~~~~~~~~~~~~
+2027-01-02T07:15:44.0297791Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/c++/v1/__memory/unique_ptr.h:210:55: note: candidate template ignored: requirement 'is_convertible<gpu::(anonymous namespace)::VulkanBackend *, gpu::Backend *>::value' was not satisfied [with _Up = gpu::(anonymous namespace)::VulkanBackend, _Ep = std::default_delete<gpu::(anonymous namespace)::VulkanBackend>]
+2027-01-02T07:15:44.0357469Z C/C++:   210 |   _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unique_ptr(unique_ptr<_Up, _Ep>&& __u) _NOEXCEPT
+2027-01-02T07:15:44.0463058Z C/C++:       |                                                       ^
+2027-01-02T07:15:44.0633927Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/c++/v1/__memory/unique_ptr.h:187:64: note: explicit constructor is not a candidate
+2027-01-02T07:15:44.0674547Z C/C++:   187 |   _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 explicit unique_ptr(pointer __p) _NOEXCEPT
+2027-01-02T07:15:44.0793585Z C/C++:       |                                                                ^
+2027-01-02T07:15:44.0967988Z C/C++: 15 errors generated.
+2027-01-02T07:15:50.4023310Z 
+2027-01-02T07:15:50.4024304Z > Task :app:buildCMakeRelWithDebInfo[arm64-v8a] FAILED
+2027-01-02T07:15:50.5032400Z 
+2027-01-02T07:15:50.5033327Z FAILURE: Build failed with an exception.
+2027-01-02T07:15:50.5033846Z 
+2027-01-02T07:15:50.5034090Z * What went wrong:
+2027-01-02T07:15:50.5035150Z Execution failed for task ':app:buildCMakeRelWithDebInfo[arm64-v8a]'.
+2027-01-02T07:15:50.5038565Z > com.android.ide.common.process.ProcessException: ninja: Entering directory `D:\a\Black-Android\Black-Android\app\.cxx\RelWithDebInfo\1m2l1xh6\arm64-v8a'
+2027-01-02T07:15:50.5040152Z   [0/2] Re-checking globbed directories...
+2027-01-02T07:15:50.5041139Z   [1/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_atan2.c.o
+2027-01-02T07:15:50.5042101Z   [2/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_log.c.o
+2027-01-02T07:15:50.5042993Z   [3/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_exp.c.o
+2027-01-02T07:15:50.5043881Z   [4/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_fmod.c.o
+2027-01-02T07:15:50.5044786Z   [5/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/cmake_pch.h.pch
+2027-01-02T07:15:50.5045699Z   [6/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_log10.c.o
+2027-01-02T07:15:50.5046634Z   [7/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_rem_pio2.c.o
+2027-01-02T07:15:50.5047909Z   [8/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_pow.c.o
+2027-01-02T07:15:50.5050212Z   [9/434] Building CXX object SDL/CMakeFiles/SDL3-shared.dir/cmake_pch.hxx.pch
+2027-01-02T07:15:50.5051074Z   [10/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_sqrt.c.o
+2027-01-02T07:15:50.5052198Z   [11/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/k_cos.c.o
+2027-01-02T07:15:50.5053772Z   [12/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/k_sin.c.o
+2027-01-02T07:15:50.5054738Z   [13/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/k_tan.c.o
+2027-01-02T07:15:50.5055557Z   [14/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_atan.c.o
+2027-01-02T07:15:50.5056417Z   [15/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/k_rem_pio2.c.o
+2027-01-02T07:15:50.5057288Z   [16/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_copysign.c.o
+2027-01-02T07:15:50.5058142Z   [17/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_cos.c.o
+2027-01-02T07:15:50.5058962Z   [18/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_fabs.c.o
+2027-01-02T07:15:50.5059784Z   [19/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_floor.c.o
+2027-01-02T07:15:50.5061495Z   [20/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_isinf.c.o
+2027-01-02T07:15:50.5063529Z   [21/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_isinff.c.o
+2027-01-02T07:15:50.5065836Z   [22/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_isnan.c.o
+2027-01-02T07:15:50.5067838Z   [23/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_isnanf.c.o
+2027-01-02T07:15:50.5070028Z   [24/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_modf.c.o
+2027-01-02T07:15:50.5074420Z   [25/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_scalbn.c.o
+2027-01-02T07:15:50.5075307Z   [26/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL.c.o
+2027-01-02T07:15:50.5076912Z   [27/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_sin.c.o
+2027-01-02T07:15:50.5078546Z   [28/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_error.c.o
+2027-01-02T07:15:50.5080598Z   [29/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_tan.c.o
+2027-01-02T07:15:50.5082347Z   [30/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_guid.c.o
+2027-01-02T07:15:50.5084152Z   [31/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_assert.c.o
+2027-01-02T07:15:50.5086081Z   [32/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_list.c.o
+2027-01-02T07:15:50.5087843Z   [33/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_hints.c.o
+2027-01-02T07:15:50.5089643Z   [34/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_hashtable.c.o
+2027-01-02T07:15:50.5092004Z   [35/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/atomic/SDL_atomic.c.o
+2027-01-02T07:15:50.5097285Z   [36/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_log.c.o
+2027-01-02T07:15:50.5143492Z   [37/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_utils.c.o
+2027-01-02T07:15:50.5144595Z   [38/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/atomic/SDL_spinlock.c.o
+2027-01-02T07:15:50.5145548Z   [39/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_properties.c.o
+2027-01-02T07:15:50.5146464Z   [40/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audiodev.c.o
+2027-01-02T07:15:50.5147396Z   [41/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audioqueue.c.o
+2027-01-02T07:15:50.5148337Z   [42/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audioresample.c.o
+2027-01-02T07:15:50.5149251Z   [43/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_mixer.c.o
+2027-01-02T07:15:50.5150455Z   [44/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audiotypecvt.c.o
+2027-01-02T07:15:50.5151454Z   [45/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/core/SDL_core_unsupported.c.o
+2027-01-02T07:15:50.5152399Z   [46/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audio.c.o
+2027-01-02T07:15:50.5153284Z   [47/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/cpuinfo/SDL_cpuinfo.c.o
+2027-01-02T07:15:50.5154175Z   [48/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/camera/SDL_camera.c.o
+2027-01-02T07:15:50.5155040Z   [49/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/dynapi/SDL_dynapi.c.o
+2027-01-02T07:15:50.5155889Z   [50/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_wave.c.o
+2027-01-02T07:15:50.5156784Z   [51/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_categories.c.o
+2027-01-02T07:15:50.5157810Z   [52/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_clipboardevents.c.o
+2027-01-02T07:15:50.5158934Z   [53/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_displayevents.c.o
+2027-01-02T07:15:50.5159954Z   [54/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_dropevents.c.o
+2027-01-02T07:15:50.5161964Z   [55/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_eventwatch.c.o
+2027-01-02T07:15:50.5164539Z   [56/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audiocvt.c.o
+2027-01-02T07:15:50.5165557Z   [57/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_keysym_to_keycode.c.o
+2027-01-02T07:15:50.5166583Z   [58/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_keysym_to_scancode.c.o
+2027-01-02T07:15:50.5167569Z   [59/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_keymap.c.o
+2027-01-02T07:15:50.5168437Z   [60/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_keyboard.c.o
+2027-01-02T07:15:50.5169298Z   [61/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_quit.c.o
+2027-01-02T07:15:50.5170396Z   [62/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_scancode_tables.c.o
+2027-01-02T07:15:50.5171372Z   [63/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_pen.c.o
+2027-01-02T07:15:50.5172262Z   [64/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_events.c.o
+2027-01-02T07:15:50.5173217Z   [65/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_windowevents.c.o
+2027-01-02T07:15:50.5174169Z   [66/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/imKStoUCS.c.o
+2027-01-02T07:15:50.5175008Z   [67/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_touch.c.o
+2027-01-02T07:15:50.5175765Z   [68/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/filesystem/SDL_filesystem.c.o
+2027-01-02T07:15:50.5176764Z   [69/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_mouse.c.o
+2027-01-02T07:15:50.5177625Z   [70/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/hidapi/SDL_hidapi.c.o
+2027-01-02T07:15:50.5179858Z   [71/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/io/SDL_asyncio.c.o
+2027-01-02T07:15:50.5181319Z   [72/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/haptic/SDL_haptic.c.o
+2027-01-02T07:15:50.5184439Z   [73/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/io/generic/SDL_asyncio_generic.c.o
+2027-01-02T07:15:50.5185637Z   [74/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/SDL_steam_virtual_gamepad.c.o
+2027-01-02T07:15:50.5186690Z   [75/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/io/SDL_iostream.c.o
+2027-01-02T07:15:50.5187669Z   [76/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/controller_type.c.o
+2027-01-02T07:15:50.5188675Z   [77/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/locale/SDL_locale.c.o
+2027-01-02T07:15:50.5189633Z   [78/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/main/SDL_main_callbacks.c.o
+2027-01-02T07:15:50.5190593Z   [79/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/main/SDL_runapp.c.o
+2027-01-02T07:15:50.5195158Z   [80/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/misc/SDL_libusb.c.o
+2027-01-02T07:15:50.5196172Z   [81/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/gpu/SDL_gpu.c.o
+2027-01-02T07:15:50.5197074Z   [82/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/misc/SDL_url.c.o
+2027-01-02T07:15:50.5197955Z   [83/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/power/SDL_power.c.o
+2027-01-02T07:15:50.5198937Z   [84/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/SDL_render_unsupported.c.o
+2027-01-02T07:15:50.5199959Z   [85/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/SDL_yuv_sw.c.o
+2027-01-02T07:15:50.5201327Z   [86/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d/SDL_render_d3d.c.o
+2027-01-02T07:15:50.5211688Z   [87/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/SDL_joystick.c.o
+2027-01-02T07:15:50.5212800Z   [88/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/SDL_gamepad.c.o
+2027-01-02T07:15:50.5213867Z   [89/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d/SDL_shaders_d3d.c.o
+2027-01-02T07:15:50.5214945Z   [90/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d11/SDL_shaders_d3d11.c.o
+2027-01-02T07:15:50.5215874Z   [91/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d11/SDL_render_d3d11.c.o
+2027-01-02T07:15:50.5216831Z   [92/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d12/SDL_render_d3d12.c.o
+2027-01-02T07:15:50.5217810Z   [93/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d12/SDL_shaders_d3d12.c.o
+2027-01-02T07:15:50.5218774Z   [94/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/gpu/SDL_pipeline_gpu.c.o
+2027-01-02T07:15:50.5220237Z   [95/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/gpu/SDL_render_gpu.c.o
+2027-01-02T07:15:50.5221478Z   [96/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/gpu/SDL_shaders_gpu.c.o
+2027-01-02T07:15:50.5225263Z   [97/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/opengl/SDL_render_gl.c.o
+2027-01-02T07:15:50.5226350Z   [98/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/ngage/SDL_render_ngage.c.o
+2027-01-02T07:15:50.5227387Z   [99/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/opengl/SDL_shaders_gl.c.o
+2027-01-02T07:15:50.5228466Z   [100/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/opengles2/SDL_render_gles2.c.o
+2027-01-02T07:15:50.5229501Z   [101/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/opengles2/SDL_shaders_gles2.c.o
+2027-01-02T07:15:50.5230498Z   [102/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/psp/SDL_render_psp.c.o
+2027-01-02T07:15:50.5231513Z   [103/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/ps2/SDL_render_ps2.c.o
+2027-01-02T07:15:50.5232839Z   [104/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_blendfillrect.c.o
+2027-01-02T07:15:50.5235025Z   [105/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_blendpoint.c.o
+2027-01-02T07:15:50.5236172Z   [106/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_blendline.c.o
+2027-01-02T07:15:50.5237239Z   [107/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_drawline.c.o
+2027-01-02T07:15:50.5238216Z   [108/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_drawpoint.c.o
+2027-01-02T07:15:50.5239192Z   [109/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_render_sw.c.o
+2027-01-02T07:15:50.5240215Z   [110/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/vitagxm/SDL_render_vita_gxm.c.o
+2027-01-02T07:15:50.5241675Z   [111/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_triangle.c.o
+2027-01-02T07:15:50.5242774Z   [112/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/vitagxm/SDL_render_vita_gxm_tools.c.o
+2027-01-02T07:15:50.5243907Z   [113/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/vitagxm/SDL_render_vita_gxm_memory.c.o
+2027-01-02T07:15:50.5245049Z   [114/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/vulkan/SDL_render_vulkan.c.o
+2027-01-02T07:15:50.5246104Z   [115/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/vulkan/SDL_shaders_vulkan.c.o
+2027-01-02T07:15:50.5247054Z   [116/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_crc16.c.o
+2027-01-02T07:15:50.5247942Z   [117/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_crc32.c.o
+2027-01-02T07:15:50.5248790Z   [118/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_getenv.c.o
+2027-01-02T07:15:50.5249679Z   [119/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_iconv.c.o
+2027-01-02T07:15:50.5250561Z   [120/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_malloc.c.o
+2027-01-02T07:15:50.5251420Z   [121/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/sensor/SDL_sensor.c.o
+2027-01-02T07:15:50.5253729Z   [122/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_memcpy.c.o
+2027-01-02T07:15:50.5254636Z   [123/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_mslibc.c.o
+2027-01-02T07:15:50.5255576Z   [124/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_memmove.c.o
+2027-01-02T07:15:50.5256378Z   [125/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_memset.c.o
+2027-01-02T07:15:50.5265211Z   [126/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_murmur3.c.o
+2027-01-02T07:15:50.5267216Z   [127/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/cmake_pch.hxx.pch
+2027-01-02T07:15:50.5268283Z   [128/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_random.c.o
+2027-01-02T07:15:50.5269241Z   [129/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_stdlib.c.o
+2027-01-02T07:15:50.5270190Z   [130/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_strtokr.c.o
+2027-01-02T07:15:50.5271127Z   [131/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/storage/SDL_storage.c.o
+2027-01-02T07:15:50.5272055Z   [132/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/time/SDL_time.c.o
+2027-01-02T07:15:50.5272947Z   [133/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/SDL_thread.c.o
+2027-01-02T07:15:50.5273868Z   [134/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_string.c.o
+2027-01-02T07:15:50.5274773Z   [135/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_qsort.c.o
+2027-01-02T07:15:50.5275655Z   [136/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/timer/SDL_timer.c.o
+2027-01-02T07:15:50.5277940Z   [137/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/SDL_render.c.o
+2027-01-02T07:15:50.5279076Z   [138/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit.c.o
+2027-01-02T07:15:50.5280020Z   [139/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_1.c.o
+2027-01-02T07:15:50.5281222Z   [140/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_copy.c.o
+2027-01-02T07:15:50.5282154Z   [141/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_N.c.o
+2027-01-02T07:15:50.5283010Z   [142/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_0.c.o
+2027-01-02T07:15:50.5283914Z   [143/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_RLEaccel.c.o
+2027-01-02T07:15:50.5284811Z   [144/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_A.c.o
+2027-01-02T07:15:50.5285700Z   [145/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_slow.c.o
+2027-01-02T07:15:50.5286588Z   [146/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_bmp.c.o
+2027-01-02T07:15:50.5287479Z   [147/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_clipboard.c.o
+2027-01-02T07:15:50.5288399Z   [148/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_fillrect.c.o
+2027-01-02T07:15:50.5289276Z   [149/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_egl.c.o
+2027-01-02T07:15:50.5290123Z   [150/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_rotate.c.o
+2027-01-02T07:15:50.5291012Z   [151/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_rect.c.o
+2027-01-02T07:15:50.5291965Z   [152/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_pixels.c.o
+2027-01-02T07:15:50.5292918Z   [153/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_video_unsupported.c.o
+2027-01-02T07:15:50.5293876Z   [154/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_stretch.c.o
+2027-01-02T07:15:50.5294803Z   [155/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_vulkan_utils.c.o
+2027-01-02T07:15:50.5295778Z   [156/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/yuv2rgb/yuv_rgb_lsx.c.o
+2027-01-02T07:15:50.5296766Z   [157/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/yuv2rgb/yuv_rgb_sse.c.o
+2027-01-02T07:15:50.5297757Z   [158/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_surface.c.o
+2027-01-02T07:15:50.5298755Z   [159/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/dummy/SDL_dummyaudio.c.o
+2027-01-02T07:15:50.5299790Z   [160/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/disk/SDL_diskaudio.c.o
+2027-01-02T07:15:50.5300956Z   [161/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_yuv.c.o
+2027-01-02T07:15:50.5301921Z   [162/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/loadso/dlopen/SDL_sysloadso.c.o
+2027-01-02T07:15:50.5302987Z   [163/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/dummy/SDL_nullevents.c.o
+2027-01-02T07:15:50.5304074Z   [164/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/dummy/SDL_nullframebuffer.c.o
+2027-01-02T07:15:50.5305232Z   [165/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/virtual/SDL_virtualjoystick.c.o
+2027-01-02T07:15:50.5306357Z   [166/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/dummy/SDL_nullvideo.c.o
+2027-01-02T07:15:50.5307325Z   [167/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_video.c.o
+2027-01-02T07:15:50.5308279Z   [168/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/misc/android/SDL_sysurl.c.o
+2027-01-02T07:15:50.5309305Z   [169/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/yuv2rgb/yuv_rgb_std.c.o
+2027-01-02T07:15:50.5310345Z   [170/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/openslES/SDL_openslES.c.o
+2027-01-02T07:15:50.5312345Z   [171/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/filesystem/android/SDL_sysfilesystem.c.o
+2027-01-02T07:15:50.5313590Z   [172/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/aaudio/SDL_aaudio.c.o
+2027-01-02T07:15:50.5314643Z   [173/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/filesystem/posix/SDL_sysfsops.c.o
+2027-01-02T07:15:50.5315729Z   [174/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/haptic/android/SDL_syshaptic.c.o
+2027-01-02T07:15:50.5316847Z   [175/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_combined.c.o
+2027-01-02T07:15:50.5317982Z   [176/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_8bitdo.c.o
+2027-01-02T07:15:50.5319073Z   [177/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/core/android/SDL_android.c.o
+2027-01-02T07:15:50.5320177Z   [178/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_gamecube.c.o
+2027-01-02T07:15:50.5321605Z   [179/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_flydigi.c.o
+2027-01-02T07:15:50.5322660Z   [180/434] Building CXX object SDL/CMakeFiles/SDL3-shared.dir/src/hidapi/android/hid.cpp.o
+2027-01-02T07:15:50.5323703Z   [181/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_luna.c.o
+2027-01-02T07:15:50.5324803Z   [182/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_lg4ff.c.o
+2027-01-02T07:15:50.5325888Z   [183/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_ps3.c.o
+2027-01-02T07:15:50.5326888Z   [184/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_auto.c.o
+2027-01-02T07:15:50.5327928Z   [185/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_rumble.c.o
+2027-01-02T07:15:50.5329021Z   [186/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_gip.c.o
+2027-01-02T07:15:50.5330108Z   [187/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_ps4.c.o
+2027-01-02T07:15:50.5331181Z   [188/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_ps5.c.o
+2027-01-02T07:15:50.5332290Z   [189/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_stadia.c.o
+2027-01-02T07:15:50.5336187Z   [190/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_shield.c.o
+2027-01-02T07:15:50.5337415Z   [191/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_steam_hori.c.o
+2027-01-02T07:15:50.5340648Z   [192/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_sinput.c.o
+2027-01-02T07:15:50.5351821Z   [193/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_steamdeck.c.o
+2027-01-02T07:15:50.5353134Z   [194/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_switch2.c.o
+2027-01-02T07:15:50.5354388Z   [195/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_steam_triton.c.o
+2027-01-02T07:15:50.5355464Z   [196/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_stb.c.o
+2027-01-02T07:15:50.5359318Z   [197/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_steam.c.o
+2027-01-02T07:15:50.5360464Z   [198/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_xbox360.c.o
+2027-01-02T07:15:50.5361560Z   [199/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_xbox360w.c.o
+2027-01-02T07:15:50.5362646Z   [200/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_zuiki.c.o
+2027-01-02T07:15:50.5363765Z   [201/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_wii.c.o
+2027-01-02T07:15:50.5364911Z   [202/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_xboxone.c.o
+2027-01-02T07:15:50.5367428Z   [203/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/haptic/hidapi/SDL_hidapihaptic.c.o
+2027-01-02T07:15:50.5368629Z   [204/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_report_descriptor.c.o
+2027-01-02T07:15:50.5369800Z   [205/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_switch.c.o
+2027-01-02T07:15:50.5370899Z   [206/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/power/android/SDL_syspower.c.o
+2027-01-02T07:15:50.5371951Z   [207/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/locale/android/SDL_syslocale.c.o
+2027-01-02T07:15:50.5372984Z   [208/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/timer/unix/SDL_systimer.c.o
+2027-01-02T07:15:50.5373966Z   [209/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/time/unix/SDL_systime.c.o
+2027-01-02T07:15:50.5375020Z   [210/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/android/SDL_sysjoystick.c.o
+2027-01-02T07:15:50.5376306Z   [211/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapijoystick.c.o
+2027-01-02T07:15:50.5377486Z   [212/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidclipboard.c.o
+2027-01-02T07:15:50.5378849Z   [213/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/sensor/android/SDL_androidsensor.c.o
+2027-01-02T07:15:50.5381018Z   D:/a/Black-Android/Black-Android/third_party/SDL/src/sensor/android/SDL_androidsensor.c:140:26: warning: 'ASensorManager_getInstance' is deprecated: first deprecated in Android 26 - Use ASensorManager_getInstanceForPackage instead [-Wdeprecated-declarations]
+2027-01-02T07:15:50.5382963Z     140 |     SDL_sensor_manager = ASensorManager_getInstance();
+2027-01-02T07:15:50.5383532Z         |                          ^
+2027-01-02T07:15:50.5384984Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/android/sensor.h:751:17: note: 'ASensorManager_getInstance' has been explicitly marked deprecated here
+2027-01-02T07:15:50.5386309Z 
+2027-01-02T07:15:50.5386540Z     751 | ASensorManager* ASensorManager_getInstance()
+2027-01-02T07:15:50.5386892Z 
+2027-01-02T07:15:50.5387021Z         |                 ^
+2027-01-02T07:15:50.5387266Z 
+2027-01-02T07:15:50.5387421Z   1 warning generated.
+2027-01-02T07:15:50.5387654Z 
+2027-01-02T07:15:50.5388133Z   [214/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidgl.c.o
+2027-01-02T07:15:50.5389283Z   [215/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/haptic/hidapi/SDL_hidapihaptic_lg4ff.c.o
+2027-01-02T07:15:50.5390442Z   [216/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidevents.c.o
+2027-01-02T07:15:50.5419204Z   [217/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidkeyboard.c.o
+2027-01-02T07:15:50.5462011Z   [218/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidmessagebox.c.o
+2027-01-02T07:15:50.5463272Z   [219/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidtouch.c.o
+2027-01-02T07:15:50.5464415Z   [220/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidmouse.c.o
+2027-01-02T07:15:50.5465521Z   [221/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidpen.c.o
+2027-01-02T07:15:50.5466660Z   [222/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidwindow.c.o
+2027-01-02T07:15:50.5472705Z   [223/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidvulkan.c.o
+2027-01-02T07:15:50.5473911Z   [224/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_systhread.c.o
+2027-01-02T07:15:50.5474996Z   [225/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_syscond.c.o
+2027-01-02T07:15:50.5476388Z   [226/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_sysmutex.c.o
+2027-01-02T07:15:50.5477591Z   [227/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_sysrwlock.c.o
+2027-01-02T07:15:50.5478654Z   [228/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_systls.c.o
+2027-01-02T07:15:50.5479716Z   [229/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidvideo.c.o
+2027-01-02T07:15:50.5480713Z   [230/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/dialog/SDL_dialog.c.o
+2027-01-02T07:15:50.5482086Z   [231/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_syssem.c.o
+2027-01-02T07:15:50.5483074Z   [232/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/dialog/SDL_dialog_utils.c.o
+2027-01-02T07:15:50.5484107Z   [233/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/dialog/android/SDL_androiddialog.c.o
+2027-01-02T07:15:50.5495707Z   [234/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/process/SDL_process.c.o
+2027-01-02T07:15:50.5496832Z   [235/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/dialog/unix/SDL_zenitymessagebox.c.o
+2027-01-02T07:15:50.5498003Z   [236/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenevents.c.o
+2027-01-02T07:15:50.5499666Z   [237/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenframebuffer.c.o
+2027-01-02T07:15:50.5500862Z   [238/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenopengles.c.o
+2027-01-02T07:15:50.5506964Z   [239/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenvideo.c.o
+2027-01-02T07:15:50.5552254Z   [240/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenwindow.c.o
+2027-01-02T07:15:50.5660486Z   [241/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/tray/SDL_tray_utils.c.o
+2027-01-02T07:15:50.5661622Z   [242/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/process/dummy/SDL_dummyprocess.c.o
+2027-01-02T07:15:50.5662782Z   [243/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/storage/generic/SDL_genericstorage.c.o
+2027-01-02T07:15:50.5663864Z   [244/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/tray/dummy/SDL_tray.c.o
+2027-01-02T07:15:50.5664922Z   [245/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenvulkan.c.o
+2027-01-02T07:15:50.5666027Z   [246/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/camera/dummy/SDL_camera_dummy.c.o
+2027-01-02T07:15:50.5667119Z   [247/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/main/generic/SDL_sysmain_callbacks.c.o
+2027-01-02T07:15:50.5667995Z   [248/434] Linking C static library SDL\libSDL_uclibc.a
+2027-01-02T07:15:50.5668938Z   [249/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/OSDependent/Unix/ossource.cpp.o
+2027-01-02T07:15:50.5670225Z   [250/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/GenericCodeGen/CodeGen.cpp.o
+2027-01-02T07:15:50.5671477Z   [251/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/GenericCodeGen/Link.cpp.o
+2027-01-02T07:15:50.5672753Z   [252/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/InfoSink.cpp.o
+2027-01-02T07:15:50.5674073Z   [253/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/attribute.cpp.o
+2027-01-02T07:15:50.5675906Z   [254/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/CInterface/glslang_c_interface.cpp.o
+2027-01-02T07:15:50.5678834Z   [255/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/IntermTraverse.cpp.o
+2027-01-02T07:15:50.5684671Z   [256/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/Constant.cpp.o
+2027-01-02T07:15:50.5760010Z   [257/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/ParseContextBase.cpp.o
+2027-01-02T07:15:50.5778778Z   [258/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/Intermediate.cpp.o
+2027-01-02T07:15:50.5793805Z   [259/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/RemoveTree.cpp.o
+2027-01-02T07:15:50.5822962Z   [260/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/PoolAlloc.cpp.o
+2027-01-02T07:15:50.5846300Z   [261/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/Initialize.cpp.o
+2027-01-02T07:15:50.5983295Z   [262/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/Scan.cpp.o
+2027-01-02T07:15:50.5995069Z   [263/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/iomapper.cpp.o
+2027-01-02T07:15:50.6093365Z   [264/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/SpirvIntrinsics.cpp.o
+2027-01-02T07:15:50.6369433Z   [265/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/ShaderLang.cpp.o
+2027-01-02T07:15:50.6371043Z   [266/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/intermOut.cpp.o
+2027-01-02T07:15:50.6372383Z   [267/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/SymbolTable.cpp.o
+2027-01-02T07:15:50.6373701Z   [268/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/limits.cpp.o
+2027-01-02T07:15:50.6375041Z   [269/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/parseConst.cpp.o
+2027-01-02T07:15:50.6376518Z   [270/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/Versions.cpp.o
+2027-01-02T07:15:50.6377913Z   [271/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/glslang_tab.cpp.o
+2027-01-02T07:15:50.6379637Z   [272/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/preprocessor/PpAtom.cpp.o
+2027-01-02T07:15:50.6381110Z   [273/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/preprocessor/PpContext.cpp.o
+2027-01-02T07:15:50.6387741Z   [274/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/preprocessor/PpScanner.cpp.o
+2027-01-02T07:15:50.6496918Z   [275/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/preprocessor/Pp.cpp.o
+2027-01-02T07:15:50.6498409Z   [276/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/reflection.cpp.o
+2027-01-02T07:15:50.6499888Z   [277/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/preprocessor/PpTokens.cpp.o
+2027-01-02T07:15:50.6501446Z   [278/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/ParseHelper.cpp.o
+2027-01-02T07:15:50.6502774Z   [279/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslAttributes.cpp.o
+2027-01-02T07:15:50.6504194Z   [280/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslOpMap.cpp.o
+2027-01-02T07:15:50.6512355Z   [281/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslTokenStream.cpp.o
+2027-01-02T07:15:50.6513825Z   [282/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/propagateNoContraction.cpp.o
+2027-01-02T07:15:50.6515239Z   [283/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslScanContext.cpp.o
+2027-01-02T07:15:50.6516563Z   [284/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/linkValidate.cpp.o
+2027-01-02T07:15:50.6518393Z   [285/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslParseables.cpp.o
+2027-01-02T07:15:50.6519556Z   [286/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/Logger.cpp.o
+2027-01-02T07:15:50.6520748Z   [287/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/InReadableOrder.cpp.o
+2027-01-02T07:15:50.6521948Z   [288/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslGrammar.cpp.o
+2027-01-02T07:15:50.6523106Z   [289/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/SpvTools.cpp.o
+2027-01-02T07:15:50.6524249Z   [290/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/doc.cpp.o
+2027-01-02T07:15:50.6525511Z   [291/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/CInterface/spirv_c_interface.cpp.o
+2027-01-02T07:15:50.6526855Z   [292/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/disassemble.cpp.o
+2027-01-02T07:15:50.6528125Z   [293/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/SpvPostProcess.cpp.o
+2027-01-02T07:15:50.6529649Z   [294/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang-default-resource-limits.dir/ResourceLimits/resource_limits_c.cpp.o
+2027-01-02T07:15:50.6531660Z   [295/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang-default-resource-limits.dir/ResourceLimits/ResourceLimits.cpp.o
+2027-01-02T07:15:50.6532957Z   [296/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/core/log.cpp.o
+2027-01-02T07:15:50.6533993Z   [297/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/cpu/dispatch.cpp.o
+2027-01-02T07:15:50.6534964Z   [298/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/gpu/shaders.cpp.o
+2027-01-02T07:15:50.6538705Z   [299/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/SpvBuilder.cpp.o
+2027-01-02T07:15:50.6539762Z   [300/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/crypto.cpp.o
+2027-01-02T07:15:50.6540729Z   [301/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/gpu/texture.cpp.o
+2027-01-02T07:15:50.6541771Z   [302/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/gpu/vertex.cpp.o
+2027-01-02T07:15:50.6542841Z   [303/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslParseHelper.cpp.o
+2027-01-02T07:15:50.6544787Z   [304/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/boot.cpp.o
+2027-01-02T07:15:50.6550960Z   [305/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/GlslangToSpv.cpp.o
+2027-01-02T07:15:50.6562149Z   [306/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/disc.cpp.o
+2027-01-02T07:15:50.6563304Z   [307/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/memory.cpp.o
+2027-01-02T07:15:50.6564286Z   [308/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/ordinals.cpp.o
+2027-01-02T07:15:50.6565277Z   [309/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/rtl.cpp.o
+2027-01-02T07:15:50.6566223Z   [310/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/files.cpp.o
+2027-01-02T07:15:50.6567134Z   [311/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/objects.cpp.o
+2027-01-02T07:15:50.6568017Z   [312/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/xdk/bink.cpp.o
+2027-01-02T07:15:50.6569018Z   [313/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/threads.cpp.o
+2027-01-02T07:15:50.6570064Z   [314/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/xdk/crt_math.cpp.o
+2027-01-02T07:15:50.6571330Z   [315/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/xdk/xapi.cpp.o
+2027-01-02T07:15:50.6572912Z   [316/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/xboxkrnl.cpp.o
+2027-01-02T07:15:50.6573911Z   [317/434] Building CXX object CMakeFiles/main.dir/src/common/translations.cpp.o
+2027-01-02T07:15:50.6574793Z   [318/434] Building CXX object CMakeFiles/main.dir/src/common/menu.cpp.o
+2027-01-02T07:15:50.6575642Z   [319/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/xdk/xnet.cpp.o
+2027-01-02T07:15:50.6576538Z   [320/434] Building CXX object CMakeFiles/main.dir/src/common/game_info.cpp.o
+2027-01-02T07:15:50.6577412Z   [321/434] Building CXX object CMakeFiles/main.dir/src/game/blast_audio.cpp.o
+2027-01-02T07:15:50.6578178Z   [322/434] Building CXX object CMakeFiles/main.dir/src/d3d/d3d8.cpp.o
+2027-01-02T07:15:50.6578968Z   [323/434] Building CXX object CMakeFiles/main.dir/src/d3d/render_thread.cpp.o
+2027-01-02T07:15:50.6579867Z   [324/434] Building CXX object CMakeFiles/main.dir/src/game/difficulty.cpp.o
+2027-01-02T07:15:50.6580662Z   [325/434] Building CXX object CMakeFiles/main.dir/src/game/blast_fx.cpp.o
+2027-01-02T07:15:50.6581455Z   [326/434] Building CXX object CMakeFiles/main.dir/src/game/effects_fx.cpp.o
+2027-01-02T07:15:50.6582242Z   [327/434] Building CXX object CMakeFiles/main.dir/src/game/cheats.cpp.o
+2027-01-02T07:15:50.6583031Z   [328/434] Building CXX object CMakeFiles/main.dir/src/game/fps_counter.cpp.o
+2027-01-02T07:15:50.6583829Z   [329/434] Building CXX object CMakeFiles/main.dir/src/game/esp.cpp.o
+2027-01-02T07:15:50.6584588Z   [330/434] Building CXX object CMakeFiles/main.dir/src/game/exit_menu.cpp.o
+2027-01-02T07:15:50.6585406Z   [331/434] Building CXX object CMakeFiles/main.dir/src/game/hud.cpp.o
+2027-01-02T07:15:50.6586138Z   [332/434] Building CXX object CMakeFiles/main.dir/src/game/hooks.cpp.o
+2027-01-02T07:15:50.6586904Z   [333/434] Building CXX object CMakeFiles/main.dir/src/game/language.cpp.o
+2027-01-02T07:15:50.6587701Z   [334/434] Building CXX object CMakeFiles/main.dir/src/game/name_entry.cpp.o
+2027-01-02T07:15:50.6588475Z   [335/434] Building CXX object CMakeFiles/main.dir/src/game/mouse.cpp.o
+2027-01-02T07:15:50.6589287Z   [336/434] Building CXX object CMakeFiles/main.dir/src/game/profile_messages.cpp.o
+2027-01-02T07:15:50.6590218Z   [337/434] Building CXX object CMakeFiles/main.dir/src/game/options_menu.cpp.o
+2027-01-02T07:15:50.6591029Z   [338/434] Building CXX object CMakeFiles/main.dir/src/game/prompts.cpp.o
+2027-01-02T07:15:50.6591819Z   [339/434] Building CXX object CMakeFiles/main.dir/src/game/save_name.cpp.o
+2027-01-02T07:15:50.6593118Z   [340/434] Building CXX object CMakeFiles/main.dir/src/game/sound_clock.cpp.o
+2027-01-02T07:15:50.6593915Z   [341/434] Building CXX object CMakeFiles/main.dir/src/sound/buffers.cpp.o
+2027-01-02T07:15:50.6594666Z   [342/434] Building CXX object CMakeFiles/main.dir/native/audio.cpp.o
+2027-01-02T07:15:50.6595422Z   [343/434] Building CXX object CMakeFiles/main.dir/src/sound/device.cpp.o
+2027-01-02T07:15:50.6596168Z   [344/434] Building CXX object CMakeFiles/main.dir/src/sound/mixer.cpp.o
+2027-01-02T07:15:50.6597321Z   [345/434] Building CXX object CMakeFiles/main.dir/src/sound/streams.cpp.o
+2027-01-02T07:15:50.6598011Z   [346/434] Building CXX object CMakeFiles/main.dir/src/game/weapons.cpp.o
+2027-01-02T07:15:50.6598768Z   [347/434] Building CXX object CMakeFiles/main.dir/native/dynamic_resolution.cpp.o
+2027-01-02T07:15:50.6599566Z   [348/434] Building CXX object CMakeFiles/main.dir/native/game_host.cpp.o
+2027-01-02T07:15:50.6600280Z   [349/434] Building CXX object CMakeFiles/main.dir/native/input.cpp.o
+2027-01-02T07:15:50.6601037Z   [350/434] Building CXX object CMakeFiles/main.dir/native/game_files.cpp.o
+2027-01-02T07:15:50.6601823Z   [351/434] Building CXX object CMakeFiles/main.dir/native/update.cpp.o
+2027-01-02T07:15:50.6602546Z   [352/434] Building CXX object CMakeFiles/main.dir/native/menu_bridge.cpp.o
+2027-01-02T07:15:50.6603499Z   [353/434] Building CXX object CMakeFiles/main.dir/native/ui.cpp.o
+2027-01-02T07:15:50.6605009Z   [354/434] Building CXX object CMakeFiles/main.dir/generated/game/x86_func_mapping.cpp.o
+2027-01-02T07:15:50.6605536Z   [355/434] Building CXX object CMakeFiles/main.dir/native/gyro.cpp.o
+2027-01-02T07:15:50.6605988Z   [356/434] Building CXX object CMakeFiles/main.dir/native/vulkan.cpp.o
+2027-01-02T07:15:50.6606399Z   FAILED: CMakeFiles/main.dir/native/vulkan.cpp.o 
+2027-01-02T07:15:50.6619262Z   C:\Android\android-sdk\ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang++.exe --target=aarch64-none-linux-android29 --sysroot=C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot -Dmain_EXPORTS -ID:/a/Black-Android/Black-Android/native/compat -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/xbe_sdk-src/harness/compat -ID:/a/Black-Android/Black-Android/native -ID:/a/Black-Android/Black-Android/src -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/xbe_sdk-src/runtime -ID:/a/Black-Android/Black-Android/generated/game -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/glslang-src -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/SDL/include-revision -ID:/a/Black-Android/Black-Android/third_party/SDL/include -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/glslang-src/glslang/.. -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/include -isystem D:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/imgui-src -isystem D:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/tomlplusplus-src/include -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -O2 -g -DNDEBUG -std=gnu++20 -fPIC -fno-strict-aliasing -fsigned-char -pthread -include D:/a/Black-Android/Black-Android/native/compat/crt.h -MD -MT CMakeFiles/main.dir/native/vulkan.cpp.o -MF CMakeFiles\main.dir\native\vulkan.cpp.o.d -o CMakeFiles/main.dir/native/vulkan.cpp.o -c D:/a/Black-Android/Black-Android/native/vulkan.cpp
+2027-01-02T07:15:50.6630873Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:1383:5: error: no type named 'Viewport' in 'gpu::State'; did you mean simply 'Viewport'?
+2027-01-02T07:15:50.6632399Z    1383 |     State::Viewport scene_vp_{};
+2027-01-02T07:15:50.6632836Z         |     ^~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6633191Z         |     Viewport
+2027-01-02T07:15:50.6634206Z   D:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/xbe_sdk-src/runtime/gpu/state.h:150:8: note: 'Viewport' declared here
+2027-01-02T07:15:50.6635294Z     150 | struct Viewport {
+2027-01-02T07:15:50.6635667Z         |        ^
+2027-01-02T07:15:50.6637072Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3497:21: error: redefinition of 'cb' with a different type: 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') vs 'BlastCbuf'
+2027-01-02T07:15:50.6638587Z    3497 |     VkCommandBuffer cb = Cb();
+2027-01-02T07:15:50.6639038Z         |                     ^
+2027-01-02T07:15:50.6639753Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3364:15: note: previous definition is here
+2027-01-02T07:15:50.6640518Z    3364 |     BlastCbuf cb{};
+2027-01-02T07:15:50.6640898Z         |               ^
+2027-01-02T07:15:50.6679199Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3513:13: error: no matching function for call to 'vkCmdBindPipeline'
+2027-01-02T07:15:50.6680418Z    3513 |             vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
+2027-01-02T07:15:50.6681083Z         |             ^~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6683804Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4554:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6685962Z    4554 | VKAPI_ATTR void VKAPI_CALL vkCmdBindPipeline(
+2027-01-02T07:15:50.6686486Z         |                            ^
+2027-01-02T07:15:50.6687060Z    4555 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6687682Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6688667Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3515:13: error: no matching function for call to 'vkCmdBindVertexBuffers'
+2027-01-02T07:15:50.6689729Z    3515 |             vkCmdBindVertexBuffers(cb, 0, 1, &cr_vb.buf, &cr_vb.off);
+2027-01-02T07:15:50.6690332Z         |             ^~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6692452Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4621:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6694266Z    4621 | VKAPI_ATTR void VKAPI_CALL vkCmdBindVertexBuffers(
+2027-01-02T07:15:50.6694788Z         |                            ^
+2027-01-02T07:15:50.6695332Z    4622 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6695950Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6696925Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3516:13: error: no matching function for call to 'vkCmdBindIndexBuffer'
+2027-01-02T07:15:50.6698088Z    3516 |             vkCmdBindIndexBuffer(cb, cr_ib.buf, cr_ib.off, VK_INDEX_TYPE_UINT16);
+2027-01-02T07:15:50.6698758Z         |             ^~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6700453Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4615:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6702248Z    4615 | VKAPI_ATTR void VKAPI_CALL vkCmdBindIndexBuffer(
+2027-01-02T07:15:50.6702761Z         |                            ^
+2027-01-02T07:15:50.6703306Z    4616 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6703941Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6704940Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3517:13: error: no matching function for call to 'vkCmdDrawIndexed'
+2027-01-02T07:15:50.6706084Z    3517 |             vkCmdDrawIndexed(cb, uint32_t(n_craters * 6), 1, 0, 0, 0);
+2027-01-02T07:15:50.6706760Z         |             ^~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6708518Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4635:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6710388Z    4635 | VKAPI_ATTR void VKAPI_CALL vkCmdDrawIndexed(
+2027-01-02T07:15:50.6711197Z         |                            ^
+2027-01-02T07:15:50.6711765Z    4636 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6712427Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6713406Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3532:13: error: no matching function for call to 'vkCmdBindPipeline'
+2027-01-02T07:15:50.6714490Z    3532 |             vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
+2027-01-02T07:15:50.6715118Z         |             ^~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6716880Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4554:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6719964Z    4554 | VKAPI_ATTR void VKAPI_CALL vkCmdBindPipeline(
+2027-01-02T07:15:50.6720515Z         |                            ^
+2027-01-02T07:15:50.6721059Z    4555 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6721695Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6722675Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3534:13: error: no matching function for call to 'vkCmdBindVertexBuffers'
+2027-01-02T07:15:50.6723716Z    3534 |             vkCmdBindVertexBuffers(cb, 0, 1, &db_vb.buf, &db_vb.off);
+2027-01-02T07:15:50.6724312Z         |             ^~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6726045Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4621:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6727857Z    4621 | VKAPI_ATTR void VKAPI_CALL vkCmdBindVertexBuffers(
+2027-01-02T07:15:50.6728375Z         |                            ^
+2027-01-02T07:15:50.6728904Z    4622 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6729556Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6730553Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3535:13: error: no matching function for call to 'vkCmdBindIndexBuffer'
+2027-01-02T07:15:50.6731965Z    3535 |             vkCmdBindIndexBuffer(cb, db_ib.buf, db_ib.off, VK_INDEX_TYPE_UINT16);
+2027-01-02T07:15:50.6732662Z         |             ^~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6734395Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4615:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6736271Z    4615 | VKAPI_ATTR void VKAPI_CALL vkCmdBindIndexBuffer(
+2027-01-02T07:15:50.6736813Z         |                            ^
+2027-01-02T07:15:50.6737370Z    4616 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6738013Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6738975Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3536:13: error: no matching function for call to 'vkCmdDrawIndexed'
+2027-01-02T07:15:50.6739996Z    3536 |             vkCmdDrawIndexed(cb, uint32_t(n_debris * 36), 1, 0, 0, 0);
+2027-01-02T07:15:50.6740579Z         |             ^~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6742319Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4635:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6744147Z    4635 | VKAPI_ATTR void VKAPI_CALL vkCmdDrawIndexed(
+2027-01-02T07:15:50.6744657Z         |                            ^
+2027-01-02T07:15:50.6745226Z    4636 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6746406Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6747544Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3551:13: error: no matching function for call to 'vkCmdBindPipeline'
+2027-01-02T07:15:50.6748562Z    3551 |             vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
+2027-01-02T07:15:50.6749154Z         |             ^~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6750861Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4554:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6752859Z    4554 | VKAPI_ATTR void VKAPI_CALL vkCmdBindPipeline(
+2027-01-02T07:15:50.6753436Z         |                            ^
+2027-01-02T07:15:50.6753984Z    4555 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6754582Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6771400Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3553:13: error: no matching function for call to 'vkCmdBindVertexBuffers'
+2027-01-02T07:15:50.6772543Z    3553 |             vkCmdBindVertexBuffers(cb, 0, 1, &sp_vb.buf, &sp_vb.off);
+2027-01-02T07:15:50.6773144Z         |             ^~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6774771Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4621:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6776520Z    4621 | VKAPI_ATTR void VKAPI_CALL vkCmdBindVertexBuffers(
+2027-01-02T07:15:50.6777056Z         |                            ^
+2027-01-02T07:15:50.6777598Z    4622 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6778176Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6779058Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3554:13: error: no matching function for call to 'vkCmdBindIndexBuffer'
+2027-01-02T07:15:50.6780125Z    3554 |             vkCmdBindIndexBuffer(cb, sp_ib.buf, sp_ib.off, VK_INDEX_TYPE_UINT16);
+2027-01-02T07:15:50.6780717Z         |             ^~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6782374Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4615:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6784035Z    4615 | VKAPI_ATTR void VKAPI_CALL vkCmdBindIndexBuffer(
+2027-01-02T07:15:50.6784525Z         |                            ^
+2027-01-02T07:15:50.6785082Z    4616 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6785663Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6786502Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:3555:13: error: no matching function for call to 'vkCmdDrawIndexed'
+2027-01-02T07:15:50.6787420Z    3555 |             vkCmdDrawIndexed(cb, uint32_t(n_sprites * 6), 1, 0, 0, 0);
+2027-01-02T07:15:50.6787956Z         |             ^~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6789531Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/vulkan/vulkan_core.h:4635:28: note: candidate function not viable: no known conversion from 'BlastCbuf' to 'VkCommandBuffer' (aka 'VkCommandBuffer_T *') for 1st argument
+2027-01-02T07:15:50.6791419Z    4635 | VKAPI_ATTR void VKAPI_CALL vkCmdDrawIndexed(
+2027-01-02T07:15:50.6791887Z         |                            ^
+2027-01-02T07:15:50.6792397Z    4636 |     VkCommandBuffer                             commandBuffer,
+2027-01-02T07:15:50.6793016Z         |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6794489Z   D:/a/Black-Android/Black-Android/native/vulkan.cpp:4001:12: error: no viable conversion from returned value of type 'unique_ptr<gpu::(anonymous namespace)::VulkanBackend>' to function return type 'unique_ptr<Backend>'
+2027-01-02T07:15:50.6795842Z    4001 |     return backend;
+2027-01-02T07:15:50.6796213Z         |            ^~~~~~~
+2027-01-02T07:15:50.6798508Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/c++/v1/__memory/unique_ptr.h:126:59: note: candidate constructor (the implicit copy constructor) not viable: no known conversion from 'typename __unique_if<VulkanBackend>::__unique_single' (aka 'unique_ptr<gpu::(anonymous namespace)::VulkanBackend>') to 'const unique_ptr<Backend> &' for 1st argument
+2027-01-02T07:15:50.6801390Z     126 | class _LIBCPP_UNIQUE_PTR_TRIVIAL_ABI _LIBCPP_TEMPLATE_VIS unique_ptr {
+2027-01-02T07:15:50.6802295Z         |                                                           ^~~~~~~~~~
+2027-01-02T07:15:50.6804557Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/c++/v1/__memory/unique_ptr.h:183:43: note: candidate constructor template not viable: no known conversion from 'typename __unique_if<VulkanBackend>::__unique_single' (aka 'unique_ptr<gpu::(anonymous namespace)::VulkanBackend>') to 'nullptr_t' (aka 'std::nullptr_t') for 1st argument
+2027-01-02T07:15:50.6807044Z     183 |   _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR unique_ptr(nullptr_t) _NOEXCEPT
+2027-01-02T07:15:50.6810865Z         |                                           ^          ~~~~~~~~~
+2027-01-02T07:15:50.6813371Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/c++/v1/__memory/unique_ptr.h:203:55: note: candidate constructor not viable: no known conversion from 'typename __unique_if<VulkanBackend>::__unique_single' (aka 'unique_ptr<gpu::(anonymous namespace)::VulkanBackend>') to 'unique_ptr<Backend> &&' for 1st argument
+2027-01-02T07:15:50.6816154Z     203 |   _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unique_ptr(unique_ptr&& __u) _NOEXCEPT
+2027-01-02T07:15:50.6817059Z         |                                                       ^          ~~~~~~~~~~~~~~~~
+2027-01-02T07:15:50.6819924Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/c++/v1/__memory/unique_ptr.h:210:55: note: candidate template ignored: requirement 'is_convertible<gpu::(anonymous namespace)::VulkanBackend *, gpu::Backend *>::value' was not satisfied [with _Up = gpu::(anonymous namespace)::VulkanBackend, _Ep = std::default_delete<gpu::(anonymous namespace)::VulkanBackend>]
+2027-01-02T07:15:50.6823064Z     210 |   _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unique_ptr(unique_ptr<_Up, _Ep>&& __u) _NOEXCEPT
+2027-01-02T07:15:50.6825309Z         |                                                       ^
+2027-01-02T07:15:50.6825709Z 
+2027-01-02T07:15:50.6826762Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/c++/v1/__memory/unique_ptr.h:187:64: note: explicit constructor is not a candidate
+2027-01-02T07:15:50.6827976Z 
+2027-01-02T07:15:50.6828521Z     187 |   _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 explicit unique_ptr(pointer __p) _NOEXCEPT
+2027-01-02T07:15:50.6829242Z 
+2027-01-02T07:15:50.6829467Z         |                                                                ^
+2027-01-02T07:15:50.6830122Z 
+2027-01-02T07:15:50.6830296Z   15 errors generated.
+2027-01-02T07:15:50.6830536Z 
+2027-01-02T07:15:50.6830871Z   [357/434] Building CXX object CMakeFiles/main.dir/native/main.cpp.o
+2027-01-02T07:15:50.6831722Z   [358/434] Building CXX object CMakeFiles/main.dir/native/vk_shader.cpp.o
+2027-01-02T07:15:50.6832549Z   [359/434] Building CXX object CMakeFiles/main.dir/native/touch.cpp.o
+2027-01-02T07:15:50.6833421Z   [360/434] Building CXX object CMakeFiles/main.dir/generated/game/x86_recomp.0.cpp.o
+2027-01-02T07:15:50.6834397Z   [361/434] Building CXX object CMakeFiles/main.dir/generated/game/x86_recomp.1.cpp.o
+2027-01-02T07:15:50.6835159Z   ninja: build stopped: subcommand failed.
+2027-01-02T07:15:50.6835634Z   
+2027-01-02T07:15:50.6836041Z   C++ build system [build] failed while executing:
+2027-01-02T07:15:50.6836564Z       @echo off
+2027-01-02T07:15:50.6837070Z       "C:\\Android\\android-sdk\\cmake\\3.31.6\\bin\\ninja.exe" ^
+2027-01-02T07:15:50.6837656Z         -C ^
+2027-01-02T07:15:50.6838293Z         "D:\\a\\Black-Android\\Black-Android\\app\\.cxx\\RelWithDebInfo\\1m2l1xh6\\arm64-v8a" ^
+2027-01-02T07:15:50.6844699Z         SDL3-shared ^
+2027-01-02T07:15:50.6845437Z         main
+2027-01-02T07:15:50.6845870Z     from D:\a\Black-Android\Black-Android\app
+2027-01-02T07:15:50.6846255Z 
+2027-01-02T07:15:50.6846395Z * Try:
+2027-01-02T07:15:50.6846990Z > Run with --stacktrace option to get the stack trace.
+2027-01-02T07:15:50.6847676Z > Run with --info or --debug option to get more log output.
+2027-01-02T07:15:50.6848281Z > Run with --scan to get full insights.
+2027-01-02T07:15:50.6848837Z > Get more help at https://help.gradle.org.
+2027-01-02T07:15:50.6849219Z 
+2027-01-02T07:15:50.6849384Z BUILD FAILED in 3m 42s
+2027-01-02T07:15:50.6850444Z 16 actionable tasks: 16 executed
+2027-01-02T07:15:50.6923148Z ##[error]Process completed with exit code 1.
+2027-01-02T07:15:50.7180893Z Post job cleanup.
+2027-01-02T07:15:50.9232546Z Post job cleanup.
+2027-01-02T07:15:51.0917476Z [command]"C:\Program Files\Git\bin\git.exe" version
+2027-01-02T07:15:51.1356606Z git version 2.56.1.windows.2
+2027-01-02T07:15:51.1430790Z Temporarily overriding HOME='D:\a\_temp\ddb4ad69-f084-44f6-8088-da681ae6a4ea' before making global git config changes
+2027-01-02T07:15:51.1432066Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-02T07:15:51.1443431Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Black-Android\Black-Android
+2027-01-02T07:15:51.1880009Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2027-01-02T07:15:51.2390990Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2027-01-02T07:15:51.7788798Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-02T07:15:51.8119753Z http.https://github.com/.extraheader
+2027-01-02T07:15:51.8163753Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2027-01-02T07:15:51.8543390Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2027-01-02T07:15:52.4063395Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-02T07:15:52.4444760Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2027-01-02T07:15:53.0412707Z Cleaning up orphan processes
+2027-01-02T07:15:53.0617746Z Terminate orphan process: pid (7812) (java)
+2027-01-02T07:15:53.0727870Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
