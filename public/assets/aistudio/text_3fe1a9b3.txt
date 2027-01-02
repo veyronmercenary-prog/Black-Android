@@ -1,0 +1,817 @@
+2027-01-02T03:22:17.5309413Z Current runner version: '2.338.2'
+2027-01-02T03:22:17.5330837Z ##[group]Runner Image Provisioner
+2027-01-02T03:22:17.5331463Z Hosted Compute Agent
+2027-01-02T03:22:17.5331944Z Version: 20261207.648
+2027-01-02T03:22:17.5332415Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2027-01-02T03:22:17.5333010Z Build Date: 2026-12-07T12:11:09Z
+2027-01-02T03:22:17.5333519Z Worker ID: {1ec8ef16-d31a-4184-b436-cf881e058597}
+2027-01-02T03:22:17.5334043Z Region: westcentralus
+2027-01-02T03:22:17.5334480Z Cloud: Azure
+2027-01-02T03:22:17.5334880Z ##[endgroup]
+2027-01-02T03:22:17.5335833Z ##[group]Operating System
+2027-01-02T03:22:17.5336357Z Microsoft Windows Server 2025
+2027-01-02T03:22:17.5336808Z 10.0.26100
+2027-01-02T03:22:17.5337225Z Datacenter
+2027-01-02T03:22:17.5337614Z ##[endgroup]
+2027-01-02T03:22:17.5338015Z ##[group]Runner Image
+2027-01-02T03:22:17.5338509Z Image: windows-2025-vs2026
+2027-01-02T03:22:17.5338951Z Version: 20261213.340.1
+2027-01-02T03:22:17.5340157Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261213.340/images/windows/Windows2025-VS2026-Readme.md
+2027-01-02T03:22:17.5341431Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261213.340
+2027-01-02T03:22:17.5342183Z ##[endgroup]
+2027-01-02T03:22:17.5343058Z ##[group]GITHUB_TOKEN Permissions
+2027-01-02T03:22:17.5344466Z Contents: write
+2027-01-02T03:22:17.5344950Z Metadata: read
+2027-01-02T03:22:17.5345425Z ##[endgroup]
+2027-01-02T03:22:17.5347689Z Secret source: Actions
+2027-01-02T03:22:17.5348398Z Cache mode: write
+2027-01-02T03:22:17.5348993Z Prepare workflow directory
+2027-01-02T03:22:17.5676291Z Prepare all required actions
+2027-01-02T03:22:17.5715425Z Getting action download info
+2027-01-02T03:22:17.9942309Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+2027-01-02T03:22:18.0923103Z Download action repository 'actions/setup-java@v5' (SHA:b6effb05e454b25005698d916606bdc6ffcbf961)
+2027-01-02T03:22:18.6992468Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+2027-01-02T03:22:18.8108911Z Download action repository 'actions/upload-artifact@v5' (SHA:330a01c490aca151604b8cf639adc76d48f6c5d4)
+2027-01-02T03:22:18.9820603Z Download action repository 'softprops/action-gh-release@v2' (SHA:3bb12739c298aeb8a4eeaf626c5b8d85266b0e65)
+2027-01-02T03:22:19.5519230Z Complete job name: build
+2027-01-02T03:22:19.6904103Z ##[group]Run actions/checkout@v5
+2027-01-02T03:22:19.6905198Z with:
+2027-01-02T03:22:19.6905849Z   repository: veyronmercenary-prog/Black-Android
+2027-01-02T03:22:19.6911460Z   token: ***
+2027-01-02T03:22:19.6912028Z   ssh-strict: true
+2027-01-02T03:22:19.6912589Z   ssh-user: git
+2027-01-02T03:22:19.6913162Z   persist-credentials: true
+2027-01-02T03:22:19.6913765Z   clean: true
+2027-01-02T03:22:19.6914341Z   sparse-checkout-cone-mode: true
+2027-01-02T03:22:19.6915008Z   fetch-depth: 1
+2027-01-02T03:22:19.6915566Z   fetch-tags: false
+2027-01-02T03:22:19.6916164Z   show-progress: true
+2027-01-02T03:22:19.6916734Z   lfs: false
+2027-01-02T03:22:19.6917265Z   submodules: false
+2027-01-02T03:22:19.6917842Z   set-safe-directory: true
+2027-01-02T03:22:19.6918490Z   allow-unsafe-pr-checkout: false
+2027-01-02T03:22:19.6919390Z env:
+2027-01-02T03:22:19.6919918Z   NDK_VERSION: 28.2.13676358
+2027-01-02T03:22:19.6920533Z   CMAKE_VERSION: 3.31.6
+2027-01-02T03:22:19.6921149Z ##[endgroup]
+2027-01-02T03:22:19.8089104Z Syncing repository: veyronmercenary-prog/Black-Android
+2027-01-02T03:22:19.8091008Z ##[group]Getting Git version info
+2027-01-02T03:22:19.8091813Z Working directory is 'D:\a\Black-Android\Black-Android'
+2027-01-02T03:22:19.8685722Z [command]"C:\Program Files\Git\bin\git.exe" version
+2027-01-02T03:22:20.1841410Z git version 2.56.1.windows.2
+2027-01-02T03:22:20.1878949Z ##[endgroup]
+2027-01-02T03:22:20.1896661Z Temporarily overriding HOME='D:\a\_temp\2c7715e5-3ebb-448f-8f79-96000e0c6f32' before making global git config changes
+2027-01-02T03:22:20.1898987Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-02T03:22:20.1905442Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Black-Android\Black-Android
+2027-01-02T03:22:20.2476526Z Deleting the contents of 'D:\a\Black-Android\Black-Android'
+2027-01-02T03:22:20.2481051Z ##[group]Initializing the repository
+2027-01-02T03:22:20.2488224Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\Black-Android\Black-Android
+2027-01-02T03:22:20.3192770Z Initialized empty Git repository in D:/a/Black-Android/Black-Android/.git/
+2027-01-02T03:22:20.3228858Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/veyronmercenary-prog/Black-Android
+2027-01-02T03:22:20.3856918Z ##[endgroup]
+2027-01-02T03:22:20.3857419Z ##[group]Disabling automatic garbage collection
+2027-01-02T03:22:20.3864869Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2027-01-02T03:22:20.4137157Z ##[endgroup]
+2027-01-02T03:22:20.4137804Z ##[group]Setting up auth
+2027-01-02T03:22:20.4148113Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2027-01-02T03:22:20.4435751Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2027-01-02T03:22:21.7805539Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-02T03:22:21.8191544Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2027-01-02T03:22:22.2738476Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-02T03:22:22.3017249Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2027-01-02T03:22:22.7051966Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2027-01-02T03:22:22.7382300Z ##[endgroup]
+2027-01-02T03:22:22.7382883Z ##[group]Fetching the repository
+2027-01-02T03:22:22.7394962Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e2c3666c18b5fc504c0eb9a0184b241d94065067:refs/remotes/origin/main
+2027-01-02T03:22:24.4309204Z From https://github.com/veyronmercenary-prog/Black-Android
+2027-01-02T03:22:24.4337957Z  * [new ref]         e2c3666c18b5fc504c0eb9a0184b241d94065067 -> origin/main
+2027-01-02T03:22:24.4339884Z ##[endgroup]
+2027-01-02T03:22:24.4340402Z ##[group]Determining the checkout info
+2027-01-02T03:22:24.4340940Z ##[endgroup]
+2027-01-02T03:22:24.4349778Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2027-01-02T03:22:24.4805958Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2027-01-02T03:22:24.5088723Z ##[group]Checking out the ref
+2027-01-02T03:22:24.5096332Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B main refs/remotes/origin/main
+2027-01-02T03:22:24.6509167Z Switched to a new branch 'main'
+2027-01-02T03:22:24.6569547Z branch 'main' set up to track 'origin/main'.
+2027-01-02T03:22:24.6610412Z ##[endgroup]
+2027-01-02T03:22:24.7000541Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2027-01-02T03:22:24.7247940Z e2c3666c18b5fc504c0eb9a0184b241d94065067
+2027-01-02T03:22:24.7625128Z ##[group]Run actions/setup-java@v5
+2027-01-02T03:22:24.7625417Z with:
+2027-01-02T03:22:24.7625571Z   distribution: temurin
+2027-01-02T03:22:24.7625761Z   java-version: 17
+2027-01-02T03:22:24.7625937Z   cache: gradle
+2027-01-02T03:22:24.7626085Z   java-package: jdk
+2027-01-02T03:22:24.7626782Z   check-latest: false
+2027-01-02T03:22:24.7626957Z   set-default: true
+2027-01-02T03:22:24.7627131Z   verify-signature: false
+2027-01-02T03:22:24.7627331Z   server-id: github
+2027-01-02T03:22:24.7627483Z   server-username: GITHUB_ACTOR
+2027-01-02T03:22:24.7627670Z   server-password: GITHUB_TOKEN
+2027-01-02T03:22:24.7627874Z   overwrite-settings: true
+2027-01-02T03:22:24.7628039Z   job-status: success
+2027-01-02T03:22:24.7630160Z   token: ***
+2027-01-02T03:22:24.7630323Z   show-download-progress: false
+2027-01-02T03:22:24.7630505Z env:
+2027-01-02T03:22:24.7630643Z   NDK_VERSION: 28.2.13676358
+2027-01-02T03:22:24.7630818Z   CMAKE_VERSION: 3.31.6
+2027-01-02T03:22:24.7631005Z ##[endgroup]
+2027-01-02T03:22:24.9088741Z ##[group]Installed distributions
+2027-01-02T03:22:24.9336423Z Resolved Java 17.0.21+100000002 from tool-cache
+2027-01-02T03:22:24.9336857Z Setting Java 17.0.21+100000002 as the default
+2027-01-02T03:22:24.9356148Z Creating toolchains.xml for JDK version 17 from temurin
+2027-01-02T03:22:24.9426047Z Writing to C:\Users\runneradmin\.m2\toolchains.xml
+2027-01-02T03:22:24.9428922Z 
+2027-01-02T03:22:24.9429110Z Java configuration:
+2027-01-02T03:22:24.9429345Z   Distribution: temurin
+2027-01-02T03:22:24.9429608Z   Version: 17.0.21+100000002
+2027-01-02T03:22:24.9430046Z   Path: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:22:24.9430845Z 
+2027-01-02T03:22:24.9431202Z ##[endgroup]
+2027-01-02T03:22:24.9458714Z Creating settings.xml with server-id: github
+2027-01-02T03:22:24.9459187Z Writing to C:\Users\runneradmin\.m2\settings.xml
+2027-01-02T03:22:24.9460112Z Configured MAVEN_ARGS to include -ntp to suppress Maven transfer progress logs. Set 'show-download-progress: true' to keep the download progress output.
+2027-01-02T03:22:25.2751818Z gradle cache is not found
+2027-01-02T03:22:25.5368587Z Cache hit for: setup-java-Windows-x64-gradle-wrapper-27c183cbac348d4a77629605a81b36640bff75d293cd26ad1a76594dd2f025ea
+2027-01-02T03:22:26.7397656Z Received 79691776 of 133227032 (59.8%), 75.8 MBs/sec
+2027-01-02T03:22:27.4910437Z Received 133227032 of 133227032 (100.0%), 72.5 MBs/sec
+2027-01-02T03:22:27.4913090Z Cache Size: ~127 MB (133227032 B)
+2027-01-02T03:22:27.5011397Z [command]"C:\Program Files\Git\usr\bin\tar.exe" -xf D:/a/_temp/c4a941e9-35c7-4d74-a62e-ac00948f6e30/cache.tzst -P -C D:/a/Black-Android/Black-Android --force-local --use-compress-program "zstd -d"
+2027-01-02T03:22:28.1221081Z Cache restored successfully
+2027-01-02T03:22:28.1282298Z gradle-wrapper cache restored from key: setup-java-Windows-x64-gradle-wrapper-27c183cbac348d4a77629605a81b36640bff75d293cd26ad1a76594dd2f025ea
+2027-01-02T03:22:28.6759006Z ##[group]Run call "%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat" --install "platforms;android-34" "ndk;%NDK_VERSION%" "cmake;%CMAKE_VERSION%" >nul
+2027-01-02T03:22:28.6760484Z [36;1mcall "%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat" --install "platforms;android-34" "ndk;%NDK_VERSION%" "cmake;%CMAKE_VERSION%" >nul[0m
+2027-01-02T03:22:28.9922792Z shell: C:\Windows\system32\cmd.EXE /D /E:ON /V:OFF /S /C "CALL "{0}""
+2027-01-02T03:22:28.9923104Z env:
+2027-01-02T03:22:28.9923275Z   NDK_VERSION: 28.2.13676358
+2027-01-02T03:22:28.9923464Z   CMAKE_VERSION: 3.31.6
+2027-01-02T03:22:28.9923757Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:22:28.9924189Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:22:28.9924520Z   MAVEN_ARGS: -ntp
+2027-01-02T03:22:28.9924692Z ##[endgroup]
+2027-01-02T03:23:10.8490259Z ##[group]Run set -euo pipefail
+2027-01-02T03:23:10.8490636Z [36;1mset -euo pipefail[0m
+2027-01-02T03:23:10.8490841Z [36;1mmkdir -p assets[0m
+2027-01-02T03:23:10.8491054Z [36;1mif [ -n "${INPUT_XBE_URL:-}" ]; then[0m
+2027-01-02T03:23:10.8491285Z [36;1m  XBE_URL="$INPUT_XBE_URL"[0m
+2027-01-02T03:23:10.8491487Z [36;1mfi[0m
+2027-01-02T03:23:10.8491699Z [36;1mif [ -n "$XBE_KEY" ] && [ -z "${INPUT_XBE_URL:-}" ]; then[0m
+2027-01-02T03:23:10.8492210Z [36;1m  echo "Decrypting ci/default.xbe.enc with XBE_KEY..."[0m
+2027-01-02T03:23:10.8492478Z [36;1m  key="$RUNNER_TEMP/xbe.key"[0m
+2027-01-02T03:23:10.8492707Z [36;1m  printf '%s' "$XBE_KEY" > "$key"[0m
+2027-01-02T03:23:10.8492972Z [36;1m  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \[0m
+2027-01-02T03:23:10.8493322Z [36;1m    -in ci/default.xbe.enc -out assets/default.xbe -pass "file:$key"[0m
+2027-01-02T03:23:10.8493619Z [36;1m  rm -f "$key"[0m
+2027-01-02T03:23:10.8493853Z [36;1melif [ -n "$XBE_URL" ]; then[0m
+2027-01-02T03:23:10.8494099Z [36;1m  echo "Downloading default.xbe from XBE_URL..."[0m
+2027-01-02T03:23:10.8494526Z [36;1m  ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"[0m
+2027-01-02T03:23:10.8494932Z [36;1m  cookies="$RUNNER_TEMP/xbe.cookies"[0m
+2027-01-02T03:23:10.8495161Z [36;1m  page="$RUNNER_TEMP/xbe.html"[0m
+2027-01-02T03:23:10.8495370Z [36;1m  url="$XBE_URL"[0m
+2027-01-02T03:23:10.8495658Z [36;1m  # Normalize tmpfiles.org share links to direct /dl/ endpoint automatically[0m
+2027-01-02T03:23:10.8495968Z [36;1m  case "$url" in[0m
+2027-01-02T03:23:10.8496238Z [36;1m    https://tmpfiles.org/dl/*|http://tmpfiles.org/dl/*) ;;[0m
+2027-01-02T03:23:10.8496637Z [36;1m    https://tmpfiles.org/*) url="https://tmpfiles.org/dl/${url#https://tmpfiles.org/}" ;;[0m
+2027-01-02T03:23:10.8497087Z [36;1m    http://tmpfiles.org/*) url="https://tmpfiles.org/dl/${url#http://tmpfiles.org/}" ;;[0m
+2027-01-02T03:23:10.8497416Z [36;1m  esac[0m
+2027-01-02T03:23:10.8497645Z [36;1m  http_info=$(curl -sSL -A "$ua" -c "$cookies" -b "$cookies" \[0m
+2027-01-02T03:23:10.8498013Z [36;1m    -w "%{http_code}|%{content_type}" "$url" -o assets/default.xbe || echo "curl_err|")[0m
+2027-01-02T03:23:10.8498344Z [36;1m  echo "Download response: $http_info"[0m
+2027-01-02T03:23:10.8498675Z [36;1m  magic=$(head -c 4 assets/default.xbe 2>/dev/null | tr -c '[:print:]' '.' || true)[0m
+2027-01-02T03:23:10.8499185Z [36;1m  # If the server sent an HTML page (or rejected direct /dl/), fetch the original page with cookies and follow its /dl/ link[0m
+2027-01-02T03:23:10.8499731Z [36;1m  if [ "$magic" != "XBEH" ] && { [ ! -s assets/default.xbe ] || printf '%s' "$magic" | grep -q '^<'; }; then[0m
+2027-01-02T03:23:10.8500202Z [36;1m    echo "Response is not raw XBE; checking HTML page with session cookies..."[0m
+2027-01-02T03:23:10.8500606Z [36;1m    curl -sSL -A "$ua" -c "$cookies" -b "$cookies" "$XBE_URL" -o "$page" || true[0m
+2027-01-02T03:23:10.8501112Z [36;1m    dl_link=$(grep -oE 'https?://tmpfiles\.org/dl/[^"'\'' <>]+' "$page" | head -n 1 || true)[0m
+2027-01-02T03:23:10.8501462Z [36;1m    if [ -z "$dl_link" ]; then[0m
+2027-01-02T03:23:10.8501802Z [36;1m      rel_link=$(grep -oE 'href="(/dl/[^"]+)"' "$page" | head -n 1 | sed -E 's/^href="([^"]+)"$/\1/' || true)[0m
+2027-01-02T03:23:10.8502139Z [36;1m      if [ -n "$rel_link" ]; then[0m
+2027-01-02T03:23:10.8502432Z [36;1m        origin=$(printf '%s' "$XBE_URL" | sed -E 's|^(https?://[^/]+).*|\1|')[0m
+2027-01-02T03:23:10.8502720Z [36;1m        dl_link="${origin}${rel_link}"[0m
+2027-01-02T03:23:10.8502929Z [36;1m      fi[0m
+2027-01-02T03:23:10.8503085Z [36;1m    fi[0m
+2027-01-02T03:23:10.8503239Z [36;1m    if [ -n "$dl_link" ]; then[0m
+2027-01-02T03:23:10.8503590Z [36;1m      echo "Found direct link in HTML page; retrying with Referer and cookies..."[0m
+2027-01-02T03:23:10.8505026Z [36;1m      http_info=$(curl -sSL -A "$ua" -e "$XBE_URL" -c "$cookies" -b "$cookies" \[0m
+2027-01-02T03:23:10.8505606Z [36;1m        -w "%{http_code}|%{content_type}" "$dl_link" -o assets/default.xbe || echo "curl_err|")[0m
+2027-01-02T03:23:10.8506048Z [36;1m      echo "Retry response: $http_info"[0m
+2027-01-02T03:23:10.8506275Z [36;1m    else[0m
+2027-01-02T03:23:10.8506655Z [36;1m      cp "$page" assets/default.xbe 2>/dev/null || true[0m
+2027-01-02T03:23:10.8507006Z [36;1m    fi[0m
+2027-01-02T03:23:10.8507167Z [36;1m  fi[0m
+2027-01-02T03:23:10.8507394Z [36;1m  # If a ZIP archive was downloaded, extract default.xbe from it[0m
+2027-01-02T03:23:10.8507749Z [36;1m  if [ "$(head -c 2 assets/default.xbe 2>/dev/null || true)" = "PK" ]; then[0m
+2027-01-02T03:23:10.8508106Z [36;1m    echo "Detected ZIP archive; extracting default.xbe..."[0m
+2027-01-02T03:23:10.8508408Z [36;1m    mv assets/default.xbe "$RUNNER_TEMP/xbe.zip"[0m
+2027-01-02T03:23:10.8508652Z [36;1m    python -c '[0m
+2027-01-02T03:23:10.8508852Z [36;1mimport os, sys, zipfile[0m
+2027-01-02T03:23:10.8509077Z [36;1mwith zipfile.ZipFile(sys.argv[1]) as z:[0m
+2027-01-02T03:23:10.8509311Z [36;1m    for name in z.namelist():[0m
+2027-01-02T03:23:10.8509576Z [36;1m        if os.path.basename(name).lower() == "default.xbe":[0m
+2027-01-02T03:23:10.8509914Z [36;1m            with z.open(name) as src, open("assets/default.xbe", "wb") as dst:[0m
+2027-01-02T03:23:10.8510218Z [36;1m                dst.write(src.read())[0m
+2027-01-02T03:23:10.8510448Z [36;1m            sys.exit(0)[0m
+2027-01-02T03:23:10.8510636Z [36;1msys.exit(1)[0m
+2027-01-02T03:23:10.8510809Z [36;1m' "$RUNNER_TEMP/xbe.zip" || true[0m
+2027-01-02T03:23:10.8511032Z [36;1m    rm -f "$RUNNER_TEMP/xbe.zip"[0m
+2027-01-02T03:23:10.8511225Z [36;1m  fi[0m
+2027-01-02T03:23:10.8511385Z [36;1m  rm -f "$cookies" "$page"[0m
+2027-01-02T03:23:10.8511594Z [36;1melif [ -n "$XBE_BASE64" ]; then[0m
+2027-01-02T03:23:10.8511837Z [36;1m  echo "Decoding default.xbe from XBE_BASE64..."[0m
+2027-01-02T03:23:10.8512155Z [36;1m  printf '%s' "$XBE_BASE64" | tr -d '\r\n' | base64 -d > assets/default.xbe[0m
+2027-01-02T03:23:10.8512439Z [36;1melse[0m
+2027-01-02T03:23:10.8512732Z [36;1m  echo "::error::Missing default.xbe source. Set one secret: XBE_KEY, XBE_URL, or XBE_BASE64."[0m
+2027-01-02T03:23:10.8513064Z [36;1m  exit 1[0m
+2027-01-02T03:23:10.8513224Z [36;1mfi[0m
+2027-01-02T03:23:10.8513437Z [36;1msize=$(stat -c %s assets/default.xbe 2>/dev/null || echo 0)[0m
+2027-01-02T03:23:10.8513807Z [36;1mmagic=$(head -c 4 assets/default.xbe 2>/dev/null | tr -c '[:print:]' '.' || true)[0m
+2027-01-02T03:23:10.8514176Z [36;1mecho "default.xbe size: $size bytes, magic: $magic"[0m
+2027-01-02T03:23:10.8514432Z [36;1mif [ "$magic" != "XBEH" ]; then[0m
+2027-01-02T03:23:10.8514665Z [36;1m  if printf '%s' "$magic" | grep -q '^<'; then[0m
+2027-01-02T03:23:10.8515034Z [36;1m    title=$(tr '\r\n' ' ' < assets/default.xbe | grep -oiE '<title>[^<]*</title>' | head -n 1 || true)[0m
+2027-01-02T03:23:10.8515386Z [36;1m    echo "HTML title: ${title:-<none>}"[0m
+2027-01-02T03:23:10.8515995Z [36;1m    echo "Hint: XBE_URL likely expired or returned a webpage instead of the file. Update secret XBE_URL, pass a fresh xbe_url input, or set secret XBE_KEY (ci/default.xbe.enc is already in the repo)."[0m
+2027-01-02T03:23:10.8516555Z [36;1m  fi[0m
+2027-01-02T03:23:10.8516882Z [36;1m  echo "::error::assets/default.xbe is not a valid XBE (expected header 'XBEH', got '$magic', size $size bytes)."[0m
+2027-01-02T03:23:10.8517263Z [36;1m  exit 1[0m
+2027-01-02T03:23:10.8517415Z [36;1mfi[0m
+2027-01-02T03:23:10.8517616Z [36;1msha=$(sha1sum assets/default.xbe | cut -d' ' -f1)[0m
+2027-01-02T03:23:10.8517882Z [36;1mecho "sha1=$sha" >> "$GITHUB_OUTPUT"[0m
+2027-01-02T03:23:10.8518109Z [36;1mecho "default.xbe SHA-1: $sha"[0m
+2027-01-02T03:23:10.8534727Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2027-01-02T03:23:10.8535044Z env:
+2027-01-02T03:23:10.8535201Z   NDK_VERSION: 28.2.13676358
+2027-01-02T03:23:10.8535841Z   CMAKE_VERSION: 3.31.6
+2027-01-02T03:23:10.8536130Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:10.8536569Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:10.8536892Z   MAVEN_ARGS: -ntp
+2027-01-02T03:23:10.8537132Z   INPUT_XBE_URL: https://tmpfiles.org/wreeeKZpCLhT/default.xbe
+2027-01-02T03:23:10.8537740Z   XBE_KEY: 
+2027-01-02T03:23:10.8538272Z   XBE_URL: ***
+2027-01-02T03:23:10.8538431Z   XBE_BASE64: 
+2027-01-02T03:23:10.8538589Z ##[endgroup]
+2027-01-02T03:23:11.0313191Z Downloading default.xbe from XBE_URL...
+2027-01-02T03:23:11.8470922Z Download response: 200|text/html; charset=utf-8
+2027-01-02T03:23:12.1980428Z Response is not raw XBE; checking HTML page with session cookies...
+2027-01-02T03:23:12.7215555Z Found direct link in HTML page; retrying with Referer and cookies...
+2027-01-02T03:23:14.1374687Z Retry response: 200|audio/x-xbox-executable
+2027-01-02T03:23:14.2541375Z default.xbe size: 2813952 bytes, magic: XBEH
+2027-01-02T03:23:14.2968844Z default.xbe SHA-1: c5bfed25449c8212d7a976f15246e87ead57713f
+2027-01-02T03:23:14.3128510Z ##[group]Run set -euo pipefail
+2027-01-02T03:23:14.3128818Z [36;1mset -euo pipefail[0m
+2027-01-02T03:23:14.3129038Z [36;1mif [ -z "$KEYSTORE_BASE64" ]; then[0m
+2027-01-02T03:23:14.3129395Z [36;1m  echo "::warning::No release keystore configured; APK will use a debug signature."[0m
+2027-01-02T03:23:14.3129733Z [36;1m  exit 0[0m
+2027-01-02T03:23:14.3129883Z [36;1mfi[0m
+2027-01-02T03:23:14.3130154Z [36;1mprintf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/release.jks"[0m
+2027-01-02T03:23:14.3130465Z [36;1m{[0m
+2027-01-02T03:23:14.3130658Z [36;1m  echo "BLACK_KEYSTORE=$RUNNER_TEMP/release.jks"[0m
+2027-01-02T03:23:14.3130955Z [36;1m  echo "BLACK_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"[0m
+2027-01-02T03:23:14.3131216Z [36;1m  echo "BLACK_KEY_ALIAS=$KEY_ALIAS"[0m
+2027-01-02T03:23:14.3131454Z [36;1m  echo "BLACK_KEY_PASSWORD=$KEY_PASSWORD"[0m
+2027-01-02T03:23:14.3131686Z [36;1m} >> "$GITHUB_ENV"[0m
+2027-01-02T03:23:14.3141964Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2027-01-02T03:23:14.3142266Z env:
+2027-01-02T03:23:14.3142419Z   NDK_VERSION: 28.2.13676358
+2027-01-02T03:23:14.3142612Z   CMAKE_VERSION: 3.31.6
+2027-01-02T03:23:14.3142897Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:14.3143331Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:14.3143655Z   MAVEN_ARGS: -ntp
+2027-01-02T03:23:14.3143817Z   KEYSTORE_BASE64: 
+2027-01-02T03:23:14.3143977Z   KEYSTORE_PASSWORD: 
+2027-01-02T03:23:14.3144140Z   KEY_ALIAS: 
+2027-01-02T03:23:14.3144284Z   KEY_PASSWORD: 
+2027-01-02T03:23:14.3144436Z ##[endgroup]
+2027-01-02T03:23:14.3437821Z ##[warning]No release keystore configured; APK will use a debug signature.
+2027-01-02T03:23:14.3582263Z ##[group]Run set -euo pipefail
+2027-01-02T03:23:14.3582588Z [36;1mset -euo pipefail[0m
+2027-01-02T03:23:14.3582800Z [36;1mname="${INPUT_VERSION#v}"[0m
+2027-01-02T03:23:14.3583074Z [36;1mname=$(printf '%s' "$name" | tr -cd 'A-Za-z0-9._-')[0m
+2027-01-02T03:23:14.3583364Z [36;1mif [ -z "$name" ]; then name="1.8.2-mod"; fi[0m
+2027-01-02T03:23:14.3583615Z [36;1mecho "name=$name" >> "$GITHUB_OUTPUT"[0m
+2027-01-02T03:23:14.3584008Z [36;1mecho "GRADLE_ARGS=-PversionCode=8 -PversionName=$name" >> "$GITHUB_ENV"[0m
+2027-01-02T03:23:14.3594393Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2027-01-02T03:23:14.3594708Z env:
+2027-01-02T03:23:14.3594861Z   NDK_VERSION: 28.2.13676358
+2027-01-02T03:23:14.3595050Z   CMAKE_VERSION: 3.31.6
+2027-01-02T03:23:14.3595335Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:14.3595811Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:14.3596134Z   MAVEN_ARGS: -ntp
+2027-01-02T03:23:14.3596300Z   INPUT_VERSION: 1.8.3-mod
+2027-01-02T03:23:14.3596486Z ##[endgroup]
+2027-01-02T03:23:14.5237542Z ##[group]Run actions/cache@v4
+2027-01-02T03:23:14.5238067Z with:
+2027-01-02T03:23:14.5238237Z   path: third_party/SDL
+2027-01-02T03:23:14.5238522Z   key: sdl3-e279a1d048132b825efc61906a3ffe57f923819b15b217518cb2e66a2c17c3e9
+2027-01-02T03:23:14.5239058Z   enableCrossOsArchive: false
+2027-01-02T03:23:14.5239255Z   fail-on-cache-miss: false
+2027-01-02T03:23:14.5239431Z   lookup-only: false
+2027-01-02T03:23:14.5239596Z   save-always: false
+2027-01-02T03:23:14.5239748Z env:
+2027-01-02T03:23:14.5239890Z   NDK_VERSION: 28.2.13676358
+2027-01-02T03:23:14.5240079Z   CMAKE_VERSION: 3.31.6
+2027-01-02T03:23:14.5240363Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:14.5240813Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:14.5241202Z   MAVEN_ARGS: -ntp
+2027-01-02T03:23:14.5241416Z   GRADLE_ARGS: -PversionCode=8 -PversionName=1.8.3-mod
+2027-01-02T03:23:14.5241694Z ##[endgroup]
+2027-01-02T03:23:14.6286175Z (node:6988) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2027-01-02T03:23:14.6286752Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2027-01-02T03:23:14.8570362Z Cache hit for: sdl3-e279a1d048132b825efc61906a3ffe57f923819b15b217518cb2e66a2c17c3e9
+2027-01-02T03:23:14.8665491Z (node:6988) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2027-01-02T03:23:15.8433295Z Received 32051171 of 32051171 (100.0%), 39.2 MBs/sec
+2027-01-02T03:23:15.8434735Z Cache Size: ~31 MB (32051171 B)
+2027-01-02T03:23:15.8455471Z [command]"C:\Program Files\Git\usr\bin\tar.exe" -xf D:/a/_temp/ade16997-6960-4f29-af65-47d2760da528/cache.tzst -P -C D:/a/Black-Android/Black-Android --force-local --use-compress-program "zstd -d"
+2027-01-02T03:23:16.5346299Z Cache restored successfully
+2027-01-02T03:23:16.5453725Z Cache restored from key: sdl3-e279a1d048132b825efc61906a3ffe57f923819b15b217518cb2e66a2c17c3e9
+2027-01-02T03:23:16.6504656Z ##[group]Run actions/cache@v4
+2027-01-02T03:23:16.6504942Z with:
+2027-01-02T03:23:16.6505102Z   path: generated/game
+2027-01-02T03:23:16.6505572Z   key: xbe-gen-Windows-93c782ae5e3e5d8d9ed30ce63fe0b6b2cda41ff46279407c752a0ca11a7af076-c5bfed25449c8212d7a976f15246e87ead57713f
+2027-01-02T03:23:16.6506069Z   enableCrossOsArchive: false
+2027-01-02T03:23:16.6506266Z   fail-on-cache-miss: false
+2027-01-02T03:23:16.6506446Z   lookup-only: false
+2027-01-02T03:23:16.6506608Z   save-always: false
+2027-01-02T03:23:16.6506756Z env:
+2027-01-02T03:23:16.6506902Z   NDK_VERSION: 28.2.13676358
+2027-01-02T03:23:16.6507096Z   CMAKE_VERSION: 3.31.6
+2027-01-02T03:23:16.6507378Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:16.6507828Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:16.6508150Z   MAVEN_ARGS: -ntp
+2027-01-02T03:23:16.6508402Z   GRADLE_ARGS: -PversionCode=8 -PversionName=1.8.3-mod
+2027-01-02T03:23:16.6508646Z ##[endgroup]
+2027-01-02T03:23:16.7755780Z (node:6160) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2027-01-02T03:23:16.7756365Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2027-01-02T03:23:17.0323277Z Cache hit for: xbe-gen-Windows-93c782ae5e3e5d8d9ed30ce63fe0b6b2cda41ff46279407c752a0ca11a7af076-c5bfed25449c8212d7a976f15246e87ead57713f
+2027-01-02T03:23:17.0415954Z (node:6160) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2027-01-02T03:23:17.8875950Z Received 7938854 of 7938854 (100.0%), 12.1 MBs/sec
+2027-01-02T03:23:17.8877095Z Cache Size: ~8 MB (7938854 B)
+2027-01-02T03:23:17.8897127Z [command]"C:\Program Files\Git\usr\bin\tar.exe" -xf D:/a/_temp/6f485a8a-9956-4de2-a3bd-d863c3e90086/cache.tzst -P -C D:/a/Black-Android/Black-Android --force-local --use-compress-program "zstd -d"
+2027-01-02T03:23:18.0857137Z Cache restored successfully
+2027-01-02T03:23:18.0947229Z Cache restored from key: xbe-gen-Windows-93c782ae5e3e5d8d9ed30ce63fe0b6b2cda41ff46279407c752a0ca11a7af076-c5bfed25449c8212d7a976f15246e87ead57713f
+2027-01-02T03:23:18.1172223Z ##[group]Run if not exist local.properties echo sdk.dir=%ANDROID_HOME:\=/%> local.properties
+2027-01-02T03:23:18.1172832Z [36;1mif not exist local.properties echo sdk.dir=%ANDROID_HOME:\=/%> local.properties[0m
+2027-01-02T03:23:18.1173214Z [36;1mcall gradlew.bat assembleRelease %GRADLE_ARGS%[0m
+2027-01-02T03:23:18.1194620Z shell: C:\Windows\system32\cmd.EXE /D /E:ON /V:OFF /S /C "CALL "{0}""
+2027-01-02T03:23:18.1194904Z env:
+2027-01-02T03:23:18.1195056Z   NDK_VERSION: 28.2.13676358
+2027-01-02T03:23:18.1195247Z   CMAKE_VERSION: 3.31.6
+2027-01-02T03:23:18.1195538Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:18.1195970Z   JAVA_HOME_17_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.21-100000002\x64
+2027-01-02T03:23:18.1196315Z   MAVEN_ARGS: -ntp
+2027-01-02T03:23:18.1196524Z   GRADLE_ARGS: -PversionCode=8 -PversionName=1.8.3-mod
+2027-01-02T03:23:18.1196770Z ##[endgroup]
+2027-01-02T03:23:18.8766798Z 
+2027-01-02T03:23:18.8768018Z Welcome to Gradle 8.7!
+2027-01-02T03:23:18.8768272Z 
+2027-01-02T03:23:18.8769008Z Here are the highlights of this release:
+2027-01-02T03:23:18.8770167Z  - Compiling and testing with Java 22
+2027-01-02T03:23:18.8770917Z  - Cacheable Groovy script compilation
+2027-01-02T03:23:18.8771504Z  - New methods in lazy collection properties
+2027-01-02T03:23:18.8771838Z 
+2027-01-02T03:23:18.8772866Z For more details see https://docs.gradle.org/8.7/release-notes.html
+2027-01-02T03:23:18.8773218Z 
+2027-01-02T03:23:19.0662560Z Starting a Gradle Daemon (subsequent builds will be faster)
+2027-01-02T03:23:48.4794708Z > Task :app:fetchSDL SKIPPED
+2027-01-02T03:23:48.4795240Z > Task :app:preBuild UP-TO-DATE
+2027-01-02T03:23:48.4818888Z > Task :app:preReleaseBuild UP-TO-DATE
+2027-01-02T03:23:48.5787019Z > Task :app:generateReleaseResValues
+2027-01-02T03:23:48.5797400Z > Task :app:checkReleaseAarMetadata
+2027-01-02T03:23:48.5804292Z > Task :app:javaPreCompileRelease
+2027-01-02T03:23:48.5805524Z > Task :app:mapReleaseSourceSetPaths
+2027-01-02T03:23:48.5806211Z > Task :app:generateReleaseResources
+2027-01-02T03:23:49.3965805Z > Task :app:packageReleaseResources
+2027-01-02T03:23:49.5776679Z > Task :app:mergeReleaseResources
+2027-01-02T03:23:52.7778436Z > Task :app:createReleaseCompatibleScreenManifests
+2027-01-02T03:23:52.7778986Z > Task :app:extractDeepLinksRelease
+2027-01-02T03:23:52.8682941Z > Task :app:parseReleaseLocalResources
+2027-01-02T03:23:52.9786196Z 
+2027-01-02T03:23:52.9787120Z > Task :app:processReleaseMainManifest
+2027-01-02T03:23:52.9787974Z D:\a\Black-Android\Black-Android\app\src\main\AndroidManifest.xml:30:9-42 Warning:
+2027-01-02T03:23:52.9789234Z 	android:extractNativeLibs should not be specified in this source AndroidManifest.xml file. See https://d.android.com/guide/topics/manifest/application-element#extractNativeLibs for more information.
+2027-01-02T03:23:52.9792191Z The AGP Upgrade Assistant can remove the attribute from the AndroidManifest.xml file and update the build file accordingly. See https://d.android.com/studio/build/agp-upgrade-assistant for more information.
+2027-01-02T03:23:53.2641649Z 
+2027-01-02T03:23:53.2643596Z > Task :app:processReleaseManifest
+2027-01-02T03:23:53.2644071Z > Task :app:extractProguardFiles
+2027-01-02T03:24:23.2697389Z > Task :app:processReleaseManifestForPackage
+2027-01-02T03:24:23.2697765Z > Task :app:configureCMakeRelWithDebInfo[arm64-v8a]
+2027-01-02T03:24:53.2010768Z 
+2027-01-02T03:24:53.2094056Z > Task :app:buildCMakeRelWithDebInfo[arm64-v8a]
+2027-01-02T03:24:53.2183864Z C/C++: ninja: Entering directory `D:\a\Black-Android\Black-Android\app\.cxx\RelWithDebInfo\1m2l1xh6\arm64-v8a'
+2027-01-02T03:24:53.2307975Z C/C++: D:/a/Black-Android/Black-Android/third_party/SDL/src/sensor/android/SDL_androidsensor.c:140:26: warning: 'ASensorManager_getInstance' is deprecated: first deprecated in Android 26 - Use ASensorManager_getInstanceForPackage instead [-Wdeprecated-declarations]
+2027-01-02T03:24:53.2595689Z C/C++:   140 |     SDL_sensor_manager = ASensorManager_getInstance();
+2027-01-02T03:24:53.2658075Z C/C++:       |                          ^
+2027-01-02T03:24:53.2831157Z C/C++: C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/android/sensor.h:751:17: note: 'ASensorManager_getInstance' has been explicitly marked deprecated here
+2027-01-02T03:24:53.2832418Z C/C++:   751 | ASensorManager* ASensorManager_getInstance()
+2027-01-02T03:24:53.2955431Z C/C++:       |                 ^
+2027-01-02T03:24:53.3100141Z C/C++: 1 warning generated.
+2027-01-02T03:25:47.4952102Z C/C++: C:\Android\android-sdk\ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang++.exe --target=aarch64-none-linux-android29 --sysroot=C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot -Dmain_EXPORTS -ID:/a/Black-Android/Black-Android/native/compat -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/xbe_sdk-src/harness/compat -ID:/a/Black-Android/Black-Android/native -ID:/a/Black-Android/Black-Android/src -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/xbe_sdk-src/runtime -ID:/a/Black-Android/Black-Android/generated/game -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/glslang-src -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/SDL/include-revision -ID:/a/Black-Android/Black-Android/third_party/SDL/include -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/glslang-src/glslang/.. -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/include -isystem D:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/imgui-src -isystem D:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/tomlplusplus-src/include -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -O2 -g -DNDEBUG -std=gnu++20 -fPIC -fno-strict-aliasing -fsigned-char -pthread -include D:/a/Black-Android/Black-Android/native/compat/crt.h -MD -MT CMakeFiles/main.dir/src/game/blast_fx.cpp.o -MF CMakeFiles\main.dir\src\game\blast_fx.cpp.o.d -o CMakeFiles/main.dir/src/game/blast_fx.cpp.o -c D:/a/Black-Android/Black-Android/src/game/blast_fx.cpp
+2027-01-02T03:25:47.4961887Z C/C++: D:/a/Black-Android/Black-Android/src/game/blast_fx.cpp:167:25: error: use of undeclared identifier 'kernel'
+2027-01-02T03:25:47.4981321Z C/C++:   167 |     const float* eye = &kernel::G<float>(me + kPlayerEye);
+2027-01-02T03:25:47.5224218Z C/C++:       |                         ^
+2027-01-02T03:25:47.5242974Z C/C++: D:/a/Black-Android/Black-Android/src/game/blast_fx.cpp:167:40: error: expected '(' for function-style cast or type construction
+2027-01-02T03:25:47.5261605Z C/C++:   167 |     const float* eye = &kernel::G<float>(me + kPlayerEye);
+2027-01-02T03:25:47.5281641Z C/C++:       |                                   ~~~~~^
+2027-01-02T03:25:47.5561583Z C/C++: 2 errors generated.
+2027-01-02T03:25:48.8678521Z 
+2027-01-02T03:25:48.8679527Z > Task :app:buildCMakeRelWithDebInfo[arm64-v8a] FAILED
+2027-01-02T03:25:48.9666985Z 
+2027-01-02T03:25:48.9673334Z FAILURE: Build failed with an exception.
+2027-01-02T03:25:48.9675504Z 
+2027-01-02T03:25:48.9679075Z * What went wrong:
+2027-01-02T03:25:48.9681746Z Execution failed for task ':app:buildCMakeRelWithDebInfo[arm64-v8a]'.
+2027-01-02T03:25:48.9730621Z > com.android.ide.common.process.ProcessException: ninja: Entering directory `D:\a\Black-Android\Black-Android\app\.cxx\RelWithDebInfo\1m2l1xh6\arm64-v8a'
+2027-01-02T03:25:48.9735165Z   [0/2] Re-checking globbed directories...
+2027-01-02T03:25:48.9735822Z   [1/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_log.c.o
+2027-01-02T03:25:48.9737338Z   [2/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_atan2.c.o
+2027-01-02T03:25:48.9738354Z   [3/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_exp.c.o
+2027-01-02T03:25:48.9739122Z   [4/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_fmod.c.o
+2027-01-02T03:25:48.9739790Z   [5/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/cmake_pch.h.pch
+2027-01-02T03:25:48.9740813Z   [6/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_log10.c.o
+2027-01-02T03:25:48.9741563Z   [7/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_rem_pio2.c.o
+2027-01-02T03:25:48.9742248Z   [8/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_sqrt.c.o
+2027-01-02T03:25:48.9747118Z   [9/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/e_pow.c.o
+2027-01-02T03:25:48.9747832Z   [10/434] Building CXX object SDL/CMakeFiles/SDL3-shared.dir/cmake_pch.hxx.pch
+2027-01-02T03:25:48.9791413Z   [11/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/k_cos.c.o
+2027-01-02T03:25:48.9823492Z   [12/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/k_tan.c.o
+2027-01-02T03:25:48.9854006Z   [13/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_atan.c.o
+2027-01-02T03:25:48.9854599Z   [14/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/k_sin.c.o
+2027-01-02T03:25:48.9855176Z   [15/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_copysign.c.o
+2027-01-02T03:25:48.9855796Z   [16/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/k_rem_pio2.c.o
+2027-01-02T03:25:48.9856337Z   [17/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_cos.c.o
+2027-01-02T03:25:48.9856902Z   [18/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_fabs.c.o
+2027-01-02T03:25:48.9858102Z   [19/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_isinf.c.o
+2027-01-02T03:25:48.9858694Z   [20/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_floor.c.o
+2027-01-02T03:25:48.9863865Z   [21/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_isinff.c.o
+2027-01-02T03:25:48.9864511Z   [22/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_isnan.c.o
+2027-01-02T03:25:48.9865082Z   [23/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_isnanf.c.o
+2027-01-02T03:25:48.9865713Z   [24/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_modf.c.o
+2027-01-02T03:25:48.9866333Z   [25/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_sin.c.o
+2027-01-02T03:25:48.9866945Z   [26/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_scalbn.c.o
+2027-01-02T03:25:48.9867503Z   [27/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL.c.o
+2027-01-02T03:25:48.9868059Z   [28/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_error.c.o
+2027-01-02T03:25:48.9868643Z   [29/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_guid.c.o
+2027-01-02T03:25:48.9869226Z   [30/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_assert.c.o
+2027-01-02T03:25:48.9869884Z   [31/434] Building C object SDL/CMakeFiles/SDL_uclibc.dir/src/libm/s_tan.c.o
+2027-01-02T03:25:48.9870487Z   [32/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_list.c.o
+2027-01-02T03:25:48.9871060Z   [33/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_hints.c.o
+2027-01-02T03:25:48.9871611Z   [34/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_log.c.o
+2027-01-02T03:25:48.9872182Z   [35/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_properties.c.o
+2027-01-02T03:25:48.9872799Z   [36/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_hashtable.c.o
+2027-01-02T03:25:48.9873434Z   [37/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/atomic/SDL_atomic.c.o
+2027-01-02T03:25:48.9874320Z   [38/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audiodev.c.o
+2027-01-02T03:25:48.9874971Z   [39/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/SDL_utils.c.o
+2027-01-02T03:25:48.9875773Z   [40/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/atomic/SDL_spinlock.c.o
+2027-01-02T03:25:48.9876502Z   [41/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audioqueue.c.o
+2027-01-02T03:25:48.9877530Z   [42/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audioresample.c.o
+2027-01-02T03:25:48.9878296Z   [43/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_mixer.c.o
+2027-01-02T03:25:48.9878987Z   [44/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audiotypecvt.c.o
+2027-01-02T03:25:48.9879738Z   [45/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/core/SDL_core_unsupported.c.o
+2027-01-02T03:25:48.9880425Z   [46/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audio.c.o
+2027-01-02T03:25:48.9915112Z   [47/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/cpuinfo/SDL_cpuinfo.c.o
+2027-01-02T03:25:48.9915903Z   [48/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/camera/SDL_camera.c.o
+2027-01-02T03:25:48.9916858Z   [49/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_categories.c.o
+2027-01-02T03:25:48.9917726Z   [50/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_wave.c.o
+2027-01-02T03:25:48.9918556Z   [51/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/dynapi/SDL_dynapi.c.o
+2027-01-02T03:25:48.9919509Z   [52/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_clipboardevents.c.o
+2027-01-02T03:25:48.9920435Z   [53/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_displayevents.c.o
+2027-01-02T03:25:49.0292572Z   [54/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_dropevents.c.o
+2027-01-02T03:25:49.0320366Z   [55/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/SDL_audiocvt.c.o
+2027-01-02T03:25:49.0335535Z   [56/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_eventwatch.c.o
+2027-01-02T03:25:49.0464935Z   [57/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_keysym_to_keycode.c.o
+2027-01-02T03:25:49.0465892Z   [58/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_keysym_to_scancode.c.o
+2027-01-02T03:25:49.0466689Z   [59/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_keymap.c.o
+2027-01-02T03:25:49.0467417Z   [60/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_keyboard.c.o
+2027-01-02T03:25:49.0468170Z   [61/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_scancode_tables.c.o
+2027-01-02T03:25:49.0468926Z   [62/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_quit.c.o
+2027-01-02T03:25:49.0469616Z   [63/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_events.c.o
+2027-01-02T03:25:49.0470326Z   [64/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_pen.c.o
+2027-01-02T03:25:49.0471339Z   [65/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/imKStoUCS.c.o
+2027-01-02T03:25:49.0472072Z   [66/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_windowevents.c.o
+2027-01-02T03:25:49.0472788Z   [67/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_touch.c.o
+2027-01-02T03:25:49.0473510Z   [68/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/filesystem/SDL_filesystem.c.o
+2027-01-02T03:25:49.0474232Z   [69/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/events/SDL_mouse.c.o
+2027-01-02T03:25:49.0474931Z   [70/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/haptic/SDL_haptic.c.o
+2027-01-02T03:25:49.0475638Z   [71/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/hidapi/SDL_hidapi.c.o
+2027-01-02T03:25:49.0476318Z   [72/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/io/SDL_asyncio.c.o
+2027-01-02T03:25:49.0477423Z   [73/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/io/generic/SDL_asyncio_generic.c.o
+2027-01-02T03:25:49.0478346Z   [74/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/io/SDL_iostream.c.o
+2027-01-02T03:25:49.0479179Z   [75/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/SDL_steam_virtual_gamepad.c.o
+2027-01-02T03:25:49.0479976Z   [76/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/locale/SDL_locale.c.o
+2027-01-02T03:25:49.0480704Z   [77/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/controller_type.c.o
+2027-01-02T03:25:49.0481430Z   [78/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/main/SDL_runapp.c.o
+2027-01-02T03:25:49.0482167Z   [79/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/main/SDL_main_callbacks.c.o
+2027-01-02T03:25:49.0482884Z   [80/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/misc/SDL_libusb.c.o
+2027-01-02T03:25:49.0483562Z   [81/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/gpu/SDL_gpu.c.o
+2027-01-02T03:25:49.0484214Z   [82/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/misc/SDL_url.c.o
+2027-01-02T03:25:49.0484884Z   [83/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/power/SDL_power.c.o
+2027-01-02T03:25:49.0485653Z   [84/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/SDL_render_unsupported.c.o
+2027-01-02T03:25:49.0486494Z   [85/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d/SDL_render_d3d.c.o
+2027-01-02T03:25:49.0487319Z   [86/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d/SDL_shaders_d3d.c.o
+2027-01-02T03:25:49.0488088Z   [87/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/SDL_yuv_sw.c.o
+2027-01-02T03:25:49.0488793Z   [88/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/SDL_gamepad.c.o
+2027-01-02T03:25:49.0489498Z   [89/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/SDL_joystick.c.o
+2027-01-02T03:25:49.0490293Z   [90/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d12/SDL_render_d3d12.c.o
+2027-01-02T03:25:49.0491397Z   [91/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d11/SDL_shaders_d3d11.c.o
+2027-01-02T03:25:49.0492239Z   [92/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d11/SDL_render_d3d11.c.o
+2027-01-02T03:25:49.0493093Z   [93/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/direct3d12/SDL_shaders_d3d12.c.o
+2027-01-02T03:25:49.0493905Z   [94/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/gpu/SDL_pipeline_gpu.c.o
+2027-01-02T03:25:49.0494781Z   [95/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/gpu/SDL_shaders_gpu.c.o
+2027-01-02T03:25:49.0495567Z   [96/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/gpu/SDL_render_gpu.c.o
+2027-01-02T03:25:49.0496358Z   [97/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/ngage/SDL_render_ngage.c.o
+2027-01-02T03:25:49.0497171Z   [98/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/opengl/SDL_render_gl.c.o
+2027-01-02T03:25:49.0497991Z   [99/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/opengl/SDL_shaders_gl.c.o
+2027-01-02T03:25:49.0498828Z   [100/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/opengles2/SDL_render_gles2.c.o
+2027-01-02T03:25:49.0499697Z   [101/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/opengles2/SDL_shaders_gles2.c.o
+2027-01-02T03:25:49.0500545Z   [102/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/ps2/SDL_render_ps2.c.o
+2027-01-02T03:25:49.0501366Z   [103/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_blendfillrect.c.o
+2027-01-02T03:25:49.0502143Z   [104/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/psp/SDL_render_psp.c.o
+2027-01-02T03:25:49.0502953Z   [105/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_blendline.c.o
+2027-01-02T03:25:49.0503966Z   [106/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_blendpoint.c.o
+2027-01-02T03:25:49.0505856Z   [107/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_drawline.c.o
+2027-01-02T03:25:49.0506706Z   [108/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_drawpoint.c.o
+2027-01-02T03:25:49.0507513Z   [109/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_render_sw.c.o
+2027-01-02T03:25:49.0508323Z   [110/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/software/SDL_triangle.c.o
+2027-01-02T03:25:49.0509177Z   [111/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/vitagxm/SDL_render_vita_gxm.c.o
+2027-01-02T03:25:49.0510070Z   [112/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/vitagxm/SDL_render_vita_gxm_tools.c.o
+2027-01-02T03:25:49.0511274Z   [113/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/vitagxm/SDL_render_vita_gxm_memory.c.o
+2027-01-02T03:25:49.0512188Z   [114/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/vulkan/SDL_render_vulkan.c.o
+2027-01-02T03:25:49.0513032Z   [115/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/vulkan/SDL_shaders_vulkan.c.o
+2027-01-02T03:25:49.0513797Z   [116/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_crc16.c.o
+2027-01-02T03:25:49.0514471Z   [117/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_crc32.c.o
+2027-01-02T03:25:49.0515169Z   [118/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/sensor/SDL_sensor.c.o
+2027-01-02T03:25:49.0515897Z   [119/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_getenv.c.o
+2027-01-02T03:25:49.0516637Z   [120/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_iconv.c.o
+2027-01-02T03:25:49.0517330Z   [121/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_malloc.c.o
+2027-01-02T03:25:49.0518017Z   [122/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_memcpy.c.o
+2027-01-02T03:25:49.0518709Z   [123/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_memmove.c.o
+2027-01-02T03:25:49.0519415Z   [124/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_memset.c.o
+2027-01-02T03:25:49.0520148Z   [125/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_mslibc.c.o
+2027-01-02T03:25:49.0520849Z   [126/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_murmur3.c.o
+2027-01-02T03:25:49.0521622Z   [127/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/cmake_pch.hxx.pch
+2027-01-02T03:25:49.0522386Z   [128/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_random.c.o
+2027-01-02T03:25:49.0523076Z   [129/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_stdlib.c.o
+2027-01-02T03:25:49.0523763Z   [130/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_strtokr.c.o
+2027-01-02T03:25:49.0524455Z   [131/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/time/SDL_time.c.o
+2027-01-02T03:25:49.0525143Z   [132/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/storage/SDL_storage.c.o
+2027-01-02T03:25:49.0525831Z   [133/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/SDL_thread.c.o
+2027-01-02T03:25:49.0526509Z   [134/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/render/SDL_render.c.o
+2027-01-02T03:25:49.0527185Z   [135/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_string.c.o
+2027-01-02T03:25:49.0527840Z   [136/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/timer/SDL_timer.c.o
+2027-01-02T03:25:49.0528506Z   [137/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/stdlib/SDL_qsort.c.o
+2027-01-02T03:25:49.0529168Z   [138/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit.c.o
+2027-01-02T03:25:49.0529982Z   [139/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_1.c.o
+2027-01-02T03:25:49.0530657Z   [140/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_copy.c.o
+2027-01-02T03:25:49.0531685Z   [141/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_N.c.o
+2027-01-02T03:25:49.0532366Z   [142/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_RLEaccel.c.o
+2027-01-02T03:25:49.0533033Z   [143/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_0.c.o
+2027-01-02T03:25:49.0589856Z   [144/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_A.c.o
+2027-01-02T03:25:49.0591068Z   [145/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_bmp.c.o
+2027-01-02T03:25:49.0591811Z   [146/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_clipboard.c.o
+2027-01-02T03:25:49.0592541Z   [147/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_slow.c.o
+2027-01-02T03:25:49.0593273Z   [148/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_fillrect.c.o
+2027-01-02T03:25:49.0593976Z   [149/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_egl.c.o
+2027-01-02T03:25:49.0594657Z   [150/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_rotate.c.o
+2027-01-02T03:25:49.0595355Z   [151/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_rect.c.o
+2027-01-02T03:25:49.0596026Z   [152/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_pixels.c.o
+2027-01-02T03:25:49.0596674Z   [153/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_stretch.c.o
+2027-01-02T03:25:49.0597374Z   [154/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_video_unsupported.c.o
+2027-01-02T03:25:49.0598103Z   [155/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_vulkan_utils.c.o
+2027-01-02T03:25:49.0598857Z   [156/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/yuv2rgb/yuv_rgb_lsx.c.o
+2027-01-02T03:25:49.0599648Z   [157/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/yuv2rgb/yuv_rgb_sse.c.o
+2027-01-02T03:25:49.0603858Z   [158/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_surface.c.o
+2027-01-02T03:25:49.0604760Z   [159/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/dummy/SDL_dummyaudio.c.o
+2027-01-02T03:25:49.0606696Z   [160/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_yuv.c.o
+2027-01-02T03:25:49.0607429Z   [161/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/disk/SDL_diskaudio.c.o
+2027-01-02T03:25:49.0608243Z   [162/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/loadso/dlopen/SDL_sysloadso.c.o
+2027-01-02T03:25:49.0695659Z   [163/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/dummy/SDL_nullevents.c.o
+2027-01-02T03:25:49.0696640Z   [164/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/virtual/SDL_virtualjoystick.c.o
+2027-01-02T03:25:49.0700812Z   [165/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/dummy/SDL_nullframebuffer.c.o
+2027-01-02T03:25:49.0701618Z   [166/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_video.c.o
+2027-01-02T03:25:49.0702334Z   [167/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/dummy/SDL_nullvideo.c.o
+2027-01-02T03:25:49.0729842Z   [168/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/misc/android/SDL_sysurl.c.o
+2027-01-02T03:25:49.0760465Z   [169/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/openslES/SDL_openslES.c.o
+2027-01-02T03:25:49.0761288Z   [170/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/yuv2rgb/yuv_rgb_std.c.o
+2027-01-02T03:25:49.0762021Z   [171/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/audio/aaudio/SDL_aaudio.c.o
+2027-01-02T03:25:49.0762829Z   [172/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/filesystem/android/SDL_sysfilesystem.c.o
+2027-01-02T03:25:49.0764445Z   [173/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/haptic/android/SDL_syshaptic.c.o
+2027-01-02T03:25:49.0765365Z   [174/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/filesystem/posix/SDL_sysfsops.c.o
+2027-01-02T03:25:49.0766175Z   [175/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_combined.c.o
+2027-01-02T03:25:49.0767015Z   [176/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_8bitdo.c.o
+2027-01-02T03:25:49.0767757Z   [177/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/core/android/SDL_android.c.o
+2027-01-02T03:25:49.0768767Z   [178/434] Building CXX object SDL/CMakeFiles/SDL3-shared.dir/src/hidapi/android/hid.cpp.o
+2027-01-02T03:25:49.0769974Z   [179/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_gamecube.c.o
+2027-01-02T03:25:49.0770760Z   [180/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_flydigi.c.o
+2027-01-02T03:25:49.0771562Z   [181/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_luna.c.o
+2027-01-02T03:25:49.0772335Z   [182/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_lg4ff.c.o
+2027-01-02T03:25:49.0773006Z   [183/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_blit_auto.c.o
+2027-01-02T03:25:49.0773759Z   [184/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_ps3.c.o
+2027-01-02T03:25:49.0774502Z   [185/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_rumble.c.o
+2027-01-02T03:25:49.0775275Z   [186/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_gip.c.o
+2027-01-02T03:25:49.0776044Z   [187/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_ps4.c.o
+2027-01-02T03:25:49.0776843Z   [188/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_shield.c.o
+2027-01-02T03:25:49.0777663Z   [189/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_ps5.c.o
+2027-01-02T03:25:49.0778730Z   [190/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_stadia.c.o
+2027-01-02T03:25:49.0779404Z   [191/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/SDL_stb.c.o
+2027-01-02T03:25:49.0780072Z   [192/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_sinput.c.o
+2027-01-02T03:25:49.0780808Z   [193/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_steam_hori.c.o
+2027-01-02T03:25:49.0781555Z   [194/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_switch2.c.o
+2027-01-02T03:25:49.0782326Z   [195/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_steamdeck.c.o
+2027-01-02T03:25:49.0786040Z   [196/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_steam_triton.c.o
+2027-01-02T03:25:49.0787020Z   [197/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_steam.c.o
+2027-01-02T03:25:49.0789104Z   [198/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_xbox360w.c.o
+2027-01-02T03:25:49.0790578Z   [199/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_xbox360.c.o
+2027-01-02T03:25:49.0791497Z   [200/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_zuiki.c.o
+2027-01-02T03:25:49.0792387Z   [201/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_wii.c.o
+2027-01-02T03:25:49.0793466Z   [202/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/haptic/hidapi/SDL_hidapihaptic.c.o
+2027-01-02T03:25:49.0794369Z   [203/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_report_descriptor.c.o
+2027-01-02T03:25:49.0795522Z   [204/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_xboxone.c.o
+2027-01-02T03:25:49.0796424Z   [205/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapi_switch.c.o
+2027-01-02T03:25:49.0802079Z   [206/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/locale/android/SDL_syslocale.c.o
+2027-01-02T03:25:49.0803003Z   [207/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/hidapi/SDL_hidapijoystick.c.o
+2027-01-02T03:25:49.0803839Z   [208/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/power/android/SDL_syspower.c.o
+2027-01-02T03:25:49.0804598Z   [209/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/time/unix/SDL_systime.c.o
+2027-01-02T03:25:49.0805378Z   [210/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/joystick/android/SDL_sysjoystick.c.o
+2027-01-02T03:25:49.0806181Z   [211/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/timer/unix/SDL_systimer.c.o
+2027-01-02T03:25:49.0806983Z   [212/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidclipboard.c.o
+2027-01-02T03:25:49.0811823Z   [213/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/haptic/hidapi/SDL_hidapihaptic_lg4ff.c.o
+2027-01-02T03:25:49.0812748Z   [214/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/sensor/android/SDL_androidsensor.c.o
+2027-01-02T03:25:49.0829418Z   D:/a/Black-Android/Black-Android/third_party/SDL/src/sensor/android/SDL_androidsensor.c:140:26: warning: 'ASensorManager_getInstance' is deprecated: first deprecated in Android 26 - Use ASensorManager_getInstanceForPackage instead [-Wdeprecated-declarations]
+2027-01-02T03:25:49.0831223Z     140 |     SDL_sensor_manager = ASensorManager_getInstance();
+2027-01-02T03:25:49.0831657Z         |                          ^
+2027-01-02T03:25:49.0832708Z   C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include/android/sensor.h:751:17: note: 'ASensorManager_getInstance' has been explicitly marked deprecated here
+2027-01-02T03:25:49.0833674Z 
+2027-01-02T03:25:49.0833854Z     751 | ASensorManager* ASensorManager_getInstance()
+2027-01-02T03:25:49.0834132Z 
+2027-01-02T03:25:49.0834251Z         |                 ^
+2027-01-02T03:25:49.0834410Z 
+2027-01-02T03:25:49.0834516Z   1 warning generated.
+2027-01-02T03:25:49.0834682Z 
+2027-01-02T03:25:49.0835255Z   [215/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidgl.c.o
+2027-01-02T03:25:49.0836376Z   [216/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidevents.c.o
+2027-01-02T03:25:49.0837222Z   [217/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidmessagebox.c.o
+2027-01-02T03:25:49.0838001Z   [218/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidkeyboard.c.o
+2027-01-02T03:25:49.0838799Z   [219/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidmouse.c.o
+2027-01-02T03:25:49.0839586Z   [220/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidpen.c.o
+2027-01-02T03:25:49.0842387Z   [221/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidtouch.c.o
+2027-01-02T03:25:49.0843707Z   [222/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_sysmutex.c.o
+2027-01-02T03:25:49.0844748Z   [223/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidwindow.c.o
+2027-01-02T03:25:49.0845624Z   [224/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_systhread.c.o
+2027-01-02T03:25:49.0846442Z   [225/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidvulkan.c.o
+2027-01-02T03:25:49.0847262Z   [226/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/android/SDL_androidvideo.c.o
+2027-01-02T03:25:49.0848095Z   [227/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_syscond.c.o
+2027-01-02T03:25:49.0849477Z   [228/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_systls.c.o
+2027-01-02T03:25:49.0851127Z   [229/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_sysrwlock.c.o
+2027-01-02T03:25:49.0851961Z   [230/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/thread/pthread/SDL_syssem.c.o
+2027-01-02T03:25:49.0852702Z   [231/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/dialog/SDL_dialog.c.o
+2027-01-02T03:25:49.0853442Z   [232/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/dialog/SDL_dialog_utils.c.o
+2027-01-02T03:25:49.0854266Z   [233/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/dialog/android/SDL_androiddialog.c.o
+2027-01-02T03:25:49.0855120Z   [234/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/dialog/unix/SDL_zenitymessagebox.c.o
+2027-01-02T03:25:49.0855993Z   [235/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenevents.c.o
+2027-01-02T03:25:49.0856810Z   [236/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/process/SDL_process.c.o
+2027-01-02T03:25:49.0857903Z   [237/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenframebuffer.c.o
+2027-01-02T03:25:49.0858847Z   [238/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenopengles.c.o
+2027-01-02T03:25:49.0859719Z   [239/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenvideo.c.o
+2027-01-02T03:25:49.0860597Z   [240/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenwindow.c.o
+2027-01-02T03:25:49.0861382Z   [241/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/tray/SDL_tray_utils.c.o
+2027-01-02T03:25:49.0862151Z   [242/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/process/dummy/SDL_dummyprocess.c.o
+2027-01-02T03:25:49.0863022Z   [243/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/video/offscreen/SDL_offscreenvulkan.c.o
+2027-01-02T03:25:49.0863894Z   [244/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/storage/generic/SDL_genericstorage.c.o
+2027-01-02T03:25:49.0864668Z   [245/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/tray/dummy/SDL_tray.c.o
+2027-01-02T03:25:49.0865429Z   [246/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/camera/dummy/SDL_camera_dummy.c.o
+2027-01-02T03:25:49.0866254Z   [247/434] Building C object SDL/CMakeFiles/SDL3-shared.dir/src/main/generic/SDL_sysmain_callbacks.c.o
+2027-01-02T03:25:49.0867154Z   [248/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/OSDependent/Unix/ossource.cpp.o
+2027-01-02T03:25:49.0868130Z   [249/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/GenericCodeGen/CodeGen.cpp.o
+2027-01-02T03:25:49.0869054Z   [250/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/GenericCodeGen/Link.cpp.o
+2027-01-02T03:25:49.0879200Z   [251/434] Linking C static library SDL\libSDL_uclibc.a
+2027-01-02T03:25:49.0879992Z   [252/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/InfoSink.cpp.o
+2027-01-02T03:25:49.0881068Z   [253/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/attribute.cpp.o
+2027-01-02T03:25:49.0882123Z   [254/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/CInterface/glslang_c_interface.cpp.o
+2027-01-02T03:25:49.0883199Z   [255/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/IntermTraverse.cpp.o
+2027-01-02T03:25:49.0884756Z   [256/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/Constant.cpp.o
+2027-01-02T03:25:49.0885787Z   [257/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/Intermediate.cpp.o
+2027-01-02T03:25:49.0886887Z   [258/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/ParseContextBase.cpp.o
+2027-01-02T03:25:49.0888936Z   [259/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/RemoveTree.cpp.o
+2027-01-02T03:25:49.0890365Z   [260/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/PoolAlloc.cpp.o
+2027-01-02T03:25:49.0891818Z   [261/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/Initialize.cpp.o
+2027-01-02T03:25:49.0892875Z   [262/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/Scan.cpp.o
+2027-01-02T03:25:49.0893894Z   [263/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/iomapper.cpp.o
+2027-01-02T03:25:49.0894990Z   [264/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/SpirvIntrinsics.cpp.o
+2027-01-02T03:25:49.0896119Z   [265/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/ShaderLang.cpp.o
+2027-01-02T03:25:49.0897402Z   [266/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/intermOut.cpp.o
+2027-01-02T03:25:49.0898619Z   [267/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/SymbolTable.cpp.o
+2027-01-02T03:25:49.0899686Z   [268/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/limits.cpp.o
+2027-01-02T03:25:49.0900735Z   [269/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/parseConst.cpp.o
+2027-01-02T03:25:49.0901801Z   [270/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/Versions.cpp.o
+2027-01-02T03:25:49.0915184Z   [271/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/preprocessor/PpAtom.cpp.o
+2027-01-02T03:25:49.0916407Z   [272/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/glslang_tab.cpp.o
+2027-01-02T03:25:49.0917492Z   [273/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/preprocessor/PpContext.cpp.o
+2027-01-02T03:25:49.0918606Z   [274/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/preprocessor/PpScanner.cpp.o
+2027-01-02T03:25:49.0919641Z   [275/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/preprocessor/Pp.cpp.o
+2027-01-02T03:25:49.0920625Z   [276/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/reflection.cpp.o
+2027-01-02T03:25:49.0921557Z   [277/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/ParseHelper.cpp.o
+2027-01-02T03:25:49.0922543Z   [278/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/preprocessor/PpTokens.cpp.o
+2027-01-02T03:25:49.0923560Z   [279/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslAttributes.cpp.o
+2027-01-02T03:25:49.0924477Z   [280/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslOpMap.cpp.o
+2027-01-02T03:25:49.0925340Z   [281/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslTokenStream.cpp.o
+2027-01-02T03:25:49.0926286Z   [282/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/propagateNoContraction.cpp.o
+2027-01-02T03:25:49.0927206Z   [283/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslScanContext.cpp.o
+2027-01-02T03:25:49.0928094Z   [284/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/MachineIndependent/linkValidate.cpp.o
+2027-01-02T03:25:49.0929020Z   [285/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslParseables.cpp.o
+2027-01-02T03:25:49.0930097Z   [286/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/Logger.cpp.o
+2027-01-02T03:25:49.0931321Z   [287/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/InReadableOrder.cpp.o
+2027-01-02T03:25:49.0932713Z   [288/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslGrammar.cpp.o
+2027-01-02T03:25:49.0933771Z   [289/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/SpvTools.cpp.o
+2027-01-02T03:25:49.0934723Z   [290/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/doc.cpp.o
+2027-01-02T03:25:49.0935758Z   [291/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/CInterface/spirv_c_interface.cpp.o
+2027-01-02T03:25:49.0936816Z   [292/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/disassemble.cpp.o
+2027-01-02T03:25:49.0937822Z   [293/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/SpvPostProcess.cpp.o
+2027-01-02T03:25:49.0939026Z   [294/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang-default-resource-limits.dir/ResourceLimits/resource_limits_c.cpp.o
+2027-01-02T03:25:49.0940380Z   [295/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang-default-resource-limits.dir/ResourceLimits/ResourceLimits.cpp.o
+2027-01-02T03:25:49.0941450Z   [296/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/core/log.cpp.o
+2027-01-02T03:25:49.0942281Z   [297/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/cpu/dispatch.cpp.o
+2027-01-02T03:25:49.0943111Z   [298/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/gpu/shaders.cpp.o
+2027-01-02T03:25:49.0944014Z   [299/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/SpvBuilder.cpp.o
+2027-01-02T03:25:49.0945130Z   [300/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/crypto.cpp.o
+2027-01-02T03:25:49.0945967Z   [301/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/gpu/texture.cpp.o
+2027-01-02T03:25:49.0946819Z   [302/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/gpu/vertex.cpp.o
+2027-01-02T03:25:49.0947763Z   [303/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/HLSL/hlslParseHelper.cpp.o
+2027-01-02T03:25:49.0948661Z   [304/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/boot.cpp.o
+2027-01-02T03:25:49.0949574Z   [305/434] Building CXX object _deps/glslang-build/glslang/CMakeFiles/glslang.dir/__/SPIRV/GlslangToSpv.cpp.o
+2027-01-02T03:25:49.0950490Z   [306/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/disc.cpp.o
+2027-01-02T03:25:49.0951364Z   [307/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/ordinals.cpp.o
+2027-01-02T03:25:49.0952236Z   [308/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/memory.cpp.o
+2027-01-02T03:25:49.0953072Z   [309/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/rtl.cpp.o
+2027-01-02T03:25:49.0953901Z   [310/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/files.cpp.o
+2027-01-02T03:25:49.0954741Z   [311/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/objects.cpp.o
+2027-01-02T03:25:49.0955575Z   [312/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/xdk/bink.cpp.o
+2027-01-02T03:25:49.0956404Z   [313/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/threads.cpp.o
+2027-01-02T03:25:49.0957239Z   [314/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/xdk/crt_math.cpp.o
+2027-01-02T03:25:49.0958041Z   [315/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/xdk/xapi.cpp.o
+2027-01-02T03:25:49.0958875Z   [316/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/kernel/xboxkrnl.cpp.o
+2027-01-02T03:25:49.0959879Z   [317/434] Building CXX object CMakeFiles/main.dir/src/common/translations.cpp.o
+2027-01-02T03:25:49.0960662Z   [318/434] Building CXX object CMakeFiles/main.dir/src/common/menu.cpp.o
+2027-01-02T03:25:49.0961401Z   [319/434] Building CXX object CMakeFiles/main.dir/_deps/xbe_sdk-src/runtime/xdk/xnet.cpp.o
+2027-01-02T03:25:49.0962147Z   [320/434] Building CXX object CMakeFiles/main.dir/src/common/game_info.cpp.o
+2027-01-02T03:25:49.0962813Z   [321/434] Building CXX object CMakeFiles/main.dir/src/game/blast_audio.cpp.o
+2027-01-02T03:25:49.0963460Z   [322/434] Building CXX object CMakeFiles/main.dir/src/game/blast_fx.cpp.o
+2027-01-02T03:25:49.0964032Z   FAILED: CMakeFiles/main.dir/src/game/blast_fx.cpp.o 
+2027-01-02T03:25:49.1007480Z   C:\Android\android-sdk\ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang++.exe --target=aarch64-none-linux-android29 --sysroot=C:/Android/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/sysroot -Dmain_EXPORTS -ID:/a/Black-Android/Black-Android/native/compat -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/xbe_sdk-src/harness/compat -ID:/a/Black-Android/Black-Android/native -ID:/a/Black-Android/Black-Android/src -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/xbe_sdk-src/runtime -ID:/a/Black-Android/Black-Android/generated/game -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/glslang-src -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/SDL/include-revision -ID:/a/Black-Android/Black-Android/third_party/SDL/include -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/glslang-src/glslang/.. -ID:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/include -isystem D:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/imgui-src -isystem D:/a/Black-Android/Black-Android/app/.cxx/RelWithDebInfo/1m2l1xh6/arm64-v8a/_deps/tomlplusplus-src/include -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -O2 -g -DNDEBUG -std=gnu++20 -fPIC -fno-strict-aliasing -fsigned-char -pthread -include D:/a/Black-Android/Black-Android/native/compat/crt.h -MD -MT CMakeFiles/main.dir/src/game/blast_fx.cpp.o -MF CMakeFiles\main.dir\src\game\blast_fx.cpp.o.d -o CMakeFiles/main.dir/src/game/blast_fx.cpp.o -c D:/a/Black-Android/Black-Android/src/game/blast_fx.cpp
+2027-01-02T03:25:49.1017996Z   D:/a/Black-Android/Black-Android/src/game/blast_fx.cpp:167:25: error: use of undeclared identifier 'kernel'
+2027-01-02T03:25:49.1018564Z 
+2027-01-02T03:25:49.1018827Z     167 |     const float* eye = &kernel::G<float>(me + kPlayerEye);
+2027-01-02T03:25:49.1019150Z 
+2027-01-02T03:25:49.1019284Z         |                         ^
+2027-01-02T03:25:49.1019503Z 
+2027-01-02T03:25:49.1020006Z   D:/a/Black-Android/Black-Android/src/game/blast_fx.cpp:167:40: error: expected '(' for function-style cast or type construction
+2027-01-02T03:25:49.1020630Z 
+2027-01-02T03:25:49.1020844Z     167 |     const float* eye = &kernel::G<float>(me + kPlayerEye);
+2027-01-02T03:25:49.1021162Z 
+2027-01-02T03:25:49.1021296Z         |                                   ~~~~~^
+2027-01-02T03:25:49.1021549Z 
+2027-01-02T03:25:49.1021660Z   2 errors generated.
+2027-01-02T03:25:49.1021838Z 
+2027-01-02T03:25:49.1022078Z   [323/434] Building CXX object CMakeFiles/main.dir/src/d3d/d3d8.cpp.o
+2027-01-02T03:25:49.1022689Z   [324/434] Building CXX object CMakeFiles/main.dir/src/d3d/render_thread.cpp.o
+2027-01-02T03:25:49.1023333Z   [325/434] Building CXX object CMakeFiles/main.dir/src/game/effects_fx.cpp.o
+2027-01-02T03:25:49.1023964Z   [326/434] Building CXX object CMakeFiles/main.dir/src/game/difficulty.cpp.o
+2027-01-02T03:25:49.1024812Z   [327/434] Building CXX object CMakeFiles/main.dir/src/game/cheats.cpp.o
+2027-01-02T03:25:49.1025322Z   ninja: build stopped: subcommand failed.
+2027-01-02T03:25:49.1025663Z   
+2027-01-02T03:25:49.1026085Z   C++ build system [build] failed while executing:
+2027-01-02T03:25:49.1026467Z       @echo off
+2027-01-02T03:25:49.1026811Z       "C:\\Android\\android-sdk\\cmake\\3.31.6\\bin\\ninja.exe" ^
+2027-01-02T03:25:49.1027232Z         -C ^
+2027-01-02T03:25:49.1027686Z         "D:\\a\\Black-Android\\Black-Android\\app\\.cxx\\RelWithDebInfo\\1m2l1xh6\\arm64-v8a" ^
+2027-01-02T03:25:49.1028248Z         SDL3-shared ^
+2027-01-02T03:25:49.1028512Z         main
+2027-01-02T03:25:49.1028785Z     from D:\a\Black-Android\Black-Android\app
+2027-01-02T03:25:49.1029049Z 
+2027-01-02T03:25:49.1029142Z * Try:
+2027-01-02T03:25:49.1029719Z > Run with --stacktrace option to get the stack trace.
+2027-01-02T03:25:49.1030182Z > Run with --info or --debug option to get more log output.
+2027-01-02T03:25:49.1030625Z > Run with --scan to get full insights.
+2027-01-02T03:25:49.1030999Z > Get more help at https://help.gradle.org.
+2027-01-02T03:25:49.1031261Z 
+2027-01-02T03:25:49.1031380Z BUILD FAILED in 2m 30s
+2027-01-02T03:25:49.1031707Z 16 actionable tasks: 16 executed
+2027-01-02T03:25:49.1240256Z ##[error]Process completed with exit code 1.
+2027-01-02T03:25:49.1441829Z Post job cleanup.
+2027-01-02T03:25:49.2988259Z Post job cleanup.
+2027-01-02T03:25:49.4382123Z [command]"C:\Program Files\Git\bin\git.exe" version
+2027-01-02T03:25:49.4695858Z git version 2.56.1.windows.2
+2027-01-02T03:25:49.4749825Z Temporarily overriding HOME='D:\a\_temp\d571a9eb-63ae-49bf-8b46-f04ba57bc8f5' before making global git config changes
+2027-01-02T03:25:49.4750771Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-02T03:25:49.4759888Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Black-Android\Black-Android
+2027-01-02T03:25:49.5086240Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2027-01-02T03:25:49.5397920Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2027-01-02T03:25:49.9793973Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-02T03:25:50.0043330Z http.https://github.com/.extraheader
+2027-01-02T03:25:50.0074962Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2027-01-02T03:25:50.0355177Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2027-01-02T03:25:50.4871043Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-02T03:25:50.5163958Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2027-01-02T03:25:50.9925294Z Cleaning up orphan processes
+2027-01-02T03:25:51.0136344Z Terminate orphan process: pid (8688) (java)
+2027-01-02T03:25:51.0515695Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

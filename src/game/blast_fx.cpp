@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "kernel/memory.h"
+#include "xdk/hle.h"
 
 namespace {
 
