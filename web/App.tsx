@@ -258,6 +258,7 @@ export default function App() {
       explosive_bullets: def.explosive_bullets,
       explosive_type: def.explosive_type,
       explosive_radius: def.explosive_radius,
+      blast_sound_rand: def.blast_sound_rand,
       airstrike: def.airstrike,
       bomber: def.bomber,
       icbm: def.icbm,
@@ -541,6 +542,20 @@ export default function App() {
               onNext={() => setOpt('explosive_radius', stepRange(options.explosive_radius, 2, 12, 1, 1))}
               disabled={!options.explosive_bullets && !options.airstrike}
               lang={lang}
+            />
+            <Row
+              label="BLAST SOUND RANDOM"
+              value={
+                options.blast_sound_rand === 0
+                  ? 'OFF'
+                  : options.blast_sound_rand === 80
+                    ? '80% (DEFAULT)'
+                    : `${options.blast_sound_rand}%`
+              }
+              onPrev={() => setOpt('blast_sound_rand', stepRange(options.blast_sound_rand, 0, 100, 10, -1))}
+              onNext={() => setOpt('blast_sound_rand', stepRange(options.blast_sound_rand, 0, 100, 10, 1))}
+              lang={lang}
+              badge="SFX"
             />
             <Row
               label="AIR STRIKE (PISTOL)"

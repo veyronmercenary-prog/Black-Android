@@ -94,6 +94,7 @@ const ENTRIES: Array<[string, [string, string, string, string, string]]> = [
   ['OIL BARREL', ["Fût d'huile", 'Ölfass', "Barile d'olio", 'Barril de petróleo', 'Tong minyak']],
   ['CAR', ['Voiture', 'Auto', 'Auto', 'Coche', 'Mobil']],
   ['BLAST RADIUS', ["Rayon d'explosion", 'Explosionsradius', 'Raggio esplosione', 'Radio de explosión', 'Radius ledakan']],
+  ['BLAST SOUND RANDOM', ['Variation son explosion', 'Explosionssound-Zufall', 'Variazione suono esplosione', 'Variación sonido explosión', 'Variasi suara ledakan']],
   ['AIR STRIKE (PISTOL)', ['Frappe aérienne (pistolet)', 'Luftschlag (Pistole)', 'Attacco aereo (pistola)', 'Ataque aéreo (pistola)', 'Serangan udara (pistol)']],
   ['BOMBER (PISTOL)', ['Bombardier (pistolet)', 'Bomber (Pistole)', 'Bombardiere (pistola)', 'Bombardero (pistola)', 'Bomber (pistol)']],
   ['ICBM (GLOCK)', ['ICBM (Glock)', 'ICBM (Glock)', 'ICBM (Glock)', 'ICBM (Glock)', 'ICBM (Glock)']],

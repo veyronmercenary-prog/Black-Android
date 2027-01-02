@@ -53,6 +53,7 @@ struct Options {
     bool explosive_bullets = false;  // cheat: bullets deal blast splash damage around enemies hit
     uint32_t explosive_radius = 4;  // cheat: explosive bullet blast radius in metres (2 to 12)
     uint32_t explosive_type = 0;  // cheat: splash preset (0 normal, 1 rpg, 2 fuel, 3 fuel tank, 4 truck, 5 oil barrel, 6 car)
+    uint32_t blast_sound_rand = 80;  // explosion sound randomization intensity percent (0 to 100, step 10)
     bool airstrike = false;  // cheat: level 1 pistol (PST/PS5) triggers mixed-preset splash barrage on hit
     bool bomber = false;     // cheat: pistol triggers massive wide-area random carpet bombing with random FX
     bool icbm = false;       // cheat: Glock calls in long-range (1 km) RPG/preset salvo onto the target zone

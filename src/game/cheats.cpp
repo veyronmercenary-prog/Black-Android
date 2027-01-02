@@ -10,6 +10,7 @@
 
 #include "common/options.h"
 #include "core/log.h"
+#include "game/blast_audio.h"
 #include "game/blast_fx.h"
 #include "game/layout.h"
 #include "game/weapons.h"
@@ -446,8 +447,8 @@ void SpawnRealExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const f
             if (dx * dx + dy * dy + dz * dz >= 6.25f) call_owner = 0;  // >= 2.5m safe distance
         }
     }
-    // match native land explosion callers (RPG/GRL/barrel/vehicle): flag_b is 0 on dry land
-    // (non-zero flag_b comes from underwater projectile checks and can alter blast damage)
+    // verified in Round 7 (sub_001CD7A0 at 0x001CD8C7..0x001CD8D1):
+    // non-zero flag_b skips ALL damage on enemies (kind == 1), leaving only knockback.
     (void)flag_b;
     X86Context call = ctx;
     call.esp = exp_buf + 0x3E00;  // 16-byte aligned stack isolated from caller frame
@@ -455,8 +456,10 @@ void SpawnRealExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const f
     call.edx = call_owner;
     call.xmm[2].f[0] = std::max(1.0f, radius);
     g_spawning_explosion = true;
+    game::SetInNativeBlastCall(true);
     CallGuest(call, kSpawnExplosion,
               {world, pos_va, kDefaultBlastDir, dmg_bits, fx_lo, fx_hi, 0, 1, 0});
+    game::SetInNativeBlastCall(false);
     g_spawning_explosion = false;
 }
 
@@ -1310,4 +1313,17 @@ X86_FUNC(sub_001E8830) {
     if (keep && G<uint16_t>(me + kCharGrenades) < grenades_before) {
         G<uint16_t>(me + kCharGrenades) = grenades_before;
     }
+}
+
+// Intercept native SpawnExplosion (0x001E0970) so Black's real explosion sounds get anti-repeat pitch/gain jitter
+// even during rapid repeated blasts without altering damage, physics, or replacing native audio.
+X86_EXTERN_FUNC(__imp__sub_001E0970);
+X86_FUNC(sub_001E0970) {
+    if (!g_spawning_explosion) {
+        game::SetInNativeBlastCall(true);
+        __imp__sub_001E0970(ctx, base);
+        game::SetInNativeBlastCall(false);
+        return;
+    }
+    __imp__sub_001E0970(ctx, base);
 }

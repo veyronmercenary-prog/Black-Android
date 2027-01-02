@@ -124,6 +124,7 @@ constexpr Entry kEntries[] = {
     {"OIL BARREL", {u"Fût d'huile", u"Ölfass", u"Barile d'olio", u"Barril de petróleo", u"Tong minyak"}},
     {"CAR", {u"Voiture", u"Auto", u"Auto", u"Coche", u"Mobil"}},
     {"BLAST RADIUS", {u"Rayon d'explosion", u"Explosionsradius", u"Raggio esplosione", u"Radio de explosión", u"Radius ledakan"}},
+    {"BLAST SOUND RANDOM", {u"Variation son explosion", u"Explosionssound-Zufall", u"Variazione suono esplosione", u"Variación sonido explosión", u"Variasi suara ledakan"}},
     {"AIR STRIKE (PISTOL)", {u"Frappe aérienne (pistolet)", u"Luftschlag (Pistole)", u"Attacco aereo (pistola)", u"Ataque aéreo (pistola)", u"Serangan udara (pistol)"}},
     {"BOMBER (PISTOL)", {u"Bombardier (pistolet)", u"Bomber (Pistole)", u"Bombardiere (pistola)", u"Bombardero (pistola)", u"Bomber (pistol)"}},
     {"ICBM (GLOCK)", {u"ICBM (Glock)", u"ICBM (Glock)", u"ICBM (Glock)", u"ICBM (Glock)", u"ICBM (Glock)"}},

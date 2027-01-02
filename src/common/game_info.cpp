@@ -126,6 +126,7 @@ const app::GameInfo app::kGame = {
                 {"explosive_bullets", &game::Opt().explosive_bullets, nullptr},
                 {"explosive_radius", nullptr, &game::Opt().explosive_radius},
                 {"explosive_type", nullptr, &game::Opt().explosive_type},
+                {"blast_sound_rand", nullptr, &game::Opt().blast_sound_rand},
                 {"airstrike", &game::Opt().airstrike, nullptr},
                 {"bomber", &game::Opt().bomber, nullptr},
                 {"icbm", &game::Opt().icbm, nullptr},

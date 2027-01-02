@@ -61,6 +61,7 @@ export function serializeBlackToml(o: GameOptions): string {
     `explosive_bullets = ${tomlBool(o.explosive_bullets)}`,
     `explosive_type = ${o.explosive_type}`,
     `explosive_radius = ${o.explosive_radius}`,
+    `blast_sound_rand = ${o.blast_sound_rand}`,
     `airstrike = ${tomlBool(o.airstrike)}`,
     `bomber = ${tomlBool(o.bomber)}`,
     `icbm = ${tomlBool(o.icbm)}`,
@@ -269,6 +270,7 @@ export async function readSettingsBackupZip(file: File): Promise<{
       if (typeof parsed.explosive_bullets === 'boolean') p.explosive_bullets = parsed.explosive_bullets;
       if (typeof parsed.explosive_type === 'number') p.explosive_type = Math.min(6, Math.max(0, parsed.explosive_type));
       if (typeof parsed.explosive_radius === 'number') p.explosive_radius = Math.min(12, Math.max(2, parsed.explosive_radius));
+      if (typeof parsed.blast_sound_rand === 'number') p.blast_sound_rand = Math.min(100, Math.max(0, Math.round(parsed.blast_sound_rand / 10) * 10));
       if (typeof parsed.airstrike === 'boolean') p.airstrike = parsed.airstrike;
       if (typeof parsed.bomber === 'boolean') p.bomber = parsed.bomber;
       if (typeof parsed.icbm === 'boolean') p.icbm = parsed.icbm;

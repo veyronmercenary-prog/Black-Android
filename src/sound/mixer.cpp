@@ -229,7 +229,7 @@ Gains Levels(const Voice& v, const Place& at) {
     for (uint32_t c = 0; c < v.channels && c < 2; c++) {
         for (uint32_t s = c; s < per && s < n; s += step) {
             uint32_t b = bin[s];
-            float x = Db(v.bin_mb[b]) * v.volume * v.headroom * BinScale(at, b);
+            float x = Db(v.bin_mb[b]) * v.volume * v.headroom * v.gain_jitter * BinScale(at, b);
             uint32_t r = RowOf(at, v, c, b);
             if (kSends >> b & 1) {
                 g.send[r] += std::ldexp(x, -g_bin_headroom[b]);
@@ -413,7 +413,7 @@ void MixVoice(Voice& v, float* out, float* send, uint32_t frames) {
     Gains dg = UpdateRamp(v, g, frames);
     Lanes lanes = AudibleLanes(v.gain, dg);
     Region region = RegionOf(v);
-    double step = double(v.freq ? v.freq : v.rate) / audio::kRate;
+    double step = double(v.freq ? v.freq : v.rate) * double(v.pitch_jitter) / audio::kRate;
     // the game may have rewritten sample memory since the last block: a block left behind is decoded again
     v.spare_block = -1;
     v.block_decoded_now = false;

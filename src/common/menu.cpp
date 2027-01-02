@@ -154,7 +154,7 @@ enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsCounter, kAniso, kReloadBlu
              kInfiniteMedkits, kExplosiveAuto, kExplosiveRpm, kExplosiveBullets, kExplosiveRadius, kSpeedBoost,
              kAimbotHeadshot, kGrenadeNoCooldown, kGrenadeCount, kExplosiveType, kAirstrike, kRealisticPhysics,
              kRealisticDestruction, kSpawnerItem, kSpawnerMode, kSpawnNow,
-             kBomber, kIcbm, kIcbmRadius, kIcbmCount, kIcbmType, kExplosiveConstruction,
+             kBomber, kIcbm, kIcbmRadius, kIcbmCount, kIcbmType, kExplosiveConstruction, kBlastSoundRand,
              kEffectRow = 1000 };  // + effects::Effect: an effect's row
 
 bool IsEffectRow(int id) { return id >= kEffectRow && id < kEffectRow + int(effects::kEffects); }
@@ -234,6 +234,7 @@ constexpr Row kCheatRows[] = {
     {Kind::Value, kExplosiveBullets, "EXPLOSIVE BULLETS"},
     {Kind::Value, kExplosiveType, "EXPLOSION TYPE"},
     {Kind::Value, kExplosiveRadius, "BLAST RADIUS"},
+    {Kind::Value, kBlastSoundRand, "BLAST SOUND RANDOM"},
     {Kind::Value, kAirstrike, "AIR STRIKE (PISTOL)"},
     {Kind::Value, kBomber, "BOMBER (PISTOL)"},
     {Kind::Value, kIcbm, "ICBM (GLOCK)"},
@@ -495,6 +496,13 @@ bool StepCheatRow(int id, int step, char (&text)[64]) {
             // 2 to 12 metres in steps of 1
             if (step) o.explosive_radius = uint32_t(StepRange(int(o.explosive_radius), 2, 12, 1, step));
             std::snprintf(text, sizeof(text), "%u M", o.explosive_radius);
+            return true;
+        case kBlastSoundRand:
+            // 0% to 100% in steps of 10
+            if (step) o.blast_sound_rand = uint32_t(StepRange(int(o.blast_sound_rand), 0, 100, 10, step));
+            if (o.blast_sound_rand == 0) std::snprintf(text, sizeof(text), "OFF");
+            else std::snprintf(text, sizeof(text), o.blast_sound_rand == 80 ? "%u%% (DEFAULT)" : "%u%%",
+                               o.blast_sound_rand);
             return true;
         case kIcbmRadius:
             // 10 to 80 metres in steps of 5
@@ -759,6 +767,7 @@ void RestoreDefaults(int page) {
         o.explosive_bullets = none.explosive_bullets;
         o.explosive_type = none.explosive_type;
         o.explosive_radius = none.explosive_radius;
+        o.blast_sound_rand = none.blast_sound_rand;
         o.airstrike = none.airstrike;
         o.bomber = none.bomber;
         o.icbm = none.icbm;
@@ -815,6 +824,7 @@ void RestoreDefaults(int page) {
     o.explosive_bullets = keep.explosive_bullets;
     o.explosive_type = keep.explosive_type;
     o.explosive_radius = keep.explosive_radius;
+    o.blast_sound_rand = keep.blast_sound_rand;
     o.airstrike = keep.airstrike;
     o.bomber = keep.bomber;
     o.icbm = keep.icbm;

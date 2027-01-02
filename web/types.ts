@@ -67,6 +67,7 @@ export interface GameOptions {
   explosive_bullets: boolean;
   explosive_type: number; // 0..6
   explosive_radius: number; // 2..12 m
+  blast_sound_rand: number; // 0..100% step 10 (default 80)
   airstrike: boolean;
   bomber: boolean;
   icbm: boolean;
@@ -529,6 +530,7 @@ export function defaultGameOptions(): GameOptions {
     explosive_bullets: false,
     explosive_type: 0,
     explosive_radius: 4,
+    blast_sound_rand: 80,
     airstrike: false,
     bomber: false,
     icbm: false,

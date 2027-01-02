@@ -76,6 +76,8 @@ struct Voice {
     bool sync = false;  // held until IDirectSound_SynchPlayback
     double pos = 0;  // frames
     uint32_t freq = 0;
+    float pitch_jitter = 1.0f;  // randomized pitch multiplier for native explosion sounds
+    float gain_jitter = 1.0f;   // randomized volume multiplier for native explosion sounds
     // stream
     uint32_t max_packets = 1;
     uint32_t callback = 0;
