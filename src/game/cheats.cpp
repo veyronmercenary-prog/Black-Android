@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <vector>
 
@@ -421,6 +422,203 @@ struct DestroyedBuilding {
 };
 std::vector<DestroyedBuilding> g_destroyed_buildings;
 
+// Verified real Black audio engine (Rounds 8-10):
+//   g_sound_mgr = R32(0x002D0D60), db = g_sound_mgr + 0x08, player = g_sound_mgr + 0xB308
+//   exp_sys = R32(g_sound_mgr + 0xD3C8), bass_obj = R32(exp_sys + 0x24)
+//   bass_cooldown = float(bass_obj + 0x1E48), bass_vol = float(bass_obj + 0x1E4C)
+constexpr uint32_t kSoundManager = 0x002D0D60;
+constexpr uint32_t kSoundDbOff = 0x08;
+constexpr uint32_t kSoundDbCountOff = 0xB2C4;
+constexpr uint32_t kSoundPlayerOff = 0xB308;
+constexpr uint32_t kSoundFreeVoicesOff = 0x2020;
+constexpr uint32_t kSoundExpSysOff = 0xD3C8;
+constexpr uint32_t kExpBassObjOff = 0x24;
+constexpr uint32_t kExpBassCooldownOff = 0x1E48;
+constexpr uint32_t kExpBassVolOff = 0x1E4C;
+constexpr uint32_t kFindSoundEvent = 0x000BC260;  // __stdcall(db, id_ptr, flag)
+constexpr uint32_t kPlaySound3D = 0x000BD490;     // esi=player, __stdcall(out_handle, params)
+constexpr uint32_t kPlayExpBass = 0x0014DF10;     // __stdcall(pos_vec4_aligned16, float_vol)
+constexpr uint32_t kSndExpLowqLo = 0x8241B000u, kSndExpLowqHi = 0x684BBB08u;  // EXPLOWQ0
+
+enum SoundGroup : uint32_t { kGrpCar = 0, kGrpTruck = 1, kGrpBuild = 2, kGrpLowq = 3, kGrpCount = 4 };
+uint32_t g_snd_cache_world = 0;
+uint32_t g_snd_cache_sm = 0;
+std::vector<uint32_t> g_snd_events[kGrpCount];
+int g_snd_last_idx[kGrpCount] = {-1, -1, -1, -1};
+bool g_playing_real_snd = false;
+
+bool EncodeB40(const char* name, uint32_t& lo, uint32_t& hi) {
+    static constexpr char kAlpha[41] = " -/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_";
+    uint64_t v = 0;
+    bool ended = false;
+    for (int i = 0; i < 12; ++i) {
+        char ch = ' ';
+        if (!ended) {
+            if (name[i] == '\0') ended = true;
+            else ch = name[i];
+        }
+        const char* p = std::strchr(kAlpha, ch);
+        if (!p) return false;
+        v = v * 40u + uint64_t(p - kAlpha);
+    }
+    lo = uint32_t(v & 0xFFFFFFFFull);
+    hi = uint32_t(v >> 32);
+    return true;
+}
+
+uint32_t FindRealSound(X86Context& ctx, uint32_t sm, uint32_t buf_va, uint32_t lo, uint32_t hi) {
+    W32(buf_va, lo);
+    W32(buf_va + 4, hi);
+    X86Context call = ctx;
+    call.esp = buf_va + 0x1E00;
+    return CallGuest(call, kFindSoundEvent, {sm + kSoundDbOff, buf_va, 0});
+}
+
+void ProbeGroup(X86Context& ctx, uint32_t sm, uint32_t buf_va, SoundGroup grp, const char* prefix, int count) {
+    auto& out = g_snd_events[grp];
+    auto add_unique = [&](uint32_t ev) {
+        if (!IsSafeGuestPtr(ev)) return;
+        for (uint32_t existing : out) {
+            if (existing == ev) return;
+        }
+        out.push_back(ev);
+    };
+    char name[16];
+    const char* fmts[] = {"%s%d", "%s_%d", "%s%02d", "%s_%02d"};
+    for (const char* fmt : fmts) {
+        size_t before = out.size();
+        for (int i = 0; i < count; ++i) {
+            std::snprintf(name, sizeof(name), fmt, prefix, i);
+            uint32_t lo = 0, hi = 0;
+            if (EncodeB40(name, lo, hi)) add_unique(FindRealSound(ctx, sm, buf_va, lo, hi));
+        }
+        if (out.size() == before) {
+            // also probe 1-based naming when 0-based misses
+            for (int i = 1; i <= count; ++i) {
+                std::snprintf(name, sizeof(name), fmt, prefix, i);
+                uint32_t lo = 0, hi = 0;
+                if (EncodeB40(name, lo, hi)) add_unique(FindRealSound(ctx, sm, buf_va, lo, hi));
+            }
+        }
+    }
+}
+
+void EnsureRealSoundCache(X86Context& ctx, uint32_t world, uint32_t sm, uint32_t buf_va) {
+    uint32_t db_count = R32(sm + kSoundDbOff + kSoundDbCountOff);
+    if (db_count == 0) return;
+    if (g_snd_cache_world == world && g_snd_cache_sm == sm) return;
+    g_snd_cache_world = world;
+    g_snd_cache_sm = sm;
+    for (uint32_t g = 0; g < kGrpCount; ++g) {
+        g_snd_events[g].clear();
+        g_snd_last_idx[g] = -1;
+    }
+    ProbeGroup(ctx, sm, buf_va, kGrpCar, "EXP_CAR", 4);
+    ProbeGroup(ctx, sm, buf_va, kGrpTruck, "EXP_TRUCK", 4);
+    ProbeGroup(ctx, sm, buf_va, kGrpBuild, "EXP_BUILD", 8);
+    uint32_t lowq = FindRealSound(ctx, sm, buf_va, kSndExpLowqLo, kSndExpLowqHi);
+    if (IsSafeGuestPtr(lowq)) g_snd_events[kGrpLowq].push_back(lowq);
+    LOGI("blast_snd: cached car=%zu truck=%zu build=%zu lowq=%zu",
+         g_snd_events[kGrpCar].size(), g_snd_events[kGrpTruck].size(),
+         g_snd_events[kGrpBuild].size(), g_snd_events[kGrpLowq].size());
+}
+
+void PlayRealEvent3D(X86Context& ctx, uint32_t sm, uint32_t buf_va, uint32_t ev, const float pos[3], float volume) {
+    if (!IsSafeGuestPtr(ev)) return;
+    uint32_t player = sm + kSoundPlayerOff;
+    if (R32(player + kSoundFreeVoicesOff) == 0) return;
+    // PlayParams layout verified from sub_0014DF10 (EXPBASS):
+    //   +0x30 pos[4], +0x40 vel[4], +0x50 event, +0x54 volume, +0xA4 0x80F, +0xA8 8
+    uint32_t out_va = buf_va + 0x20;
+    uint32_t params_va = buf_va + 0x40;
+    std::memset(HostPtr(out_va), 0, 0x10);
+    std::memset(HostPtr(params_va), 0, 0xB0);
+    float aligned[4] = {pos[0], pos[1], pos[2], 1.0f};
+    std::memcpy(HostPtr(params_va + 0x30), aligned, 16);
+    W32(params_va + 0x50, ev);
+    uint32_t vol_bits = 0;
+    std::memcpy(&vol_bits, &volume, 4);
+    W32(params_va + 0x54, vol_bits);
+    W32(params_va + 0xA4, 0x80Fu);
+    G<uint8_t>(params_va + 0xA8) = 8;
+
+    X86Context call = ctx;
+    call.esp = buf_va + 0x1E00;
+    call.esi = player;
+    game::SetInNativeBlastCall(true);
+    CallGuest(call, kPlaySound3D, {out_va, params_va});
+    game::SetInNativeBlastCall(false);
+}
+
+void PlayRealGroupVariant(X86Context& ctx, uint32_t sm, uint32_t buf_va, SoundGroup grp,
+                          const float pos[3], float volume) {
+    const auto& list = g_snd_events[grp];
+    if (list.empty()) return;
+    int pick = 0;
+    if (list.size() > 1) {
+        pick = int(Rand01() * float(list.size()));
+        if (pick >= int(list.size())) pick = int(list.size()) - 1;
+        if (pick == g_snd_last_idx[grp]) pick = (pick + 1) % int(list.size());
+    }
+    g_snd_last_idx[grp] = pick;
+    PlayRealEvent3D(ctx, sm, buf_va, list[size_t(pick)], pos, volume);
+}
+
+void PlayRealPresetSound(X86Context& ctx, uint32_t world, const float pos[3], uint32_t preset_idx, bool force_heavy) {
+    if (g_playing_real_snd) return;
+    if (!std::isfinite(pos[0]) || !std::isfinite(pos[1]) || !std::isfinite(pos[2])) return;
+    uint32_t sm = R32(kSoundManager);
+    if (!IsSafeGuestPtr(sm)) return;
+    uint32_t player = sm + kSoundPlayerOff;
+    if (R32(player + kSoundFreeVoicesOff) == 0) return;
+
+    static const uint32_t snd_buf = mem::AllocSystem(0x2000, 16);
+    if (!snd_buf) return;
+
+    g_playing_real_snd = true;
+    // reset EXPBASS cooldown when blast randomization is active so rapid heavy blasts keep real Black bass
+    float bass_vol = 1.0f;
+    uint32_t exp_sys = R32(sm + kSoundExpSysOff);
+    if (IsSafeGuestPtr(exp_sys)) {
+        uint32_t bass_obj = R32(exp_sys + kExpBassObjOff);
+        if (IsSafeGuestPtr(bass_obj)) {
+            if (game::Opt().blast_sound_rand > 0) W32(bass_obj + kExpBassCooldownOff, 0);
+            float v = G<float>(bass_obj + kExpBassVolOff);
+            if (std::isfinite(v) && v > 0.05f && v < 4.0f) bass_vol = v;
+        }
+    }
+
+    bool heavy = force_heavy || preset_idx >= 2;
+    if (heavy) {
+        uint32_t pos_va = snd_buf + 0x10;  // 16-byte aligned for movaps xmm0, [ecx]
+        float aligned[4] = {pos[0], pos[1], pos[2], 1.0f};
+        std::memcpy(HostPtr(pos_va), aligned, 16);
+        float vol = std::clamp(bass_vol * (preset_idx == 3 || preset_idx == 4 ? 1.25f : 1.0f), 0.55f, 1.6f);
+        uint32_t vol_bits = 0;
+        std::memcpy(&vol_bits, &vol, 4);
+        X86Context call = ctx;
+        call.esp = snd_buf + 0x1E00;
+        game::SetInNativeBlastCall(true);
+        CallGuest(call, kPlayExpBass, {pos_va, vol_bits});
+        game::SetInNativeBlastCall(false);
+    }
+
+    EnsureRealSoundCache(ctx, world, sm, snd_buf);
+    if (preset_idx == 6) {
+        PlayRealGroupVariant(ctx, sm, snd_buf, kGrpCar, pos, 1.0f);
+    } else if (preset_idx == 4) {
+        PlayRealGroupVariant(ctx, sm, snd_buf, kGrpTruck, pos, 1.15f);
+        PlayRealGroupVariant(ctx, sm, snd_buf, kGrpLowq, pos, 0.9f);
+    } else if (preset_idx == 3 || force_heavy) {
+        PlayRealGroupVariant(ctx, sm, snd_buf, kGrpBuild, pos, 1.15f);
+        PlayRealGroupVariant(ctx, sm, snd_buf, kGrpLowq, pos, 1.0f);
+    } else if (preset_idx == 2 || preset_idx == 5) {
+        PlayRealGroupVariant(ctx, sm, snd_buf, kGrpLowq, pos, 1.0f);
+        PlayRealGroupVariant(ctx, sm, snd_buf, kGrpBuild, pos, 0.85f);
+    }
+    g_playing_real_snd = false;
+}
+
 void SpawnRealExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const float pos[3],
                         uint32_t type, float radius, float damage, uint32_t fx_lo, uint32_t fx_hi,
                         uint32_t flag_b = 0) {
@@ -502,6 +700,9 @@ void SpawnPresetExplosion(X86Context& ctx, uint32_t world, uint32_t owner, const
     uint32_t fx_lo = 0, fx_hi = 0;
     ResolveLevelFx(world, idx, primary.heavy_fx, fx_lo, fx_hi);
     SpawnRealExplosion(ctx, world, owner, center, primary.type, blast_r, blast_d, fx_lo, fx_hi, 0);
+
+    // Layer Black's genuine per-type explosion sound banks (EXPBASS, EXP_CAR, EXP_TRUCK, EXP_BUILD, EXPLOWQ0)
+    PlayRealPresetSound(ctx, world, center, idx, force_heavy);
 
     if (idx != 0) {
         float intensity = destruct ? 1.25f : 1.0f;

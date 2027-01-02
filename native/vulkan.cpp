@@ -313,8 +313,8 @@ float4 psblast(O inp) : SV_Target {
 
         float2 rel = float2((uv.x - center.x) * aspect, uv.y - center.y) / sr;
         float distRaw = length(rel);
-        // aggressive early-out keeps 12 simultaneous blasts silky fast on mobile GPUs
-        if (distRaw > 3.15) continue;
+        // generous early-out so long arcing debris smoke tendrils never clip at edges
+        if (distRaw > 4.95) continue;
 
         float2 q = float2(rel.x / sx, rel.y / sy);
         float rq = length(q);
@@ -324,16 +324,16 @@ float4 psblast(O inp) : SV_Target {
         float bloomEnv = pow(max(1.0 - age, 0.0001), (preset == 3 || preset == 4) ? 1.55 : 2.1);
         float flashSize = (preset == 3 || preset == 4) ? 1.25 : 0.85;
         float flashCore = exp(-distRaw * distRaw / max(0.045 * flashSize, 0.001));
-        float wideHalo = exp(-distRaw * distRaw / max(1.45 * (0.55 + age * 0.8), 0.001));
+        float wideHalo = exp(-distRaw * distRaw / max(1.55 * (0.55 + age * 0.85), 0.001));
         float3 haloTint = (preset == 4) ? float3(1.15, 0.42, 0.12)
                         : (preset == 3) ? float3(1.30, 0.68, 0.18)
                         : (preset == 6) ? float3(1.25, 0.78, 0.25)
                         : float3(1.15, 0.55, 0.15);
-        addCol += float3(1.8, 1.65, 1.35) * flashCore * flashEnv * vis * inten;
-        addCol += haloTint * wideHalo * bloomEnv * 0.42 * vis * inten;
+        addCol += float3(1.85, 1.68, 1.38) * flashCore * flashEnv * vis * inten;
+        addCol += haloTint * wideHalo * bloomEnv * 0.44 * vis * inten;
 
         // --- 2. Expanding supersonic shockwave ring + optical heat distortion ---
-        float waveSpeed = (preset == 1) ? 4.8 : (preset == 3 || preset == 4 ? 3.8 : 3.2);
+        float waveSpeed = (preset == 1) ? 4.8 : (preset == 3 || preset == 4 ? 3.9 : 3.2);
         float waveR = 0.22 + age * waveSpeed;
         float waveW = 0.075 + age * 0.095;
         float rw = (distRaw - waveR) / max(waveW, 0.01);
@@ -347,69 +347,84 @@ float4 psblast(O inp) : SV_Target {
             addCol += float3(1.05, 0.86, 0.62) * ringPow * 0.34;
         }
 
-        // --- 3. Buoyant volumetric-style FBM turbulent fireball ---
+        // --- 3. Buoyant volumetric-style FBM turbulent fireball + spiky radial blast tongues ---
         float rise = age * ((preset == 5) ? 1.35 : (preset == 3 || preset == 4 ? 1.05 : 0.78));
         float2 fireP = float2(q.x, q.y + rise * 0.55);
         float fireScale = (preset == 3 || preset == 4) ? (0.48 + 0.92 * pow(max(age, 0.001), 0.36))
                                                        : (0.42 + 0.72 * pow(max(age, 0.001), 0.38));
         float2 fp = fireP / max(fireScale, 0.15);
-        float nWarp = Fbm(fp * 2.1 + float2(seed, -ageSec * 2.4));
-        float nDetail = Fbm(fp * 3.8 + float2(nWarp * 1.7 + seed * 0.3, -ageSec * 3.8));
-        float fDist = length(fp) - (nDetail - 0.45) * 0.82 - (nWarp - 0.5) * 0.42;
-
-        // Fuel Tank (3): add horizontal twin-lobe rupture + towering cap
-        if (preset == 3) {
-            float dLeft = length(fp - float2(-0.55, 0.08)) - (nDetail - 0.45) * 0.65;
-            float dRight = length(fp - float2(0.55, 0.08)) - (nDetail - 0.45) * 0.65;
-            float dCap = length(fp - float2(0.0, -0.52 - age * 0.38)) - (nWarp - 0.45) * 0.70;
-            fDist = min(fDist, min(min(dLeft, dRight), dCap));
-        } else if (preset == 4) {
-            // Truck (4): broad billowing multi-core inferno
-            float dA = length(fp - float2(-0.60, 0.12)) - (nWarp - 0.42) * 0.72;
-            float dB = length(fp - float2(0.62, -0.04)) - (nDetail - 0.42) * 0.72;
-            float dC = length(fp - float2(0.08, -0.58 - age * 0.32)) - (nDetail - 0.45) * 0.72;
-            fDist = min(fDist, min(min(dA, dB), dC));
-        } else if (preset == 5) {
-            // Oil barrel (5): vertical geyser column
-            float dStem = length(float2(fp.x * 1.45, (fp.y + 0.38) * 0.72)) - (nDetail - 0.46) * 0.62;
-            fDist = min(fDist, dStem);
-        }
-
         float fireLife = 1.0 - smoothstep(0.18, (preset == 3 || preset == 4) ? 0.84 : (preset == 2 ? 0.78 : 0.64), age);
-        float fireMask = smoothstep(0.92, 0.08, fDist) * fireLife;
-        float coreTemp = saturate((0.88 - fDist) * 1.15 + nDetail * 0.38 - age * 0.78);
-        if (fireMask > 0.004) {
-            float3 fRgb = Blackbody(coreTemp, preset);
-            addCol += fRgb * fireMask * (1.15 + flashEnv * 0.65) * vis * inten;
+
+        if (distRaw < 2.85) {
+            float nWarp = Fbm(fp * 2.1 + float2(seed, -ageSec * 2.4));
+            float nDetail = Fbm(fp * 3.8 + float2(nWarp * 1.7 + seed * 0.3, -ageSec * 3.8));
+            float fDist = length(fp) - (nDetail - 0.45) * 0.82 - (nWarp - 0.5) * 0.42;
+
+            // Sharp radial fiery burst spikes erupting from the detonation core
+            if (age < 0.44) {
+                float angP = atan2(fp.y, fp.x);
+                float spA = VNoise(float2(angP * 5.8 + seed * 0.9, ageSec * 4.2));
+                float spB = VNoise(float2(angP * 12.6 - seed * 1.4, ageSec * 6.5));
+                float spikeEnv = (1.0 - smoothstep(0.05, 0.44, age)) * ((preset == 3 || preset == 4) ? 1.15 : 0.90);
+                float spikeRaw = saturate(spA * 0.62 + spB * 0.38 - 0.22);
+                float spikes = pow(max(spikeRaw, 0.0001), 2.1) * 1.45 * spikeEnv;
+                fDist -= spikes;
+            }
+
+            // Fuel Tank (3): horizontal twin-lobe rupture + towering cap
+            if (preset == 3) {
+                float dLeft = length(fp - float2(-0.55, 0.08)) - (nDetail - 0.45) * 0.65;
+                float dRight = length(fp - float2(0.55, 0.08)) - (nDetail - 0.45) * 0.65;
+                float dCap = length(fp - float2(0.0, -0.52 - age * 0.38)) - (nWarp - 0.45) * 0.70;
+                fDist = min(fDist, min(min(dLeft, dRight), dCap));
+            } else if (preset == 4) {
+                // Truck (4): broad billowing multi-core inferno
+                float dA = length(fp - float2(-0.60, 0.12)) - (nWarp - 0.42) * 0.72;
+                float dB = length(fp - float2(0.62, -0.04)) - (nDetail - 0.42) * 0.72;
+                float dC = length(fp - float2(0.08, -0.58 - age * 0.32)) - (nDetail - 0.45) * 0.72;
+                fDist = min(fDist, min(min(dA, dB), dC));
+            } else if (preset == 5) {
+                // Oil barrel (5): vertical geyser column
+                float dStem = length(float2(fp.x * 1.45, (fp.y + 0.38) * 0.72)) - (nDetail - 0.46) * 0.62;
+                fDist = min(fDist, dStem);
+            }
+
+            float fireMask = smoothstep(0.92, 0.08, fDist) * fireLife;
+            float coreTemp = saturate((0.88 - fDist) * 1.15 + nDetail * 0.38 - age * 0.78);
+            if (fireMask > 0.004) {
+                float3 fRgb = Blackbody(coreTemp, preset);
+                addCol += fRgb * fireMask * (1.15 + flashEnv * 0.65) * vis * inten;
+            }
         }
 
         // --- 4. Billowing dark rising smoke plume (alpha-occluding over the scene) ---
-        float smokeStart = smoothstep(0.02, 0.18, age);
-        float smokeEnd = 1.0 - smoothstep(0.58, 1.0, age);
-        float2 sp = float2(q.x * 0.92, q.y + rise * 0.95 + 0.18) / max(0.55 + age * 1.05, 0.25);
-        float sN = Fbm(sp * 2.4 + float2(seed * 0.7 + 19.3, -ageSec * 0.95));
-        float sN2 = Fbm(sp * 4.5 + float2(sN * 1.3, -ageSec * 1.6));
-        float sDist = length(sp) - (sN - 0.40) * 0.92 - (sN2 - 0.5) * 0.35;
-        float sDensity = (preset == 3 || preset == 4 || preset == 5) ? 0.84 : (preset == 2 ? 0.74 : 0.58);
-        float sMask = smoothstep(0.95, 0.10, sDist) * smokeStart * smokeEnd * sDensity * vis;
-        if (sMask > 0.004) {
-            // warm under-lit embers inside the lower smoke belly
-            float underLit = saturate((0.55 - (sp.y + 0.1)) * 0.9) * fireLife * (0.45 + 0.55 * sN2);
-            float3 baseSmoke = (preset == 6) ? float3(0.11, 0.10, 0.095) : float3(0.065, 0.055, 0.05);
-            float3 sRgb = baseSmoke + float3(0.68, 0.24, 0.05) * underLit * 0.55;
-            smokeCol = smokeCol + sRgb * sMask * (1.0 - smokeA);
-            smokeA = smokeA + sMask * (1.0 - smokeA);
+        if (distRaw < 3.2) {
+            float smokeStart = smoothstep(0.02, 0.18, age);
+            float smokeEnd = 1.0 - smoothstep(0.58, 1.0, age);
+            float2 sp = float2(q.x * 0.92, q.y + rise * 0.95 + 0.18) / max(0.55 + age * 1.05, 0.25);
+            float sN = Fbm(sp * 2.4 + float2(seed * 0.7 + 19.3, -ageSec * 0.95));
+            float sN2 = Fbm(sp * 4.5 + float2(sN * 1.3, -ageSec * 1.6));
+            float sDist = length(sp) - (sN - 0.40) * 0.92 - (sN2 - 0.5) * 0.35;
+            float sDensity = (preset == 3 || preset == 4 || preset == 5) ? 0.84 : (preset == 2 ? 0.74 : 0.58);
+            float sMask = smoothstep(0.95, 0.10, sDist) * smokeStart * smokeEnd * sDensity * vis;
+            if (sMask > 0.004) {
+                float underLit = saturate((0.55 - (sp.y + 0.1)) * 0.9) * fireLife * (0.45 + 0.55 * sN2);
+                float3 baseSmoke = (preset == 6) ? float3(0.11, 0.10, 0.095) : float3(0.065, 0.055, 0.05);
+                float3 sRgb = baseSmoke + float3(0.68, 0.24, 0.05) * underLit * 0.55;
+                smokeCol = smokeCol + sRgb * sMask * (1.0 - smokeA);
+                smokeA = smokeA + sMask * (1.0 - smokeA);
+            }
         }
 
         // --- 5. Ballistic glowing sparks & ember streaks ---
-        if (age < 0.78 && distRaw < 2.6) {
+        if (age < 0.78 && distRaw < 3.0) {
             int numSparks = (preset == 4 || preset == 3 || preset == 6) ? 14 : 9;
             float sparkFade = saturate(1.0 - age / 0.78) * vis * inten;
             for (int k = 0; k < 14; k++) {
                 if (k >= numSparks) break;
                 float fk = float(k) + seed;
                 float ang = Hash21(float2(fk, 1.37)) * 6.2831853;
-                float spd = 1.45 + Hash21(float2(fk, 4.91)) * ((preset == 6 || preset == 4) ? 3.2 : 2.3);
+                float spd = 1.45 + Hash21(float2(fk, 4.91)) * ((preset == 6 || preset == 4) ? 3.4 : 2.5);
                 float t = age * 1.15;
                 float2 vel = float2(cos(ang), sin(ang) * 0.85 - 0.55) * spd;
                 float2 pCur = vel * t + float2(0.0, 2.2 * t * t);
@@ -422,6 +437,132 @@ float4 psblast(O inp) : SV_Target {
                 if (glow > 0.01) {
                     float hot = 0.5 + 0.5 * proj;
                     addCol += float3(1.95 * hot, 1.25 * hot, 0.42) * glow * sparkFade * 0.92;
+                }
+            }
+        }
+
+        // --- 6. Ballistic arcing debris smoke tendrils (pyrotechnic "fingers") ---
+        // Thick curling smoke ribbons thrown upward & outward in parabolic arcs, tipped by glowing molten debris.
+        if (age > 0.012 && distRaw < 4.85) {
+            int numTendrils = (preset == 3 || preset == 4) ? 5
+                            : (preset == 2 || preset == 6) ? 4 : 3;
+            float tFadeIn = smoothstep(0.012, 0.08, age);
+            float tFadeOut = 1.0 - smoothstep(0.62, 1.0, age);
+            float tSmokeEnv = tFadeIn * tFadeOut * vis;
+            float tipLife = (1.0 - smoothstep(0.45, 0.90, age)) * vis * inten;
+            float flightLen = (preset == 3 || preset == 4) ? 1.28
+                            : (preset == 5) ? 1.12
+                            : (preset == 1) ? 0.96 : 1.14;
+            float tHead = pow(max(age, 0.001), 0.56) * flightLen;
+            float baseWidth = (preset == 3 || preset == 4) ? 0.145
+                            : (preset == 2 || preset == 6) ? 0.120
+                            : (preset == 5) ? 0.125 : 0.082;
+            float maxRibbonW = baseWidth * 2.55 * (0.72 + age * 0.85);
+
+            for (int m = 0; m < 5; m++) {
+                if (m >= numTendrils) break;
+                float fm = float(m) + seed * 0.73;
+                float rA = Hash21(float2(fm, 7.13));
+                float rB = Hash21(float2(fm, 13.71));
+                float rC = Hash21(float2(fm, 23.19));
+
+                // m==0: tall central plume spire; m==1,2: wide left/right parabolic arcs; m==3,4: mid-angle arcs
+                float side = (m == 1 || m == 3) ? -1.0 : 1.0;
+                float launchAng;
+                float speed;
+                float grav;
+                if (m == 0) {
+                    launchAng = (rA * 2.0 - 1.0) * 0.22;  // ~ -12..+12 deg off vertical
+                    speed = ((preset == 5) ? 3.85 : 3.45) + rB * 0.65;
+                    grav = 2.05 + rC * 0.45;
+                } else if (m <= 2) {
+                    launchAng = side * (0.74 + rA * 0.38);  // ~42..64 deg wide sweeping arc
+                    speed = ((preset == 3 || preset == 4) ? 3.65 : 3.10) + rB * 0.85;
+                    grav = 3.45 + rC * 0.95;
+                } else {
+                    launchAng = side * (0.36 + rA * 0.28);  // ~21..37 deg mid-crown arc
+                    speed = 3.15 + rB * 0.75;
+                    grav = 2.95 + rC * 0.85;
+                }
+
+                float2 v0 = float2(sin(launchAng), -cos(launchAng)) * speed;
+                float driftBase = -age * age * 0.38;
+
+                // Evaluate closest point on 7-segment parabolic curve (zero noise calls in segment loop)
+                float bestD2 = 999.0;
+                float bestU = 0.0;
+                float2 bestDir = float2(0.0, -1.0);
+                float2 bestDiff = float2(0.0, 0.0);
+                float2 pPrev = float2(0.0, 0.0);
+                float2 pHead = float2(0.0, 0.0);
+
+                for (int s = 1; s <= 7; s++) {
+                    float f1 = float(s) / 7.0;
+                    float u1 = tHead * f1;
+                    float2 pCur = v0 * u1 + float2(0.0, 0.5 * grav * u1 * u1 + driftBase * (1.0 - f1 * 0.35));
+                    float2 seg = pCur - pPrev;
+                    float segLen2 = max(dot(seg, seg), 0.00001);
+                    float proj = saturate(dot(rel - pPrev, seg) / segLen2);
+                    float2 closePt = pPrev + seg * proj;
+                    float2 diff = rel - closePt;
+                    float d2 = dot(diff, diff);
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        bestU = (float(s - 1) + proj) / 7.0;
+                        bestDir = seg * rsqrt(segLen2);
+                        bestDiff = diff;
+                    }
+                    pPrev = pCur;
+                    pHead = pCur;
+                }
+
+                float dCurve = sqrt(bestD2);
+                if (dCurve < maxRibbonW * 1.95 && tSmokeEnv > 0.005) {
+                    // Curling billowing smoke puffs along the ribbon, bulbous around the trailing head
+                    float puffWave = 0.80 + 0.32 * sin(bestU * 23.0 + fm * 4.7 - ageSec * 1.35);
+                    float headBulb = 1.0 + 0.42 * smoothstep(0.76, 1.0, bestU);
+                    float wProfile = (0.32 + 1.15 * pow(max(bestU, 0.001), 0.52)) * puffWave * headBulb;
+                    float ribbonW = baseWidth * wProfile * (0.72 + age * 0.88);
+
+                    float nEdge = Fbm(rel * 3.1 + float2(fm * 9.7, -ageSec * 0.85) - bestDir * bestU * 1.6);
+                    float nMicro = VNoise(rel * 6.8 + float2(fm * 5.1, ageSec * 0.6));
+                    float edgePerturb = (nEdge - 0.42) * ribbonW * 1.25 + (nMicro - 0.5) * ribbonW * 0.38;
+                    float sdf = dCurve - ribbonW - edgePerturb;
+                    float alphaSeg = 1.0 - smoothstep(-ribbonW * 0.35, ribbonW * 0.55, sdf);
+
+                    // Soft taper right at the root so tendrils emerge seamlessly out of the fireball
+                    float rootFade = smoothstep(0.0, 0.08, bestU);
+                    float tailDensity = (preset == 3 || preset == 4) ? 0.88 : 0.78;
+                    float tMask = alphaSeg * rootFade * tSmokeEnv * tailDensity * (0.68 + 0.32 * nEdge);
+                    if (tMask > 0.004) {
+                        // Volumetric lighting: cool sunlit rim on top/outer side, warm fire-lit belly near core & head
+                        float2 diffDir = bestDiff / max(length(bestDiff), 0.0001);
+                        float rim = saturate(dot(diffDir, float2(0.0, -1.0)) * 0.55 + 0.45);
+                        float3 sootCol = float3(0.052, 0.046, 0.043);
+                        float3 ashCol = float3(0.27, 0.24, 0.22);
+                        float3 tRgb = lerp(sootCol, ashCol, rim * (0.45 + 0.55 * nEdge));
+
+                        // Warm glowing embers inside the smoke near the blast root and behind the hot head
+                        float coreHeat = (1.0 - smoothstep(0.0, 0.40, bestU)) * fireLife * (0.55 + 0.45 * nMicro);
+                        float tipHeat = smoothstep(0.70, 0.99, bestU) * tipLife * (0.5 + 0.5 * nMicro);
+                        tRgb += float3(1.15, 0.44, 0.08) * coreHeat * 0.72;
+                        tRgb += float3(1.45, 0.62, 0.14) * tipHeat * 0.88;
+
+                        smokeCol = smokeCol + tRgb * tMask * (1.0 - smokeA);
+                        smokeA = smokeA + tMask * (1.0 - smokeA);
+                    }
+                }
+
+                // Glowing incandescent molten debris head leading each parabolic arc
+                if (tipLife > 0.005) {
+                    float dHead = length(rel - pHead);
+                    float hGlow = exp(-dHead * dHead / max(0.0065 * (0.8 + age * 0.6), 0.0005));
+                    float hCore = exp(-dHead * dHead / max(0.0009, 0.0001));
+                    if (hGlow > 0.008) {
+                        float3 tipCol = Blackbody(0.95 - age * 0.62, preset);
+                        addCol += tipCol * hGlow * tipLife * 0.82;
+                        addCol += float3(2.2, 1.85, 1.15) * hCore * tipLife * 1.15;
+                    }
                 }
             }
         }

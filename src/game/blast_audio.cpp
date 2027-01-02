@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -13,12 +14,16 @@ namespace game {
 namespace {
 
 constexpr uint32_t kHistoryLen = 8;
+constexpr int64_t kBlastWindowNs = 140'000'000ll;  // covers next-tick cue dispatch without touching idle SFX
 
 thread_local bool g_in_native_blast = false;
+std::atomic<int64_t> g_last_blast_ns{0};
 uint64_t g_rng = 0xD1B54A32D192ED03ull;
 std::array<float, kHistoryLen> g_pitch_hist{};
 uint32_t g_hist_head = 0;
 uint32_t g_hist_filled = 0;
+
+int64_t NowNs() { return std::chrono::steady_clock::now().time_since_epoch().count(); }
 
 uint64_t SplitMix64(uint64_t& x) {
     uint64_t z = (x += 0x9E3779B97F4A7C15ull);
@@ -28,19 +33,29 @@ uint64_t SplitMix64(uint64_t& x) {
 }
 
 float Rand01() {
-    uint64_t ns = uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
-    g_rng ^= ns;
+    g_rng ^= uint64_t(NowNs());
     return float(SplitMix64(g_rng) & 0x00FFFFFFu) / float(0x01000000u);
 }
 
 }  // namespace
 
-void SetInNativeBlastCall(bool active) { g_in_native_blast = active; }
+void MarkNativeBlastEvent() { g_last_blast_ns.store(NowNs(), std::memory_order_relaxed); }
 
-void NativeBlastJitter(float& out_pitch, float& out_gain) {
+void SetInNativeBlastCall(bool active) {
+    g_in_native_blast = active;
+    if (active) MarkNativeBlastEvent();
+}
+
+void NativeBlastJitter(float& out_pitch, float& out_gain, bool is_3d_oneshot) {
     out_pitch = 1.0f;
     out_gain = 1.0f;
-    if (!g_in_native_blast) return;
+    bool active = g_in_native_blast;
+    if (!active && is_3d_oneshot) {
+        int64_t last = g_last_blast_ns.load(std::memory_order_relaxed);
+        if (last != 0 && (NowNs() - last) <= kBlastWindowNs) active = true;
+    }
+    if (!active) return;
+
     float rand_amt = float(std::clamp(Opt().blast_sound_rand, 0u, 100u)) / 100.0f;
     if (rand_amt <= 0.01f) return;
 

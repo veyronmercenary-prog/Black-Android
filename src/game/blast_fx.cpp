@@ -242,8 +242,8 @@ bool SnapshotBlastFx(BlastRenderFrame& out, float aspect) {
             sr = std::clamp(b.radius / std::max(w, 1.0f) * 0.85f, 0.04f, 0.95f);
         }
         sr = std::clamp(sr, 0.025f, 0.95f);
-        // generous frustum cull so smoke/bloom halos near screen edges stay visible
-        if (uv[0] < -sr * 2.4f || uv[0] > 1.0f + sr * 2.4f || uv[1] < -sr * 3.0f || uv[1] > 1.0f + sr * 2.0f)
+        // generous frustum cull so wide arcing smoke tendrils near screen edges stay visible
+        if (uv[0] < -sr * 4.2f || uv[0] > 1.0f + sr * 4.2f || uv[1] < -sr * 4.6f || uv[1] > 1.0f + sr * 3.2f)
             continue;
         // prioritize fresh heavy explosions
         float life_left = 1.0f - age / b.duration;
